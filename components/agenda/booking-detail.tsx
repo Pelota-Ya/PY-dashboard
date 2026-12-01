@@ -4,8 +4,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { BookingOutcomeActions } from '@/components/agenda/booking-outcome-actions';
+import { CustomerTrustSection } from '@/components/agenda/customer-trust-section';
 import { Sheet } from '@/components/sheet';
 import { Button } from '@/components/ui-pasto';
+import { useClubRole } from '@/hooks/use-club-role';
 import { SOURCE_LABEL } from '@/lib/agenda';
 import { formatDayShort, formatPhone, formatPrice, formatTime, localDate } from '@/lib/format';
 import { bookingsService } from '@/lib/services/panel.service';
@@ -25,11 +28,13 @@ export function BookingDetail({
   onClose: () => void;
 }) {
   const qc = useQueryClient();
+  const { role } = useClubRole(clubId);
   const [confirming, setConfirming] = useState(false);
   const cancel = useMutation({
     mutationFn: () => bookingsService.cancel(clubId, b.id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      void qc.invalidateQueries({ queryKey: ['alerts', clubId] });
       toast.success(b.kind === 'block' ? 'Horario desbloqueado' : 'Turno cancelado');
       onClose();
     },
@@ -81,6 +86,9 @@ export function BookingDetail({
           </a>
         </div>
       )}
+
+      <CustomerTrustSection clubId={clubId} booking={b} role={role} />
+      <BookingOutcomeActions clubId={clubId} booking={b} onDone={onClose} />
 
       {b.status === 'confirmed' &&
         (confirming ? (

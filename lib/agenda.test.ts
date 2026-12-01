@@ -16,7 +16,12 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   price: 38000,
   blockReason: null,
   recurringBookingId: null,
-  customer: { name: 'Martín', phone: '+5491123456789' },
+  customerTier: 'known',
+  approvedAt: null,
+  cancelReason: null,
+  submittedName: 'Martín',
+  nameMismatch: false,
+  customer: { id: 'cu1', name: 'Martín', phone: '+5491123456789', tier: 'known', strikes: 0 },
   ...over,
 });
 
@@ -83,6 +88,18 @@ describe('buildEntries', () => {
 describe('summarize', () => {
   it('cuenta turnos confirmados (no bloqueos ni cancelados), libres y lo estimado', () => {
     expect(summarize(agenda)).toEqual({ bookings: 1, free: 1, estimated: 38000 });
+  });
+
+  it('los turnos ya jugados siguen contando; los pendientes cuentan pero no suman plata; "no vino" no cuenta', () => {
+    const day: Agenda = {
+      ...agenda,
+      bookings: [
+        booking({ id: 'jugado', status: 'completed', price: 30000 }),
+        booking({ id: 'pendiente', status: 'pending_approval', price: 20000 }),
+        booking({ id: 'faltó', status: 'no_show', price: 10000 }),
+      ],
+    };
+    expect(summarize(day)).toMatchObject({ bookings: 2, estimated: 30000 });
   });
 });
 
