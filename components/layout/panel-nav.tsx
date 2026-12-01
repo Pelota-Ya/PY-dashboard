@@ -1,0 +1,60 @@
+'use client';
+
+import { CalendarDays, Repeat, Settings, Users, type LucideIcon } from 'lucide-react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
+
+const ITEMS: { path: string; label: string; icon: LucideIcon }[] = [
+  { path: 'hoy', label: 'Agenda', icon: CalendarDays },
+  { path: 'turnos-fijos', label: 'Fijos', icon: Repeat },
+  { path: 'clientes', label: 'Clientes', icon: Users },
+  { path: 'club', label: 'Club', icon: Settings },
+];
+
+/** Tabs abajo en el celular (zona del pulgar) y sidebar en desktop, como en el diseño Pasto. */
+export function PanelNav({ clubId, clubName }: { clubId: string; clubName: string }) {
+  const pathname = usePathname();
+  const isActive = (p: string) => pathname.startsWith(`/${clubId}/${p}`);
+  return (
+    <>
+      <aside className="hidden w-56 shrink-0 flex-col gap-1 bg-foreground p-4 text-[#dde6df] md:flex">
+        <p className="px-2 pb-5 font-[family-name:var(--font-display)] text-xl font-bold text-white">{clubName}</p>
+        {ITEMS.map(({ path, label, icon: Icon }) => (
+          <Link
+            key={path}
+            href={`/${clubId}/${path}`}
+            aria-current={isActive(path) ? 'page' : undefined}
+            className={cn(
+              'flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold',
+              isActive(path) && 'bg-primary text-white',
+            )}
+          >
+            <Icon className="size-5" aria-hidden /> {label === 'Fijos' ? 'Turnos fijos' : label}
+          </Link>
+        ))}
+      </aside>
+      <nav
+        aria-label="Secciones"
+        className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t bg-card pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:hidden"
+      >
+        {ITEMS.map(({ path, label, icon: Icon }) => (
+          <Link
+            key={path}
+            href={`/${clubId}/${path}`}
+            aria-current={isActive(path) ? 'page' : undefined}
+            className={cn(
+              'flex min-w-16 flex-col items-center gap-0.5 text-[11px] font-semibold',
+              isActive(path) ? 'text-primary' : 'text-muted-foreground',
+            )}
+          >
+            <span className={cn('grid h-8 w-14 place-items-center rounded-full', isActive(path) && 'bg-secondary')}>
+              <Icon className="size-5" aria-hidden />
+            </span>
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </>
+  );
+}

@@ -1,0 +1,70 @@
+import type { Agenda, PanelBooking } from '@/lib/types/panel';
+
+export type AgendaEntry =
+  | { type: 'booking'; startsAt: string; courtId: string; courtName: string; booking: PanelBooking }
+  | { type: 'free'; startsAt: string; endsAt: string; courtId: string; courtName: string; price: number };
+
+/**
+ * Línea del día del encargado: reservas y bloqueos activos + huecos libres, en orden de hora y de cancha.
+ * La agenda no calcula disponibilidad: usa `free` que manda la API.
+ */
+export function buildEntries(
+  agenda: Agenda,
+  opts: { courtId?: string | null; showCancelled?: boolean; now?: Date } = {},
+): AgendaEntry[] {
+  const courts = agenda.courts.filter((c) => !opts.courtId || c.id === opts.courtId);
+  const order = new Map(agenda.courts.map((c, i) => [c.id, i]));
+  const name = new Map(agenda.courts.map((c) => [c.id, c.name]));
+  const entries: AgendaEntry[] = [];
+
+  for (const b of agenda.bookings) {
+    if (opts.courtId && b.courtId !== opts.courtId) continue;
+    if (b.status === 'cancelled' && !opts.showCancelled) continue;
+    entries.push({
+      type: 'booking',
+      startsAt: b.startsAt,
+      courtId: b.courtId,
+      courtName: name.get(b.courtId) ?? '',
+      booking: b,
+    });
+  }
+  for (const c of courts) {
+    for (const s of c.slots) {
+      // Un hueco que ya empezó no sirve para cargar: se oculta (las reservas pasadas sí se ven).
+      if (s.free && (!opts.now || new Date(s.startsAt) >= opts.now))
+        entries.push({
+          type: 'free',
+          startsAt: s.startsAt,
+          endsAt: s.endsAt,
+          courtId: c.id,
+          courtName: c.name,
+          price: s.price,
+        });
+    }
+  }
+  return entries.sort(
+    (a, b) => a.startsAt.localeCompare(b.startsAt) || (order.get(a.courtId) ?? 0) - (order.get(b.courtId) ?? 0),
+  );
+}
+
+export interface DaySummary {
+  bookings: number;
+  free: number;
+  /** Suma de precios de turnos confirmados (no incluye bloqueos ni cancelados). */
+  estimated: number;
+}
+
+export function summarize(agenda: Agenda, now?: Date): DaySummary {
+  const active = agenda.bookings.filter((b) => b.status === 'confirmed' && b.kind === 'booking');
+  return {
+    bookings: active.length,
+    // Mismo criterio que buildEntries: un hueco que ya empezó no cuenta como libre.
+    free: agenda.courts.reduce(
+      (n, c) => n + c.slots.filter((s) => s.free && (!now || new Date(s.startsAt) >= now)).length,
+      0,
+    ),
+    estimated: active.reduce((sum, b) => sum + (b.price ?? 0), 0),
+  };
+}
+
+export const SOURCE_LABEL = { web: 'Web', manual: 'Manual', recurring: 'Fijo' } as const;

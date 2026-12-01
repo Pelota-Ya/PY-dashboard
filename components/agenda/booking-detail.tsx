@@ -1,0 +1,110 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { MessageCircle, Phone } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Sheet } from '@/components/sheet';
+import { Button } from '@/components/ui-pasto';
+import { SOURCE_LABEL } from '@/lib/agenda';
+import { formatDayShort, formatPhone, formatPrice, formatTime, localDate } from '@/lib/format';
+import { bookingsService } from '@/lib/services/panel.service';
+import type { PanelBooking } from '@/lib/types/panel';
+
+export function BookingDetail({
+  clubId,
+  booking: b,
+  courtName,
+  timezone,
+  onClose,
+}: {
+  clubId: string;
+  booking: PanelBooking;
+  courtName: string;
+  timezone: string;
+  onClose: () => void;
+}) {
+  const qc = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const cancel = useMutation({
+    mutationFn: () => bookingsService.cancel(clubId, b.id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      toast.success(b.kind === 'block' ? 'Horario desbloqueado' : 'Turno cancelado');
+      onClose();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const when = `${formatDayShort(localDate(b.startsAt, timezone))} · ${formatTime(b.startsAt, timezone)}–${formatTime(b.endsAt, timezone)}`;
+  const waText = `Hola ${b.customer?.name.split(' ')[0] ?? ''}, te escribimos del club por tu turno del ${when}.`;
+
+  return (
+    <Sheet title={b.kind === 'block' ? 'Bloqueo' : (b.customer?.name ?? 'Turno')} onClose={onClose}>
+      <dl className="grid grid-cols-[7rem_1fr] gap-y-2 text-[15px]">
+        <dt className="text-muted-foreground">Cuándo</dt>
+        <dd>{when}</dd>
+        <dt className="text-muted-foreground">Cancha</dt>
+        <dd>{courtName}</dd>
+        {b.kind === 'block' ? (
+          <>
+            <dt className="text-muted-foreground">Motivo</dt>
+            <dd>{b.blockReason}</dd>
+          </>
+        ) : (
+          <>
+            <dt className="text-muted-foreground">Origen</dt>
+            <dd>{SOURCE_LABEL[b.source]}</dd>
+            <dt className="text-muted-foreground">Precio</dt>
+            <dd>{b.price !== null ? formatPrice(b.price) : '—'}</dd>
+            <dt className="text-muted-foreground">Código</dt>
+            <dd>{b.code ?? '—'}</dd>
+          </>
+        )}
+      </dl>
+
+      {b.customer && (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <a
+            href={`tel:${b.customer.phone}`}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius)] border-[1.5px] font-bold"
+          >
+            <Phone className="size-5" aria-hidden /> {formatPhone(b.customer.phone)}
+          </a>
+          <a
+            href={`https://wa.me/${b.customer.phone.replace('+', '')}?text=${encodeURIComponent(waText)}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius)] border-[1.5px] font-bold"
+          >
+            <MessageCircle className="size-5" aria-hidden /> WhatsApp
+          </a>
+        </div>
+      )}
+
+      {b.status === 'confirmed' &&
+        (confirming ? (
+          <div className="mt-5 rounded-[var(--radius)] border border-destructive/30 p-3.5">
+            <p className="font-semibold">
+              {b.kind === 'block'
+                ? '¿Desbloquear este horario?'
+                : `¿Cancelar el turno de ${b.customer?.name ?? 'este cliente'}?`}
+            </p>
+            <p className="text-sm text-muted-foreground">El horario queda libre para reservar online.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Button size="md" variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+                {b.kind === 'block' ? 'Sí, desbloquear' : 'Sí, cancelar'}
+              </Button>
+              <Button size="md" variant="ghost" onClick={() => setConfirming(false)}>
+                No, volver
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <Button variant="ghost" className="mt-5 text-destructive" onClick={() => setConfirming(true)}>
+            {b.kind === 'block' ? 'Desbloquear' : 'Cancelar turno'}
+          </Button>
+        ))}
+    </Sheet>
+  );
+}

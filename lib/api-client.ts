@@ -1,0 +1,43 @@
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+type ApiInit = RequestInit & { timeoutMs?: number };
+
+/**
+ * Único punto de acceso HTTP a cancha-ya-api. La sesión viaja en la cookie httpOnly que setea la API
+ * (credentials: 'include'); el dashboard nunca ve ni guarda el token.
+ */
+export async function api<T>(path: string, { timeoutMs = 10_000, signal, ...init }: ApiInit = {}): Promise<T> {
+  if (!API_URL) throw new ApiError(0, 'CONFIG', 'Falta NEXT_PUBLIC_API_URL en el .env.local.');
+  const timeout = AbortSignal.timeout(timeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...init.headers },
+    });
+  } catch (e) {
+    if (timeout.aborted) throw new ApiError(0, 'TIMEOUT', 'Está tardando más de lo normal. Probá de nuevo.');
+    if (signal?.aborted) throw e;
+    throw new ApiError(0, 'NETWORK', 'No hay conexión. Revisá tu internet y probá de nuevo.');
+  }
+  if (res.status === 401 && typeof window !== 'undefined' && !path.startsWith('/auth/login')) {
+    window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new ApiError(res.status, body.code ?? 'UNKNOWN', body.message ?? 'Algo salió mal. Probá de nuevo.');
+  }
+  return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}

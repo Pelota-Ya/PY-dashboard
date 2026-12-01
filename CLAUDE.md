@@ -1,0 +1,46 @@
+# CLAUDE.md — cancha-ya-dashboard
+
+Panel del **club** (dueño y encargados). Es lo que el cliente que paga usa todos los días. Leer también el `CLAUDE.md` de la raíz.
+
+> Boilerplate del MVP creado el 2026-11-30 con el diseño **Pasto**: login (cookie httpOnly de la API), agenda del día (reservas + huecos libres agrupados por hora, refresco cada 30 s), nuevo turno / bloqueo (react-hook-form + zod), detalle con llamar / WhatsApp / cancelar, canchas y precios en lectura. Pendiente: turnos fijos y clientes (pantallas "Próximamente"), ABM de canchas y precios, vista semana, selector de club.
+
+**Comandos:** `npm run dev` (http://localhost:3002, necesita la API en 3001 y el seed) · `npm run lint && npm run typecheck && npm test && npm run build`. Lógica pura de la agenda en `lib/agenda.ts` y esquema del formulario en `lib/schemas/booking.ts`, ambos con tests.
+
+**Rutas reales hoy:** `/login`, `/` (redirige al primer club), `/[clubId]/hoy?fecha=`, `/[clubId]/turnos-fijos`, `/[clubId]/clientes`, `/[clubId]/club`. La tabla de abajo es el plan completo.
+
+## Objetivo de UX
+
+El encargado tiene que poder, **desde el celular y en segundos**: ver qué pasa hoy, cargar el turno que le pidieron por teléfono, bloquear una cancha y saber quién viene. Si el panel es más lento que anotar en un cuaderno, el club lo abandona.
+
+## Stack
+
+Next.js 15.5 (App Router, webpack) + React 19 + TypeScript estricto · Tailwind 4 con tokens Pasto + componentes propios (`components/ui-pasto.tsx`) · react-hook-form + zod · TanStack Query · @date-fns/tz · Vitest. Node 24. (recharts y Playwright se suman cuando haga falta.)
+
+## Rutas (MVP)
+
+```
+/login                               email + contraseña
+/[clubId]/hoy                        Agenda del día (pantalla principal)
+/[clubId]/agenda?fecha=…&vista=dia|semana
+/[clubId]/reservas/nueva             (sheet en mobile) reserva manual o bloqueo
+/[clubId]/turnos-fijos               lista + alta/baja + conflictos
+/[clubId]/clientes                   jugadores (nombre, teléfono, historial, no-shows)
+/[clubId]/canchas                    canchas, deporte, duración          (solo owner)
+/[clubId]/precios                    franjas horarias y precios          (solo owner)
+/[clubId]/configuracion              datos del club, link, política de cancelación, equipo (owner)
+/[clubId]/resumen                    ocupación, ingresos estimados, horarios pico
+```
+
+Un usuario puede pertenecer a varios clubes: selector de club en el header si tiene más de uno.
+
+## Reglas específicas
+
+- **Auth con cookies httpOnly** que setea la API; el dashboard nunca guarda tokens en `localStorage`. `middleware.ts` redirige a `/login` si no hay sesión. (Lección de Juanita Deco: JWT en localStorage = expuesto a XSS.)
+- La UI oculta lo que el rol no puede hacer, pero **la API es la que autoriza** (la UI no es seguridad).
+- La agenda se refresca sola (refetch cada 30–60 s y al volver a la pestaña) para ver reservas web nuevas.
+- Acciones destructivas (cancelar turno, borrar turno fijo) con confirmación y, cuando se pueda, "Deshacer" en el toast.
+- Tablas → en mobile se convierten en tarjetas/listas, no tablas con scroll horizontal.
+
+## Skills de este repo
+
+`/agenda-grilla` · `/formularios-panel` · `/auth-panel` · `/turnos-fijos-ui` · `/metricas-club`. Compartidas en la raíz: `ui-shadcn`, `nextjs-buenas-practicas`, `cliente-api`, `e2e-playwright`, `dominio-reservas`.

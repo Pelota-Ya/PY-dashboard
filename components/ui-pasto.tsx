@@ -1,0 +1,74 @@
+import { cva, type VariantProps } from 'class-variance-authority';
+import Link from 'next/link';
+import { cn } from '@/lib/utils';
+
+/** Botón del design system Pasto (54px de alto el principal). */
+export const buttonVariants = cva(
+  'inline-flex items-center justify-center gap-2 rounded-[var(--radius)] font-bold transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/25 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5',
+  {
+    variants: {
+      variant: {
+        primary: 'bg-primary text-primary-foreground hover:bg-[#0a5c2d]',
+        accent: 'bg-accent text-accent-foreground hover:brightness-95',
+        ghost: 'border-[1.5px] border-border bg-transparent text-foreground hover:bg-muted',
+        ghostOnPrimary: 'border-[1.5px] border-white/35 bg-transparent text-white hover:bg-white/10',
+        danger: 'bg-destructive text-destructive-foreground hover:brightness-95',
+      },
+      size: { lg: 'h-[54px] w-full px-5 text-[17px]', md: 'h-11 px-4 text-[15px]' },
+    },
+    defaultVariants: { variant: 'primary', size: 'lg' },
+  },
+);
+
+type BtnVariants = VariantProps<typeof buttonVariants>;
+
+export function Button({ className, variant, size, ...props }: React.ComponentProps<'button'> & BtnVariants) {
+  return <button className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+}
+
+export function ButtonLink({ className, variant, size, ...props }: React.ComponentProps<typeof Link> & BtnVariants) {
+  return <Link className={cn(buttonVariants({ variant, size }), className)} {...props} />;
+}
+
+/** Píldora: deportes, filtros, acciones secundarias. */
+export function Chip({ active, className, ...props }: React.ComponentProps<'button'> & { active?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      className={cn(
+        'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-sm font-semibold whitespace-nowrap',
+        active ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export function Card({ className, ...props }: React.ComponentProps<'div'>) {
+  return <div className={cn('rounded-[calc(var(--radius)+4px)] border bg-card', className)} {...props} />;
+}
+
+/** Barra fija abajo con el CTA principal (zona del pulgar), respetando el área segura del celular. */
+export function BottomBar({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      className={cn(
+        'fixed inset-x-0 bottom-0 z-20 border-t bg-card px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))]',
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/** Rótulo de sección: "TARDE", "NOCHE · $38.000". */
+export function SectionLabel({ className, ...props }: React.ComponentProps<'p'>) {
+  return (
+    <p
+      className={cn('mt-5 mb-2 text-[13px] font-bold tracking-[0.08em] text-muted-foreground uppercase', className)}
+      {...props}
+    />
+  );
+}

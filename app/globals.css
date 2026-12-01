@@ -1,0 +1,117 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+/*
+ * Design system "Pasto". Tokens copiados de cancha-ya-diseno/design-system/tokens.css (skill /design-to-code).
+ * Si cambia un token, cambiarlo allá primero y copiarlo acá y en cancha-ya-dashboard.
+ */
+
+@theme inline {
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, sans-serif;
+  --font-heading: var(--font-display);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-slot-free: var(--slot-free);
+  --color-slot-free-border: var(--slot-free-border);
+  --color-slot-free-fg: var(--slot-free-fg);
+  --color-slot-taken: var(--slot-taken);
+  --color-slot-taken-fg: var(--slot-taken-fg);
+  --color-slot-selected: var(--slot-selected);
+  --color-slot-selected-fg: var(--slot-selected-fg);
+  --color-source-web: var(--source-web);
+  --color-source-web-bg: var(--source-web-bg);
+  --color-source-manual: var(--source-manual);
+  --color-source-manual-bg: var(--source-manual-bg);
+  --color-source-recurring: var(--source-recurring);
+  --color-source-recurring-bg: var(--source-recurring-bg);
+  --color-source-block: var(--source-block);
+  --color-source-block-bg: var(--source-block-bg);
+  --color-warning: var(--warning);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --background: #f5f6f0;
+  --foreground: #14231a;
+  --card: #ffffff;
+  --card-foreground: #14231a;
+  --popover: #ffffff;
+  --popover-foreground: #14231a;
+  --primary: #0f7a3d;
+  --primary-foreground: #ffffff;
+  --secondary: #e9f5ec;
+  --secondary-foreground: #0a5c2d;
+  --muted: #eeefea;
+  --muted-foreground: #5e6b62;
+  --accent: #c8f25a;
+  --accent-foreground: #14231a;
+  --destructive: #c4372c;
+  --destructive-foreground: #ffffff;
+  --border: #e1e5db;
+  --input: #e1e5db;
+  --ring: #0f7a3d;
+  --radius: 0.875rem;
+
+  --slot-free: #e9f5ec;
+  --slot-free-border: #cfe6d6;
+  --slot-free-fg: #14231a;
+  --slot-taken: #eeefea;
+  --slot-taken-fg: #8a948d;
+  --slot-selected: #0f7a3d;
+  --slot-selected-fg: #ffffff;
+
+  --source-web: #1f5fbf;
+  --source-web-bg: #e3f0ff;
+  --source-manual: #8a5a00;
+  --source-manual-bg: #fff3d6;
+  --source-recurring: #5b3bb5;
+  --source-recurring-bg: #eee6ff;
+  --source-block: #5e6b62;
+  --source-block-bg: #eeefea;
+
+  --success: #0f7a3d;
+  --warning: #e8a317;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: 0.01em;
+  }
+}

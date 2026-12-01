@@ -1,0 +1,94 @@
+import { describe, expect, it } from 'vitest';
+import { buildEntries, summarize } from './agenda';
+import { formatPhone, minutesInDay } from './format';
+import type { Agenda, PanelBooking } from './types/panel';
+
+const TZ = 'America/Argentina/Buenos_Aires';
+const booking = (over: Partial<PanelBooking>): PanelBooking => ({
+  id: 'b',
+  courtId: 'c1',
+  startsAt: '2026-12-01T23:00:00.000Z',
+  endsAt: '2026-12-02T00:00:00.000Z',
+  status: 'confirmed',
+  kind: 'booking',
+  source: 'web',
+  code: 'LA-AAAA',
+  price: 38000,
+  blockReason: null,
+  recurringBookingId: null,
+  customer: { name: 'Martín', phone: '+5491123456789' },
+  ...over,
+});
+
+const agenda: Agenda = {
+  date: '2026-12-01',
+  timezone: TZ,
+  courts: [
+    {
+      id: 'c1',
+      name: 'Cancha 1',
+      sportCode: 'futbol5',
+      slotMinutes: 60,
+      slots: [
+        { startsAt: '2026-12-01T23:00:00.000Z', endsAt: '2026-12-02T00:00:00.000Z', price: 38000, free: false },
+        { startsAt: '2026-12-02T00:00:00.000Z', endsAt: '2026-12-02T01:00:00.000Z', price: 38000, free: true },
+      ],
+    },
+    {
+      id: 'c2',
+      name: 'Cancha 2',
+      sportCode: 'futbol5',
+      slotMinutes: 60,
+      slots: [{ startsAt: '2026-12-01T23:00:00.000Z', endsAt: '2026-12-02T00:00:00.000Z', price: 38000, free: false }],
+    },
+  ],
+  bookings: [
+    booking({ id: 'web' }),
+    booking({
+      id: 'blk',
+      courtId: 'c2',
+      kind: 'block',
+      source: 'manual',
+      price: null,
+      customer: null,
+      blockReason: 'Lluvia',
+    }),
+    booking({ id: 'cxl', courtId: 'c1', status: 'cancelled', startsAt: '2026-12-02T00:00:00.000Z' }),
+  ],
+  recurringConflicts: [],
+};
+
+describe('buildEntries', () => {
+  it('ordena por hora y por cancha, y muestra los huecos libres', () => {
+    expect(buildEntries(agenda).map((e) => (e.type === 'free' ? `libre ${e.courtName}` : e.booking.id))).toEqual([
+      'web',
+      'blk',
+      'libre Cancha 1',
+    ]);
+  });
+  it('las canceladas se ocultan salvo que se pidan', () => {
+    expect(
+      buildEntries(agenda, { showCancelled: true }).some((e) => e.type === 'booking' && e.booking.id === 'cxl'),
+    ).toBe(true);
+  });
+  it('no muestra huecos libres que ya empezaron', () => {
+    const now = new Date('2026-12-02T00:30:00.000Z');
+    expect(buildEntries(agenda, { now }).some((e) => e.type === 'free')).toBe(false);
+  });
+  it('filtra por cancha', () => {
+    expect(buildEntries(agenda, { courtId: 'c2' }).map((e) => e.courtId)).toEqual(['c2']);
+  });
+});
+
+describe('summarize', () => {
+  it('cuenta turnos confirmados (no bloqueos ni cancelados), libres y lo estimado', () => {
+    expect(summarize(agenda)).toEqual({ bookings: 1, free: 1, estimated: 38000 });
+  });
+});
+
+describe('formatos del panel', () => {
+  it('teléfono legible', () => expect(formatPhone('+5491123456789')).toBe('11 2345-6789'));
+  it('un turno a las 00:00 del día siguiente se ubica después de las 23', () => {
+    expect(minutesInDay('2026-12-02T03:00:00.000Z', '2026-12-01', TZ)).toBe(24 * 60);
+  });
+});

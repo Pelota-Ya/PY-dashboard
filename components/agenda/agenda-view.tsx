@@ -1,0 +1,222 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
+import { BookingDetail } from '@/components/agenda/booking-detail';
+import { EntryCard } from '@/components/agenda/entry-card';
+import { FreeRow } from '@/components/agenda/free-row';
+import { NewBookingSheet, type NewBookingPrefill } from '@/components/agenda/new-booking-sheet';
+import { Card, Chip } from '@/components/ui-pasto';
+import { buildEntries, summarize, type AgendaEntry } from '@/lib/agenda';
+import { addDays, formatDayShort, formatPrice, formatTime, localDate } from '@/lib/format';
+import { clubService } from '@/lib/services/panel.service';
+import type { PanelBooking } from '@/lib/types/panel';
+
+function todayIn(tz: string) {
+  return localDate(new Date().toISOString(), tz);
+}
+
+export function AgendaView({ clubId }: { clubId: string }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
+  const tz = club.data?.timezone ?? 'America/Argentina/Buenos_Aires';
+  const today = todayIn(tz);
+  const date = params.get('fecha') ?? today;
+  const [courtFilter, setCourtFilter] = useState<string | null>(null);
+  const [detail, setDetail] = useState<PanelBooking | null>(null);
+  const [creating, setCreating] = useState<NewBookingPrefill | null>(null);
+
+  // Se refresca sola para ver las reservas online que van entrando.
+  const agenda = useQuery({
+    queryKey: ['agenda', clubId, date],
+    queryFn: () => clubService.agenda(clubId, date),
+    enabled: club.isSuccess,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+  });
+
+  const goTo = (d: string) => router.replace(`${pathname}?fecha=${d}`, { scroll: false });
+  const now = new Date();
+  const a = agenda.data;
+  const entries = a ? buildEntries(a, { courtId: courtFilter, now }) : [];
+  const summary = a ? summarize(a, now) : null;
+  const byHour = new Map<string, AgendaEntry[]>();
+  for (const e of entries) {
+    // Después de medianoche la hora lleva el día (la jornada de una franja nocturna termina al día siguiente).
+    const nextDay = localDate(e.startsAt, tz) !== date;
+    const h =
+      formatTime(e.startsAt, tz).slice(0, 2) +
+      ':00' +
+      (nextDay ? ` (${formatDayShort(localDate(e.startsAt, tz)).split(' ')[0]})` : '');
+    byHour.set(h, [...(byHour.get(h) ?? []), e]);
+  }
+
+  const open = (e: AgendaEntry) => {
+    if (e.type === 'booking') setDetail(e.booking);
+    else
+      setCreating({
+        courtId: e.courtId,
+        date: localDate(e.startsAt, tz),
+        time: formatTime(e.startsAt, tz),
+        price: e.price,
+      });
+  };
+
+  return (
+    <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-[13px] text-muted-foreground">{club.data?.name}</p>
+          <h1 className="text-[28px] font-bold">
+            {date === today ? `Hoy · ${formatDayShort(date)}` : formatDayShort(date)}
+          </h1>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            aria-label="Día anterior"
+            onClick={() => goTo(addDays(date, -1))}
+            className="grid size-[42px] place-items-center rounded-xl border bg-card"
+          >
+            <ChevronLeft className="size-5" />
+          </button>
+          {date !== today && (
+            <button
+              type="button"
+              onClick={() => goTo(today)}
+              className="grid h-[42px] place-items-center rounded-xl border bg-card px-3 text-sm font-semibold"
+            >
+              <span className="flex items-center gap-1">
+                <CalendarDays className="size-4" aria-hidden /> Hoy
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Día siguiente"
+            onClick={() => goTo(addDays(date, 1))}
+            className="grid size-[42px] place-items-center rounded-xl border bg-card"
+          >
+            <ChevronRight className="size-5" />
+          </button>
+        </div>
+      </header>
+
+      {summary && (
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {[
+            [String(summary.bookings), 'turnos'],
+            [String(summary.free), 'libres'],
+            [formatPrice(summary.estimated), 'estimado'],
+          ].map(([v, l]) => (
+            <Card key={l} className="px-3 py-2.5">
+              <p className="font-[family-name:var(--font-display)] text-2xl font-extrabold tabular-nums">{v}</p>
+              <p className="text-[13px] text-muted-foreground">{l}</p>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {a && a.courts.length > 1 && (
+        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+          <Chip active={courtFilter === null} onClick={() => setCourtFilter(null)}>
+            Todas
+          </Chip>
+          {a.courts.map((c) => (
+            <Chip key={c.id} active={courtFilter === c.id} onClick={() => setCourtFilter(c.id)}>
+              {c.name}
+            </Chip>
+          ))}
+        </div>
+      )}
+
+      {(club.error ?? agenda.error) && (
+        <p role="alert" className="mt-5 text-sm">
+          {(club.error ?? agenda.error)?.message}{' '}
+          <button
+            type="button"
+            className="font-bold underline"
+            onClick={() => (club.error ? club.refetch() : agenda.refetch())}
+          >
+            Reintentar
+          </button>
+        </p>
+      )}
+      {(club.isLoading || agenda.isLoading) && <p className="mt-6 text-muted-foreground">Cargando agenda…</p>}
+      {a && a.recurringConflicts.length > 0 && (
+        <div role="status" className="mt-4 rounded-[var(--radius)] border border-warning/50 bg-[#fff6e3] p-3.5 text-sm">
+          <b>
+            {a.recurringConflicts.length === 1
+              ? '1 turno fijo no se pudo agendar'
+              : `${a.recurringConflicts.length} turnos fijos no se pudieron agendar`}
+          </b>{' '}
+          porque chocan con otra reserva o un bloqueo:{' '}
+          {a.recurringConflicts.map((c) => `${c.label ?? c.customerName} (${formatTime(c.startsAt, tz)})`).join(', ')}.
+          Avisales o buscales otra cancha.
+        </div>
+      )}
+      {a && entries.length === 0 && (
+        <p className="mt-6 text-muted-foreground">
+          {a.courts.length === 0
+            ? 'No hay canchas abiertas este día. Revisá los horarios en Club.'
+            : 'No quedan horarios libres ni turnos por delante en este día.'}
+        </p>
+      )}
+
+      <div className="mt-4 grid grid-cols-[3rem_1fr] gap-x-3" aria-live="polite">
+        {[...byHour.entries()].map(([hour, list]) => (
+          <div key={hour} className="contents">
+            <p className="pt-3 font-[family-name:var(--font-display)] text-[15px] font-bold text-muted-foreground tabular-nums">
+              {hour}
+            </p>
+            <div className="flex flex-col gap-2 py-1.5">
+              {list.some((e) => e.type === 'booking') && (
+                <div className="flex flex-col gap-2 md:grid md:grid-cols-2">
+                  {list.map((e) =>
+                    e.type === 'booking' ? (
+                      <EntryCard key={e.booking.id} entry={e} timezone={tz} onOpen={() => open(e)} />
+                    ) : null,
+                  )}
+                </div>
+              )}
+              {list.some((e) => e.type === 'free') && (
+                <FreeRow
+                  frees={list.filter((e): e is Extract<AgendaEntry, { type: 'free' }> => e.type === 'free')}
+                  timezone={tz}
+                  onPick={open}
+                />
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {a && (
+        <button
+          type="button"
+          onClick={() => setCreating({ date })}
+          className="fixed right-5 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-10 flex h-14 items-center gap-2 rounded-2xl bg-primary px-5 font-bold text-primary-foreground shadow-lg md:bottom-8"
+        >
+          <Plus className="size-5" aria-hidden /> Nuevo
+        </button>
+      )}
+
+      {detail && a && (
+        <BookingDetail
+          clubId={clubId}
+          booking={detail}
+          courtName={a.courts.find((c) => c.id === detail.courtId)?.name ?? ''}
+          timezone={tz}
+          onClose={() => setDetail(null)}
+        />
+      )}
+      {creating && a && (
+        <NewBookingSheet clubId={clubId} agenda={a} prefill={creating} onClose={() => setCreating(null)} />
+      )}
+    </main>
+  );
+}
