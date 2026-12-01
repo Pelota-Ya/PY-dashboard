@@ -1,17 +1,20 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { Ban } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
+import { SlotTimePicker } from '@/components/agenda/slot-time-picker';
 import { Sheet } from '@/components/sheet';
 import { Button, Chip } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
-import { manualBookingSchema, toApiInput, type ManualBookingForm } from '@/lib/schemas/booking';
-import { bookingsService } from '@/lib/services/panel.service';
+import { localDate } from '@/lib/format';
+import { findOverlap, overlapMessage, withinOpenHours } from '@/lib/manual-slot';
+import { localInstant, manualBookingSchema, toApiInput, type ManualBookingForm } from '@/lib/schemas/booking';
+import { bookingsService, clubService } from '@/lib/services/panel.service';
 import type { Agenda } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
 
@@ -53,7 +56,35 @@ export function NewBookingSheet({
   const { register, handleSubmit, watch, setValue, setError, formState } = form;
   const kind = watch('kind');
   const courtId = watch('courtId');
-  const court = agenda.courts.find((c) => c.id === courtId);
+  const date = watch('date');
+  const time = watch('time');
+  const duration = Number(watch('durationMinutes'));
+  const tz = agenda.timezone;
+  const today = localDate(new Date().toISOString(), tz);
+
+  // La agenda del día ELEGIDO (no la del día que se estaba mirando): horarios y ocupación reales de ese día.
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date ?? '');
+  const otherDay = useQuery({
+    queryKey: ['agenda', clubId, date],
+    queryFn: () => clubService.agenda(clubId, date),
+    enabled: validDate && date !== agenda.date,
+  });
+  const day = date === agenda.date ? agenda : otherDay.data;
+  const court = (day ?? agenda).courts.find((c) => c.id === courtId) ?? agenda.courts.find((c) => c.id === courtId);
+
+  // Aviso ANTES de guardar: se pisa con otro turno/bloqueo, o la cancha está cerrada. La API igual lo garantiza.
+  const start = localInstant(date ?? '', time ?? '', tz);
+  const end = start && duration > 0 ? new Date(start.getTime() + duration * 60_000) : null;
+  const overlap = day && start && end ? findOverlap(day, courtId, start, end) : null;
+  const closed = kind === 'booking' && day && start && end ? !withinOpenHours(day, courtId, start, end) : false;
+  const past = validDate && date < today;
+  const blocker = past
+    ? 'Ese día ya pasó.'
+    : overlap
+      ? overlapMessage(overlap, tz)
+      : closed
+        ? 'La cancha está cerrada en parte de ese horario. Revisá la hora o la duración.'
+        : null;
   // Al cambiar de cancha (fútbol 60 → pádel 90), la duración pasa a la de esa cancha.
   useEffect(() => {
     if (court && court.id !== firstCourt?.id) setValue('durationMinutes', court.slotMinutes);
@@ -71,6 +102,8 @@ export function NewBookingSheet({
     onError: (e: Error) => {
       if (e instanceof ApiError && e.code === 'SLOT_TAKEN')
         setError('time', { message: 'Ese horario se pisa con otro turno o bloqueo.' });
+      else if (e instanceof ApiError && e.code === 'OUTSIDE_HOURS') setError('time', { message: e.message });
+      else if (e instanceof ApiError && e.code === 'PAST_DATE') setError('date', { message: e.message });
       else if (e instanceof ApiError && e.code === 'BAD_PHONE') setError('customerPhone', { message: e.message });
       else toast.error(e.message);
     },
@@ -130,8 +163,19 @@ export function NewBookingSheet({
 
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold">Día</span>
+            <input
+              type="date"
+              min={today}
+              {...register('date', { onChange: () => setValue('time', '') })}
+              aria-invalid={!!formState.errors.date || past}
+              className={field}
+            />
+            {err('date')}
+          </label>
+          <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold">Cancha</span>
-            <select {...register('courtId')} className={field}>
+            <select {...register('courtId', { onChange: () => setValue('time', '') })} className={field}>
               {agenda.courts.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -139,22 +183,23 @@ export function NewBookingSheet({
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">Hora</span>
-            <input
-              type="time"
-              step={900}
-              {...register('time')}
-              aria-invalid={!!formState.errors.time}
-              className={field}
-            />
-            {err('time')}
-          </label>
         </div>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">Día</span>
-          <input type="date" {...register('date')} className={field} />
-        </label>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold">Hora</span>
+          {validDate && !day ? (
+            <p className="text-sm text-muted-foreground">Cargando horarios…</p>
+          ) : (
+            <SlotTimePicker
+              key={`${date}-${courtId}`}
+              slots={day?.courts.find((c) => c.id === courtId)?.slots ?? []}
+              timezone={tz}
+              value={time ?? ''}
+              onChange={(v) => setValue('time', v, { shouldValidate: true })}
+              invalid={!!formState.errors.time}
+            />
+          )}
+          {err('time')}
+        </div>
 
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">Duración</span>
@@ -185,7 +230,13 @@ export function NewBookingSheet({
           </label>
         )}
 
-        <Button type="submit" disabled={save.isPending}>
+        {blocker && (
+          <p role="alert" className="rounded-[var(--radius)] border border-destructive/30 p-3 text-sm text-destructive">
+            {blocker}
+          </p>
+        )}
+
+        <Button type="submit" disabled={save.isPending || !!blocker}>
           {save.isPending ? 'Guardando…' : kind === 'block' ? 'Bloquear' : 'Guardar turno'}
         </Button>
       </form>

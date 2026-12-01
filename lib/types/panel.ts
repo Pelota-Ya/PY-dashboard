@@ -16,7 +16,21 @@ export interface PanelClub {
   timezone: string;
   cancellationHours: number;
   lifecycle: string;
+  webBookings: WebBookingSettings;
 }
+
+/** Freno al acaparamiento: topes por nivel de confianza, aprobación de números nuevos y alerta de ráfaga. */
+export interface WebBookingSettings {
+  maxActiveNew: number;
+  maxActiveKnown: number;
+  requireApprovalForNew: boolean;
+  burstThreshold: number;
+  burstWindowMinutes: number;
+}
+
+/** Nivel de confianza de un número en el club. blocked = no puede reservar por la web. */
+export type CustomerTier = 'new' | 'known' | 'trusted' | 'blocked';
+export type TrustAction = 'trust' | 'block' | 'reset';
 
 export interface PanelCourt {
   id: string;
@@ -35,14 +49,28 @@ export interface PanelBooking {
   courtId: string;
   startsAt: string;
   endsAt: string;
-  status: 'confirmed' | 'cancelled' | 'no_show' | 'completed';
+  status: 'confirmed' | 'pending_approval' | 'cancelled' | 'no_show' | 'completed';
   kind: 'booking' | 'block';
   source: BookingSource;
   code: string | null;
   price: number | null;
   blockReason: string | null;
   recurringBookingId: string | null;
-  customer: { name: string; phone: string } | null;
+  /** Nivel del cliente CUANDO reservó por la web (marca "Nuevo"). null en manuales y fijos. */
+  customerTier: Exclude<CustomerTier, 'blocked'> | null;
+  approvedAt: string | null;
+  cancelReason: 'approval_expired' | null;
+  /** Nombre que escribió quien reservó por la web. */
+  submittedName: string | null;
+  /** Reservó con un nombre distinto al que el club tiene para ese teléfono. */
+  nameMismatch: boolean;
+  /** tier y strikes: nivel y "no vino" vigentes HOY (null en la lista de la alerta de ráfaga). */
+  customer: { id: string; name: string; phone: string; tier: CustomerTier | null; strikes: number | null } | null;
+}
+
+export interface ClubAlerts {
+  burst: { count: number; since: string; bookings: PanelBooking[] } | null;
+  pendingApprovals: number;
 }
 
 export interface Agenda {

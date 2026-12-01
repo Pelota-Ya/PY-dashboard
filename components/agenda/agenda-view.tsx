@@ -5,6 +5,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { BookingDetail } from '@/components/agenda/booking-detail';
+import { BurstBanner } from '@/components/agenda/burst-banner';
 import { EntryCard } from '@/components/agenda/entry-card';
 import { FreeRow } from '@/components/agenda/free-row';
 import { NewBookingSheet, type NewBookingPrefill } from '@/components/agenda/new-booking-sheet';
@@ -12,7 +13,6 @@ import { Card, Chip } from '@/components/ui-pasto';
 import { buildEntries, summarize, type AgendaEntry } from '@/lib/agenda';
 import { addDays, formatDayShort, formatPrice, formatTime, localDate } from '@/lib/format';
 import { clubService } from '@/lib/services/panel.service';
-import type { PanelBooking } from '@/lib/types/panel';
 
 function todayIn(tz: string) {
   return localDate(new Date().toISOString(), tz);
@@ -27,7 +27,8 @@ export function AgendaView({ clubId }: { clubId: string }) {
   const today = todayIn(tz);
   const date = params.get('fecha') ?? today;
   const [courtFilter, setCourtFilter] = useState<string | null>(null);
-  const [detail, setDetail] = useState<PanelBooking | null>(null);
+  // Solo el id: el turno se lee de la agenda, así el detalle muestra el estado nuevo después de cada acción.
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [creating, setCreating] = useState<NewBookingPrefill | null>(null);
 
   // Se refresca sola para ver las reservas online que van entrando.
@@ -42,6 +43,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
   const goTo = (d: string) => router.replace(`${pathname}?fecha=${d}`, { scroll: false });
   const now = new Date();
   const a = agenda.data;
+  const detail = a?.bookings.find((b) => b.id === detailId) ?? null;
   const entries = a ? buildEntries(a, { courtId: courtFilter, now }) : [];
   const summary = a ? summarize(a, now) : null;
   const byHour = new Map<string, AgendaEntry[]>();
@@ -56,7 +58,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
   }
 
   const open = (e: AgendaEntry) => {
-    if (e.type === 'booking') setDetail(e.booking);
+    if (e.type === 'booking') setDetailId(e.booking.id);
     else
       setCreating({
         courtId: e.courtId,
@@ -120,6 +122,8 @@ export function AgendaView({ clubId }: { clubId: string }) {
           ))}
         </div>
       )}
+
+      {club.isSuccess && <BurstBanner clubId={clubId} timezone={tz} />}
 
       {a && a.courts.length > 1 && (
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
@@ -211,7 +215,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
           booking={detail}
           courtName={a.courts.find((c) => c.id === detail.courtId)?.name ?? ''}
           timezone={tz}
-          onClose={() => setDetail(null)}
+          onClose={() => setDetailId(null)}
         />
       )}
       {creating && a && (

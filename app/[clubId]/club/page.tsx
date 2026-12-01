@@ -2,7 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { use } from 'react';
+import { WebBookingsSettings } from '@/components/club/web-bookings-settings';
 import { Card, SectionLabel } from '@/components/ui-pasto';
+import { useClubRole } from '@/hooks/use-club-role';
 import { formatPrice } from '@/lib/format';
 import { clubService } from '@/lib/services/panel.service';
 
@@ -15,6 +17,7 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
   const { clubId } = use(params);
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
   const courts = useQuery({ queryKey: ['courts', clubId], queryFn: () => clubService.courts(clubId) });
+  const me = useClubRole(clubId);
 
   return (
     <main className="mx-auto max-w-3xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
@@ -27,6 +30,18 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
             Cancelación online hasta {club.data.cancellationHours} h antes.
           </p>
         </Card>
+      )}
+      {club.data && !me.isLoading && (
+        <>
+          <SectionLabel>Freno a reservas falsas</SectionLabel>
+          {me.error ? (
+            <p role="alert" className="text-sm">
+              No pudimos cargar tus permisos: {me.error.message}
+            </p>
+          ) : (
+            <WebBookingsSettings clubId={clubId} settings={club.data.webBookings} role={me.role} />
+          )}
+        </>
       )}
       <SectionLabel>Canchas y precios</SectionLabel>
       {courts.isLoading && <p className="text-muted-foreground">Cargando…</p>}

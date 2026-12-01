@@ -1,4 +1,4 @@
-import { CloudRain, Globe, Phone, Repeat } from 'lucide-react';
+import { CloudRain, Globe, Hourglass, Phone, Repeat, Sparkles, UserX } from 'lucide-react';
 import { SOURCE_LABEL, type AgendaEntry } from '@/lib/agenda';
 import { formatPhone, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -52,6 +52,8 @@ export function EntryCard({
         'w-full rounded-[var(--radius)] border border-l-[5px] bg-card px-3 py-2.5 text-left',
         BORDER[b.source],
         b.status === 'cancelled' && 'opacity-50 line-through',
+        b.status === 'pending_approval' && 'border-dashed border-warning bg-[#fff6e3]',
+        b.status === 'no_show' && 'opacity-70',
       )}
     >
       <span className="flex items-center justify-between gap-2">
@@ -69,6 +71,36 @@ export function EntryCard({
         {entry.courtName} · {time}
         {b.customer ? ` · ${formatPhone(b.customer.phone)}` : ''}
       </span>
+      <StatusMarks b={b} />
     </button>
+  );
+}
+
+const MARK = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold';
+
+/** Marcas del freno al acaparamiento. Siempre con texto, nunca solo color. */
+function StatusMarks({ b }: { b: Extract<AgendaEntry, { type: 'booking' }>['booking'] }) {
+  const pending = b.status === 'pending_approval';
+  const noShow = b.status === 'no_show';
+  const isNew = b.source === 'web' && b.customerTier === 'new';
+  if (!pending && !noShow && !isNew) return null;
+  return (
+    <span className="mt-1.5 flex flex-wrap gap-1.5">
+      {pending && (
+        <span className={cn(MARK, 'bg-warning/20 text-[#7a5200]')}>
+          <Hourglass className="size-3" aria-hidden /> Pendiente de aprobar
+        </span>
+      )}
+      {noShow && (
+        <span className={cn(MARK, 'bg-destructive/10 text-destructive')}>
+          <UserX className="size-3" aria-hidden /> No vino
+        </span>
+      )}
+      {isNew && !pending && (
+        <span className={cn(MARK, 'bg-secondary text-primary')}>
+          <Sparkles className="size-3" aria-hidden /> Cliente nuevo
+        </span>
+      )}
+    </span>
   );
 }
