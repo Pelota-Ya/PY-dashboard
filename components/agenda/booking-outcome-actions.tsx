@@ -2,9 +2,10 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, UserCheck, UserX, X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui-pasto';
+import { useReveal } from '@/hooks/use-reveal';
 import { bookingsService } from '@/lib/services/panel.service';
 import type { PanelBooking } from '@/lib/types/panel';
 
@@ -33,8 +34,16 @@ export function BookingOutcomeActions({
 }) {
   const qc = useQueryClient();
   const [confirmNoShow, setConfirmNoShow] = useState(false);
+  const [confirmReject, setConfirmReject] = useState(false);
+  const rejectBox = useReveal(confirmReject);
+  const noShowBox = useReveal(confirmNoShow);
+  // El botón se deshabilita recién en el próximo render: un doble toque rápido alcanza a mandar dos pedidos.
+  const busy = useRef(false);
   const run = useMutation({
     mutationFn: (a: Action) => bookingsService[a](clubId, b.id),
+    onSettled: () => {
+      busy.current = false;
+    },
     onSuccess: (_, a) => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
       void qc.invalidateQueries({ queryKey: ['alerts', clubId] });
@@ -43,6 +52,12 @@ export function BookingOutcomeActions({
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const act = (a: Action) => {
+    if (busy.current) return;
+    busy.current = true;
+    run.mutate(a);
+  };
 
   if (b.kind !== 'booking' || !b.customer) return null;
   const started = new Date(b.startsAt) <= now;
@@ -55,21 +70,36 @@ export function BookingOutcomeActions({
         <p className="text-sm text-muted-foreground">
           Mientras tanto el horario queda guardado. Si no la aprobás, se cancela sola 2 h antes del turno.
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button size="md" disabled={run.isPending} onClick={() => run.mutate('approve')}>
-            <Check aria-hidden /> Aprobar
-          </Button>
-          <Button size="md" variant="danger" disabled={run.isPending} onClick={() => run.mutate('reject')}>
-            <X aria-hidden /> Rechazar
-          </Button>
-        </div>
+        {confirmReject ? (
+          <div ref={rejectBox.box} className="mt-3 scroll-mb-6 border-t border-warning/40 pt-3">
+            <p className="font-semibold">¿Rechazar la reserva de {b.customer.name}?</p>
+            <p className="text-sm text-muted-foreground">El horario queda libre y el jugador lo ve en su link.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Button size="md" variant="danger" disabled={run.isPending} onClick={() => act('reject')}>
+                Sí, rechazar
+              </Button>
+              <Button ref={rejectBox.safe} size="md" variant="ghost" onClick={() => setConfirmReject(false)}>
+                No, volver
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Button size="md" disabled={run.isPending} onClick={() => act('approve')}>
+              <Check aria-hidden /> Aprobar
+            </Button>
+            <Button size="md" variant="danger" disabled={run.isPending} onClick={() => setConfirmReject(true)}>
+              <X aria-hidden /> Rechazar
+            </Button>
+          </div>
+        )}
       </div>
     );
   }
 
   if (b.status === 'no_show') {
     return (
-      <Button variant="ghost" className="mt-5" disabled={run.isPending} onClick={() => run.mutate('attended')}>
+      <Button variant="ghost" className="mt-5" disabled={run.isPending} onClick={() => act('attended')}>
         <UserCheck aria-hidden /> Me equivoqué: sí vino
       </Button>
     );
@@ -77,17 +107,17 @@ export function BookingOutcomeActions({
 
   if ((b.status === 'confirmed' || b.status === 'completed') && started && recent) {
     return confirmNoShow ? (
-      <div className="mt-5 rounded-[var(--radius)] border border-destructive/30 p-3.5">
+      <div ref={noShowBox.box} className="mt-5 scroll-mb-6 rounded-[var(--radius)] border border-destructive/30 p-3.5">
         <p className="font-semibold">¿{b.customer.name} no se presentó?</p>
         <p className="text-sm text-muted-foreground">
           Suma un faltazo a ese número: con 2 en 90 días no puede reservar más por la web.
           {b.nameMismatch && ` Ojo: reservó como «${b.submittedName}», puede ser otra persona usando ese número.`}
         </p>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button size="md" variant="danger" disabled={run.isPending} onClick={() => run.mutate('noShow')}>
+          <Button size="md" variant="danger" disabled={run.isPending} onClick={() => act('noShow')}>
             Sí, no vino
           </Button>
-          <Button size="md" variant="ghost" onClick={() => setConfirmNoShow(false)}>
+          <Button ref={noShowBox.safe} size="md" variant="ghost" onClick={() => setConfirmNoShow(false)}>
             No, volver
           </Button>
         </div>

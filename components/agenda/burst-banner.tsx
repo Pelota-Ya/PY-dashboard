@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Hourglass, ShieldAlert } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Sheet } from '@/components/sheet';
@@ -14,7 +15,7 @@ import type { PanelBooking } from '@/lib/types/panel';
  * Freno al acaparamiento: avisa si entraron muchas reservas web de números nuevos en poco tiempo
  * (alguien puede estar llenando las canchas con reservas falsas) y cuántas esperan aprobación.
  */
-export function BurstBanner({ clubId, timezone }: { clubId: string; timezone: string }) {
+export function BurstBanner({ clubId, timezone, date }: { clubId: string; timezone: string; date: string }) {
   const [reviewing, setReviewing] = useState(false);
   const alerts = useQuery({
     queryKey: ['alerts', clubId],
@@ -45,16 +46,13 @@ export function BurstBanner({ clubId, timezone }: { clubId: string; timezone: st
         </div>
       )}
       {a.pendingApprovals > 0 && (
-        <p
-          role="status"
-          className="flex items-center gap-2 rounded-[var(--radius)] border border-warning bg-[#fff6e3] p-3 text-sm"
-        >
-          <Hourglass className="size-4 shrink-0" aria-hidden />
-          {a.pendingApprovals === 1
-            ? '1 reserva espera tu aprobación.'
-            : `${a.pendingApprovals} reservas esperan tu aprobación.`}{' '}
-          Tocalas en la agenda para aprobarlas o rechazarlas.
-        </p>
+        <PendingNotice
+          clubId={clubId}
+          timezone={timezone}
+          date={date}
+          count={a.pendingApprovals}
+          nextAt={a.nextPendingAt}
+        />
       )}
       {reviewing && a.burst && (
         <BurstReview
@@ -63,6 +61,49 @@ export function BurstBanner({ clubId, timezone }: { clubId: string; timezone: st
           bookings={a.burst.bookings}
           onClose={() => setReviewing(false)}
         />
+      )}
+    </div>
+  );
+}
+
+/** Cuántas esperan aprobación y cuándo es la próxima, con un atajo a ese día si no es el que se está mirando. */
+function PendingNotice({
+  clubId,
+  timezone,
+  date,
+  count,
+  nextAt,
+}: {
+  clubId: string;
+  timezone: string;
+  date: string;
+  count: number;
+  nextAt: string | null;
+}) {
+  const nextDate = nextAt ? localDate(nextAt, timezone) : null;
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius)] border border-warning bg-[#fff6e3] p-3 text-sm"
+    >
+      <p className="flex min-w-0 flex-1 items-start gap-2">
+        <Hourglass className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          <b>{count === 1 ? '1 reserva espera tu aprobación.' : `${count} reservas esperan tu aprobación.`}</b>{' '}
+          {nextDate && nextAt
+            ? nextDate === date
+              ? `La próxima es a las ${formatTime(nextAt, timezone)}: tocala abajo para aprobarla o rechazarla.`
+              : `La próxima es el ${formatDayShort(nextDate)} a las ${formatTime(nextAt, timezone)}.`
+            : 'Tocalas en la agenda para aprobarlas o rechazarlas.'}
+        </span>
+      </p>
+      {nextDate && nextDate !== date && (
+        <Link
+          href={`/${clubId}/hoy?fecha=${nextDate}`}
+          className="inline-flex min-h-11 items-center font-bold whitespace-nowrap underline"
+        >
+          Ir al {formatDayShort(nextDate)}
+        </Link>
       )}
     </div>
   );

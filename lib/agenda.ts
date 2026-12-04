@@ -73,3 +73,11 @@ export function summarize(agenda: Agenda, now?: Date): DaySummary {
 }
 
 export const SOURCE_LABEL = { web: 'Web', manual: 'Manual', recurring: 'Fijo' } as const;
+
+/**
+ * Nombre corto para los botones de horario libre: "Cancha 4 Techada" → "C4 Techada", "Pádel 2" → "P2".
+ * Solo abrevia la primera palabra cuando la sigue un número; el resto queda igual ("Central" sigue "Central").
+ */
+export function shortCourtName(name: string): string {
+  return name.trim().replace(/^(\p{L})\p{L}*\s+(?=\d)/u, (_, first: string) => first.toUpperCase());
+}

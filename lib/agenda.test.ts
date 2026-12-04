@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildEntries, summarize } from './agenda';
+import { buildEntries, shortCourtName, summarize } from './agenda';
 import { formatPhone, minutesInDay } from './format';
 import type { Agenda, PanelBooking } from './types/panel';
 
@@ -107,5 +107,19 @@ describe('formatos del panel', () => {
   it('teléfono legible', () => expect(formatPhone('+5491123456789')).toBe('11 2345-6789'));
   it('un turno a las 00:00 del día siguiente se ubica después de las 23', () => {
     expect(minutesInDay('2026-12-02T03:00:00.000Z', '2026-12-01', TZ)).toBe(24 * 60);
+  });
+});
+
+describe('shortCourtName', () => {
+  it('abrevia la primera palabra cuando la sigue un número', () => {
+    expect(shortCourtName('Cancha 1')).toBe('C1');
+    expect(shortCourtName('Cancha 4 Techada')).toBe('C4 Techada');
+    expect(shortCourtName('Pádel 2 Cristal')).toBe('P2 Cristal');
+    expect(shortCourtName('tenis 3')).toBe('T3');
+  });
+  it('deja igual los nombres sin número después de la primera palabra', () => {
+    expect(shortCourtName('Central')).toBe('Central');
+    expect(shortCourtName('La Bombonera')).toBe('La Bombonera');
+    expect(shortCourtName('5 Techada')).toBe('5 Techada');
   });
 });

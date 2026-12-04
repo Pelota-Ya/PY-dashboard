@@ -71,6 +71,8 @@ export interface PanelBooking {
 export interface ClubAlerts {
   burst: { count: number; since: string; bookings: PanelBooking[] } | null;
   pendingApprovals: number;
+  /** La pendiente más próxima: el aviso lleva a ese día. */
+  nextPendingAt: string | null;
 }
 
 export interface Agenda {
