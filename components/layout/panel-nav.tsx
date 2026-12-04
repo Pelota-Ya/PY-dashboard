@@ -3,6 +3,7 @@
 import { CalendarDays, Repeat, Settings, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ClubSwitch } from '@/components/layout/club-switch';
 import { cn } from '@/lib/utils';
 
 const ITEMS: { path: string; label: string; icon: LucideIcon }[] = [
@@ -19,7 +20,10 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
   return (
     <>
       <aside className="hidden w-56 shrink-0 flex-col gap-1 bg-foreground p-4 text-[#dde6df] md:flex">
-        <p className="px-2 pb-5 font-[family-name:var(--font-display)] text-xl font-bold text-white">{clubName}</p>
+        <ClubSwitch
+          name={clubName}
+          className="mb-3 px-2 font-[family-name:var(--font-display)] text-xl leading-tight font-bold text-white"
+        />
         {ITEMS.map(({ path, label, icon: Icon }) => (
           <Link
             key={path}

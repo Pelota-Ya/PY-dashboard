@@ -8,6 +8,7 @@ import { BookingDetail } from '@/components/agenda/booking-detail';
 import { BurstBanner } from '@/components/agenda/burst-banner';
 import { EntryCard } from '@/components/agenda/entry-card';
 import { FreeRow } from '@/components/agenda/free-row';
+import { ClubSwitch } from '@/components/layout/club-switch';
 import { NewBookingSheet, type NewBookingPrefill } from '@/components/agenda/new-booking-sheet';
 import { Card, Chip } from '@/components/ui-pasto';
 import { buildEntries, summarize, type AgendaEntry } from '@/lib/agenda';
@@ -69,10 +70,10 @@ export function AgendaView({ clubId }: { clubId: string }) {
   };
 
   return (
-    <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
+    <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
       <header className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-[13px] text-muted-foreground">{club.data?.name}</p>
+          <ClubSwitch name={club.data?.name ?? ''} className="text-[13px] text-muted-foreground" />
           <h1 className="text-[28px] font-bold">
             {date === today ? `Hoy · ${formatDayShort(date)}` : formatDayShort(date)}
           </h1>
@@ -109,24 +110,26 @@ export function AgendaView({ clubId }: { clubId: string }) {
       </header>
 
       {summary && (
-        <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="mt-4 grid grid-cols-[1fr_1fr_1.5fr] gap-2">
           {[
             [String(summary.bookings), 'turnos'],
             [String(summary.free), 'libres'],
             [formatPrice(summary.estimated), 'estimado'],
           ].map(([v, l]) => (
-            <Card key={l} className="px-3 py-2.5">
-              <p className="font-[family-name:var(--font-display)] text-2xl font-extrabold tabular-nums">{v}</p>
+            <Card key={l} className="min-w-0 px-3 py-2.5">
+              <p className="font-[family-name:var(--font-display)] text-xl font-extrabold whitespace-nowrap tabular-nums sm:text-2xl">
+                {v}
+              </p>
               <p className="text-[13px] text-muted-foreground">{l}</p>
             </Card>
           ))}
         </div>
       )}
 
-      {club.isSuccess && <BurstBanner clubId={clubId} timezone={tz} />}
+      {club.isSuccess && <BurstBanner clubId={clubId} timezone={tz} date={date} />}
 
       {a && a.courts.length > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        <div className="mt-3 flex gap-2 overflow-x-auto pr-10 pb-1 max-lg:[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]">
           <Chip active={courtFilter === null} onClick={() => setCourtFilter(null)}>
             Todas
           </Chip>
@@ -171,13 +174,13 @@ export function AgendaView({ clubId }: { clubId: string }) {
         </p>
       )}
 
-      <div className="mt-4 grid grid-cols-[3rem_1fr] gap-x-3" aria-live="polite">
+      <div className="mt-4 grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3" aria-live="polite">
         {[...byHour.entries()].map(([hour, list]) => (
           <div key={hour} className="contents">
             <p className="pt-3 font-[family-name:var(--font-display)] text-[15px] font-bold text-muted-foreground tabular-nums">
               {hour}
             </p>
-            <div className="flex flex-col gap-2 py-1.5">
+            <div className="flex min-w-0 flex-col gap-2 py-1.5">
               {list.some((e) => e.type === 'booking') && (
                 <div className="flex flex-col gap-2 md:grid md:grid-cols-2">
                   {list.map((e) =>

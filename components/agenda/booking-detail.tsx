@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle, Phone } from 'lucide-react';
 import { useState } from 'react';
+import { useReveal } from '@/hooks/use-reveal';
 import { toast } from 'sonner';
 import { BookingOutcomeActions } from '@/components/agenda/booking-outcome-actions';
 import { CustomerTrustSection } from '@/components/agenda/customer-trust-section';
@@ -30,6 +31,7 @@ export function BookingDetail({
   const qc = useQueryClient();
   const { role } = useClubRole(clubId);
   const [confirming, setConfirming] = useState(false);
+  const cancelBox = useReveal(confirming);
   const cancel = useMutation({
     mutationFn: () => bookingsService.cancel(clubId, b.id),
     onSuccess: () => {
@@ -92,7 +94,10 @@ export function BookingDetail({
 
       {b.status === 'confirmed' &&
         (confirming ? (
-          <div className="mt-5 rounded-[var(--radius)] border border-destructive/30 p-3.5">
+          <div
+            ref={cancelBox.box}
+            className="mt-5 scroll-mb-6 rounded-[var(--radius)] border border-destructive/30 p-3.5"
+          >
             <p className="font-semibold">
               {b.kind === 'block'
                 ? '¿Desbloquear este horario?'
@@ -103,7 +108,7 @@ export function BookingDetail({
               <Button size="md" variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
                 {b.kind === 'block' ? 'Sí, desbloquear' : 'Sí, cancelar'}
               </Button>
-              <Button size="md" variant="ghost" onClick={() => setConfirming(false)}>
+              <Button ref={cancelBox.safe} size="md" variant="ghost" onClick={() => setConfirming(false)}>
                 No, volver
               </Button>
             </div>

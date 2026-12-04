@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { use } from 'react';
 import { WebBookingsSettings } from '@/components/club/web-bookings-settings';
+import { ClubSwitch } from '@/components/layout/club-switch';
 import { Card, SectionLabel } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { formatPrice } from '@/lib/format';
@@ -21,6 +22,7 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
 
   return (
     <main className="mx-auto max-w-3xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
+      <ClubSwitch name={club.data?.name ?? ''} className="text-[13px] text-muted-foreground" />
       <h1 className="text-[28px] font-bold">Tu club</h1>
       {club.data && (
         <Card className="mt-3 p-4">

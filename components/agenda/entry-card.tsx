@@ -69,7 +69,12 @@ export function EntryCard({
       </span>
       <span className="block text-[13px] text-muted-foreground">
         {entry.courtName} · {time}
-        {b.customer ? ` · ${formatPhone(b.customer.phone)}` : ''}
+        {b.customer && (
+          <>
+            {' · '}
+            <span className="whitespace-nowrap">{formatPhone(b.customer.phone)}</span>
+          </>
+        )}
       </span>
       <StatusMarks b={b} />
     </button>
