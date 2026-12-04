@@ -40,7 +40,7 @@ function LoginForm() {
         <span aria-hidden className="absolute -top-10 -right-16 size-64 rounded-full border-2 border-white/20" />
         <p className="relative font-[family-name:var(--font-display)] text-2xl font-extrabold">Cancha Ya · Panel</p>
         <h1 className="relative mt-6 text-[40px] leading-none font-bold">Hola de nuevo</h1>
-        <p className="relative mt-1.5 opacity-85">Entrá para ver la agenda de hoy.</p>
+        <p className="relative mt-1.5 opacity-90">Entrá para ver la agenda de hoy.</p>
       </header>
       <form onSubmit={submit} className="mx-auto flex max-w-md flex-col gap-4 px-6 pt-8">
         <label className="flex flex-col gap-1.5">

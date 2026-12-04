@@ -37,7 +37,7 @@ export function Chip({ active, className, ...props }: React.ComponentProps<'butt
       type="button"
       aria-pressed={active}
       className={cn(
-        'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-sm font-semibold whitespace-nowrap',
+        'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-sm font-semibold whitespace-nowrap',
         active ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground',
         className,
       )}

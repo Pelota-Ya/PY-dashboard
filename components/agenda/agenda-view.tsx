@@ -82,7 +82,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
             type="button"
             aria-label="Día anterior"
             onClick={() => goTo(addDays(date, -1))}
-            className="grid size-[42px] place-items-center rounded-xl border bg-card"
+            className="grid size-11 place-items-center rounded-xl border bg-card"
           >
             <ChevronLeft className="size-5" />
           </button>
@@ -90,7 +90,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
             <button
               type="button"
               onClick={() => goTo(today)}
-              className="grid h-[42px] place-items-center rounded-xl border bg-card px-3 text-sm font-semibold"
+              className="grid h-11 place-items-center rounded-xl border bg-card px-3 text-sm font-semibold"
             >
               <span className="flex items-center gap-1">
                 <CalendarDays className="size-4" aria-hidden /> Hoy
@@ -101,7 +101,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
             type="button"
             aria-label="Día siguiente"
             onClick={() => goTo(addDays(date, 1))}
-            className="grid size-[42px] place-items-center rounded-xl border bg-card"
+            className="grid size-11 place-items-center rounded-xl border bg-card"
           >
             <ChevronRight className="size-5" />
           </button>

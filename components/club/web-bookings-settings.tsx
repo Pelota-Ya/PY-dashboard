@@ -132,6 +132,7 @@ function Editor({ clubId, settings }: { clubId: string; settings: WebBookingSett
             <input
               type="number"
               inputMode="numeric"
+              aria-label="Cantidad de reservas de números nuevos"
               min={2}
               max={50}
               className={field}
@@ -141,6 +142,7 @@ function Editor({ clubId, settings }: { clubId: string; settings: WebBookingSett
             <input
               type="number"
               inputMode="numeric"
+              aria-label="En cuántos minutos"
               min={5}
               max={240}
               className={field}
