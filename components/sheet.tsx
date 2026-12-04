@@ -35,7 +35,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="grid size-[42px] place-items-center rounded-xl border"
+            className="grid size-11 place-items-center rounded-xl border"
           >
             <X className="size-5" />
           </button>
