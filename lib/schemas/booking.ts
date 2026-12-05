@@ -1,5 +1,6 @@
 import { TZDate } from '@date-fns/tz';
 import { z } from 'zod';
+import { pesosSchema } from '@/lib/schemas/price';
 import type { ManualBookingInput } from '@/lib/types/panel';
 
 const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -18,10 +19,10 @@ export const manualBookingSchema = z
       .refine((n) => n % 15 === 0, 'La duración va en múltiplos de 15 minutos.'),
     customerName: z.string().trim().optional(),
     customerPhone: z.string().trim().optional(),
-    // Vacío = sin precio explícito → la API usa el de la franja (no $0).
+    // Vacío = sin precio explícito → la API usa el de la franja (no $0). "38.000" son $38.000, no $38.
     price: z.preprocess(
-      (v) => (v === '' || v === null || v === undefined ? undefined : v),
-      z.coerce.number().int('Sin centavos.').min(0, 'El precio no puede ser negativo.').optional(),
+      (v) => (v === '' || v === null || v === undefined ? undefined : String(v)),
+      pesosSchema('Ingresá el precio.').optional(),
     ),
     blockReason: z.string().trim().optional(),
   })
