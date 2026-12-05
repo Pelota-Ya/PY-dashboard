@@ -20,6 +20,10 @@ export const buttonVariants = cva(
   },
 );
 
+/** Campo de texto o select del panel (48px, borde que se marca al enfocar). */
+export const inputClass =
+  'h-12 w-full rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15';
+
 type BtnVariants = VariantProps<typeof buttonVariants>;
 
 export function Button({ className, variant, size, ...props }: React.ComponentProps<'button'> & BtnVariants) {

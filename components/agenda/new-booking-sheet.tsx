@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import type { z } from 'zod';
 import { SlotTimePicker } from '@/components/agenda/slot-time-picker';
 import { Sheet } from '@/components/sheet';
-import { Button, Chip } from '@/components/ui-pasto';
+import { Button, Chip, inputClass } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
 import { localDate } from '@/lib/format';
 import { findOverlap, overlapMessage, withinOpenHours } from '@/lib/manual-slot';
@@ -24,9 +24,6 @@ export interface NewBookingPrefill {
   time?: string;
   price?: number;
 }
-
-const field =
-  'h-12 w-full rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15';
 
 /** Pensado para cargar el turno mientras el encargado habla por teléfono: todo precargado si viene de tocar un hueco. */
 export function NewBookingSheet({
@@ -137,7 +134,7 @@ export function NewBookingSheet({
                 autoComplete="off"
                 placeholder="Nombre"
                 aria-invalid={!!formState.errors.customerName}
-                className={field}
+                className={inputClass}
               />
               {err('customerName')}
             </label>
@@ -148,7 +145,7 @@ export function NewBookingSheet({
                 inputMode="tel"
                 placeholder="11 2345-6789"
                 aria-invalid={!!formState.errors.customerPhone}
-                className={field}
+                className={inputClass}
               />
               {err('customerPhone')}
             </label>
@@ -156,7 +153,7 @@ export function NewBookingSheet({
         ) : (
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold">Motivo</span>
-            <input {...register('blockReason')} placeholder="Lluvia, mantenimiento, torneo…" className={field} />
+            <input {...register('blockReason')} placeholder="Lluvia, mantenimiento, torneo…" className={inputClass} />
             {err('blockReason')}
           </label>
         )}
@@ -169,13 +166,13 @@ export function NewBookingSheet({
               min={today}
               {...register('date', { onChange: () => setValue('time', '') })}
               aria-invalid={!!formState.errors.date || past}
-              className={field}
+              className={inputClass}
             />
             {err('date')}
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold">Cancha</span>
-            <select {...register('courtId', { onChange: () => setValue('time', '') })} className={field}>
+            <select {...register('courtId', { onChange: () => setValue('time', '') })} className={inputClass}>
               {agenda.courts.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -225,7 +222,11 @@ export function NewBookingSheet({
             </span>
             <span className="relative w-40">
               <span className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">$</span>
-              <input {...register('price')} inputMode="numeric" className={cn(field, 'pl-7 text-right font-bold')} />
+              <input
+                {...register('price')}
+                inputMode="numeric"
+                className={cn(inputClass, 'pl-7 text-right font-bold')}
+              />
             </span>
           </label>
         )}
