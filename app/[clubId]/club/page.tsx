@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { use } from 'react';
 import { WebBookingsSettings } from '@/components/club/web-bookings-settings';
 import { ClubSwitch } from '@/components/layout/club-switch';
+import { LogoutButton } from '@/components/layout/logout-button';
 import { Card, SectionLabel } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { formatPrice } from '@/lib/format';
@@ -74,6 +75,10 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
       <p className="mt-4 text-[13px] text-muted-foreground">
         Para cambiar canchas o precios, escribinos (la edición llega pronto).
       </p>
+      <SectionLabel>Tu cuenta</SectionLabel>
+      <Card className="p-1">
+        <LogoutButton className="w-full text-destructive hover:bg-muted" />
+      </Card>
     </main>
   );
 }
