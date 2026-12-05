@@ -12,7 +12,8 @@ import type { PanelBooking } from '@/lib/types/panel';
 /** Igual que la API: "no vino" se puede marcar desde que empieza el turno y hasta 7 días después. */
 const NO_SHOW_MAX_AGE_MS = 7 * 24 * 3600_000;
 
-type Action = 'approve' | 'reject' | 'noShow' | 'attended';
+export type OutcomeAction = 'approve' | 'reject' | 'noShow' | 'attended';
+type Action = OutcomeAction;
 const DONE: Record<Action, string> = {
   approve: 'Reserva aprobada',
   reject: 'Reserva rechazada: el horario quedó libre',
@@ -29,7 +30,8 @@ export function BookingOutcomeActions({
 }: {
   clubId: string;
   booking: PanelBooking;
-  onDone: () => void;
+  /** Con la acción que se hizo: después de rechazar, el detalle ofrece avisarle al jugador. */
+  onDone: (action: OutcomeAction) => void;
   now?: Date;
 }) {
   const qc = useQueryClient();
@@ -48,7 +50,7 @@ export function BookingOutcomeActions({
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
       void qc.invalidateQueries({ queryKey: ['alerts', clubId] });
       toast.success(DONE[a]);
-      onDone();
+      onDone(a);
     },
     onError: (e: Error) => toast.error(e.message),
   });
