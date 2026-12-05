@@ -99,7 +99,8 @@ function StatusMarks({ b }: { b: Extract<AgendaEntry, { type: 'booking' }>['book
   if (cancelled) {
     return (
       <span className="mt-1.5 flex flex-wrap gap-1.5">
-        <span className={cn(MARK, 'bg-destructive/10 text-destructive')}>
+        {/* Fondo blanco: el rojo sobre rojo al 10 % encima del gris de la tarjeta no llegaba a 4,5:1. */}
+        <span className={cn(MARK, 'border border-destructive/40 bg-card text-destructive')}>
           <XCircle className="size-3" aria-hidden /> {b.kind === 'block' ? 'Desbloqueado' : 'Cancelado'}
         </span>
       </span>
