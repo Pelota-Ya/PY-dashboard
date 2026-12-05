@@ -107,3 +107,19 @@ export interface ManualBookingInput {
   price?: number;
   blockReason?: string;
 }
+
+/** Horario con precio como lo carga el dueño: varios días a la vez. endMinute <= startMinute = cruza la medianoche. */
+export interface ScheduleBlockInput {
+  days: number[];
+  startMinute: number;
+  endMinute: number;
+  price: number;
+}
+
+export interface CourtInput {
+  name: string;
+  description?: string;
+  sportCode: string;
+  slotMinutes: number;
+  schedule: ScheduleBlockInput[];
+}
