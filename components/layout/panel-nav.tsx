@@ -20,7 +20,8 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
   const isActive = (p: string) => pathname.startsWith(`/${clubId}/${p}`);
   return (
     <>
-      <aside className="hidden w-56 shrink-0 flex-col gap-1 bg-foreground p-4 text-[#dde6df] md:flex">
+      {/* Fija al alto de la pantalla: con una agenda larga, "Cerrar sesión" quedaba al final de la página. */}
+      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 overflow-y-auto bg-foreground p-4 text-[#dde6df] md:flex">
         <ClubSwitch
           name={clubName}
           className="mb-3 px-2 font-[family-name:var(--font-display)] text-xl leading-tight font-bold text-white"
