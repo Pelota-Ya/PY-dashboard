@@ -3,6 +3,7 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { SupportLink } from '@/components/support-link';
 import { Button } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
 import { safeNext } from '@/lib/safe-next';
@@ -88,7 +89,9 @@ function LoginForm() {
           {busy ? 'Entrando…' : 'Entrar'}
         </Button>
         <p className="text-center text-sm text-muted-foreground">
-          ¿Te olvidaste la contraseña? Escribinos y te la reseteamos.
+          ¿Te olvidaste la contraseña?{' '}
+          <SupportLink message="Hola, me olvidé la contraseña del panel de Cancha Ya.">Escribinos</SupportLink> y te la
+          reseteamos.
         </p>
       </form>
     </main>

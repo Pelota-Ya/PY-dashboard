@@ -12,7 +12,7 @@ import { Sheet } from '@/components/sheet';
 import { Button, Chip, inputClass } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
 import { localDate } from '@/lib/format';
-import { findOverlap, overlapMessage, withinOpenHours } from '@/lib/manual-slot';
+import { findOverlap, overlapMessage, slotPriceAt, withinOpenHours } from '@/lib/manual-slot';
 import { localInstant, manualBookingSchema, toApiInput, type ManualBookingForm } from '@/lib/schemas/booking';
 import { bookingsService, clubService } from '@/lib/services/panel.service';
 import type { Agenda } from '@/lib/types/panel';
@@ -50,7 +50,7 @@ export function NewBookingSheet({
       price: prefill.price,
     },
   });
-  const { register, handleSubmit, watch, setValue, setError, formState } = form;
+  const { register, handleSubmit, watch, setValue, setError, getFieldState, formState } = form;
   const kind = watch('kind');
   const courtId = watch('courtId');
   const date = watch('date');
@@ -87,6 +87,14 @@ export function NewBookingSheet({
     if (court && court.id !== firstCourt?.id) setValue('durationMinutes', court.slotMinutes);
   }, [court, firstCourt?.id, setValue]);
   const durations = court ? [court.slotMinutes, court.slotMinutes * 2] : [60, 120];
+
+  // Precio de la franja cada vez que cambian día, cancha u hora, salvo que el encargado ya lo haya escrito a mano
+  // (descuento, amigo del club). Vacío si la cancha no abre a esa hora: así la API usa el suyo, nunca $0.
+  const startMs = start?.getTime() ?? null;
+  useEffect(() => {
+    if (!day || startMs === null || getFieldState('price').isDirty) return;
+    setValue('price', slotPriceAt(day, courtId, new Date(startMs)) ?? undefined);
+  }, [day, courtId, startMs, getFieldState, setValue]);
 
   const save = useMutation({
     mutationFn: (v: z.output<typeof manualBookingSchema>) =>

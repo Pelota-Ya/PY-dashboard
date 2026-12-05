@@ -72,6 +72,16 @@ export function summarize(agenda: Agenda, now?: Date): DaySummary {
   };
 }
 
+/** Cuántas canceladas hay en el día (en esa cancha si hay filtro), para el botón "Ver canceladas". */
+export function countCancelled(agenda: Agenda, courtId?: string | null): number {
+  return agenda.bookings.filter((b) => b.status === 'cancelled' && (!courtId || b.courtId === courtId)).length;
+}
+
+/** "1 turno" / "3 turnos": la palabra según el número (el número se muestra aparte). */
+export function plural(n: number, one: string, many: string): string {
+  return n === 1 ? one : many;
+}
+
 export const SOURCE_LABEL = { web: 'Web', manual: 'Manual', recurring: 'Fijo' } as const;
 
 /**

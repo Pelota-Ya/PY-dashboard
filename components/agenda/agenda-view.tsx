@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, XCircle } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { BookingDetail } from '@/components/agenda/booking-detail';
@@ -11,7 +11,7 @@ import { FreeRow } from '@/components/agenda/free-row';
 import { ClubSwitch } from '@/components/layout/club-switch';
 import { NewBookingSheet, type NewBookingPrefill } from '@/components/agenda/new-booking-sheet';
 import { Card, Chip } from '@/components/ui-pasto';
-import { buildEntries, summarize, type AgendaEntry } from '@/lib/agenda';
+import { buildEntries, countCancelled, plural, summarize, type AgendaEntry } from '@/lib/agenda';
 import { addDays, formatDayShort, formatPrice, formatTime, localDate } from '@/lib/format';
 import { clubService } from '@/lib/services/panel.service';
 
@@ -28,6 +28,8 @@ export function AgendaView({ clubId }: { clubId: string }) {
   const today = todayIn(tz);
   const date = params.get('fecha') ?? today;
   const [courtFilter, setCourtFilter] = useState<string | null>(null);
+  // Ocultas por defecto: el encargado mira lo que se juega. Se muestran para responder "¿me cancelaron?".
+  const [showCancelled, setShowCancelled] = useState(false);
   // Solo el id: el turno se lee de la agenda, así el detalle muestra el estado nuevo después de cada acción.
   const [detailId, setDetailId] = useState<string | null>(null);
   const [creating, setCreating] = useState<NewBookingPrefill | null>(null);
@@ -41,11 +43,15 @@ export function AgendaView({ clubId }: { clubId: string }) {
     refetchOnWindowFocus: true,
   });
 
-  const goTo = (d: string) => router.replace(`${pathname}?fecha=${d}`, { scroll: false });
+  const goTo = (d: string) => {
+    setShowCancelled(false);
+    router.replace(`${pathname}?fecha=${d}`, { scroll: false });
+  };
   const now = new Date();
   const a = agenda.data;
   const detail = a?.bookings.find((b) => b.id === detailId) ?? null;
-  const entries = a ? buildEntries(a, { courtId: courtFilter, now }) : [];
+  const entries = a ? buildEntries(a, { courtId: courtFilter, showCancelled, now }) : [];
+  const cancelledCount = a ? countCancelled(a, courtFilter) : 0;
   const summary = a ? summarize(a, now) : null;
   const byHour = new Map<string, AgendaEntry[]>();
   for (const e of entries) {
@@ -112,8 +118,8 @@ export function AgendaView({ clubId }: { clubId: string }) {
       {summary && (
         <div className="mt-4 grid grid-cols-[1fr_1fr_1.5fr] gap-2">
           {[
-            [String(summary.bookings), 'turnos'],
-            [String(summary.free), 'libres'],
+            [String(summary.bookings), plural(summary.bookings, 'turno', 'turnos')],
+            [String(summary.free), plural(summary.free, 'libre', 'libres')],
             [formatPrice(summary.estimated), 'estimado'],
           ].map(([v, l]) => (
             <Card key={l} className="min-w-0 px-3 py-2.5">
@@ -139,6 +145,13 @@ export function AgendaView({ clubId }: { clubId: string }) {
             </Chip>
           ))}
         </div>
+      )}
+
+      {cancelledCount > 0 && (
+        <Chip active={showCancelled} className="mt-3" onClick={() => setShowCancelled((v) => !v)}>
+          <XCircle className="size-4" aria-hidden />
+          {showCancelled ? 'Ocultar canceladas' : `Ver canceladas (${cancelledCount})`}
+        </Chip>
       )}
 
       {(club.error ?? agenda.error) && (

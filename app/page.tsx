@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { SupportLink } from '@/components/support-link';
 import { lastClub, pickClub } from '@/lib/last-club';
 import { authService } from '@/lib/services/panel.service';
 
@@ -18,7 +19,15 @@ export default function Home() {
   }, [clubs, router]);
 
   if (clubs && clubs.length === 0) {
-    return <p className="p-6">Tu usuario no tiene ningún club asignado todavía. Escribinos para configurarlo.</p>;
+    return (
+      <p className="p-6">
+        Tu usuario no tiene ningún club asignado todavía.{' '}
+        <SupportLink message="Hola, entré al panel de Cancha Ya y mi usuario no tiene ningún club asignado.">
+          Escribinos
+        </SupportLink>{' '}
+        para configurarlo.
+      </p>
+    );
   }
   if (me.error) return <p className="p-6">{me.error.message}</p>;
   return <p className="p-6 text-muted-foreground">Cargando…</p>;

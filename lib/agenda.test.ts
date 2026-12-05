@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildEntries, shortCourtName, summarize } from './agenda';
+import { buildEntries, countCancelled, plural, shortCourtName, summarize } from './agenda';
 import { formatPhone, minutesInDay } from './format';
 import type { Agenda, PanelBooking } from './types/panel';
 
@@ -76,6 +76,11 @@ describe('buildEntries', () => {
       buildEntries(agenda, { showCancelled: true }).some((e) => e.type === 'booking' && e.booking.id === 'cxl'),
     ).toBe(true);
   });
+  it('cuenta las canceladas del día, o de una cancha', () => {
+    expect(countCancelled(agenda)).toBe(1);
+    expect(countCancelled(agenda, 'c1')).toBe(1);
+    expect(countCancelled(agenda, 'c2')).toBe(0);
+  });
   it('no muestra huecos libres que ya empezaron', () => {
     const now = new Date('2026-12-02T00:30:00.000Z');
     expect(buildEntries(agenda, { now }).some((e) => e.type === 'free')).toBe(false);
@@ -100,6 +105,14 @@ describe('summarize', () => {
       ],
     };
     expect(summarize(day)).toMatchObject({ bookings: 2, estimated: 30000 });
+  });
+});
+
+describe('plural', () => {
+  it('singular solo con 1', () => {
+    expect(plural(1, 'turno', 'turnos')).toBe('turno');
+    expect(plural(0, 'turno', 'turnos')).toBe('turnos');
+    expect(plural(2, 'libre', 'libres')).toBe('libres');
   });
 });
 
