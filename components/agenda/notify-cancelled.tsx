@@ -18,7 +18,7 @@ export function NotifyCancelled({
 }: {
   kind: 'cancelled' | 'rejected';
   booking: PanelBooking;
-  clubName: string;
+  clubName: string | null;
   courtName: string;
   timezone: string;
   onDone: () => void;

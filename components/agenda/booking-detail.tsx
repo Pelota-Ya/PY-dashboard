@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MessageCircle, Phone } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useReveal } from '@/hooks/use-reveal';
 import { toast } from 'sonner';
 import { BookingOutcomeActions } from '@/components/agenda/booking-outcome-actions';
@@ -38,17 +38,30 @@ export function BookingDetail({
   const cancelBox = useReveal(confirming);
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
   const canNotify = b.kind === 'booking' && !!b.customer;
+  // El botón se deshabilita recién en el próximo render: un doble toque rápido mandaba dos pedidos (el segundo, 409).
+  const busy = useRef(false);
   const cancel = useMutation({
     mutationFn: () => bookingsService.cancel(clubId, b.id),
+    onSettled: () => {
+      busy.current = false;
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
       void qc.invalidateQueries({ queryKey: ['alerts', clubId] });
-      toast.success(b.kind === 'block' ? 'Horario desbloqueado' : 'Turno cancelado');
+      // Con cliente, la caja "Turno cancelado" ya lo dice: sin toast repetido.
       if (canNotify) setNotify('cancelled');
-      else onClose();
+      else {
+        toast.success(b.kind === 'block' ? 'Horario desbloqueado' : 'Turno cancelado');
+        onClose();
+      }
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const confirmCancel = () => {
+    if (busy.current) return;
+    busy.current = true;
+    cancel.mutate();
+  };
 
   const when = `${formatDayShort(localDate(b.startsAt, timezone))} · ${formatTime(b.startsAt, timezone)}–${formatTime(b.endsAt, timezone)}`;
   const waText = `Hola ${b.customer?.name.split(' ')[0] ?? ''}, te escribimos del club por tu turno del ${when}.`;
@@ -60,7 +73,8 @@ export function BookingDetail({
         <dd>{when}</dd>
         <dt className="text-muted-foreground">Cancha</dt>
         <dd>{courtName}</dd>
-        {b.status === 'cancelled' && (
+        {/* Con la caja del aviso a la vista, el estado lo dice la caja ("Reserva rechazada" no es "Cancelado"). */}
+        {b.status === 'cancelled' && !notify && (
           <>
             <dt className="text-muted-foreground">Estado</dt>
             <dd className="font-semibold text-destructive">{b.kind === 'block' ? 'Desbloqueado' : 'Cancelado'}</dd>
@@ -83,7 +97,8 @@ export function BookingDetail({
         )}
       </dl>
 
-      {b.customer && (
+      {/* Después de cancelar, solo el WhatsApp de la caja: el genérico no dice que se canceló. */}
+      {b.customer && !notify && (
         <div className="mt-4 grid grid-cols-2 gap-2">
           <a
             href={`tel:${b.customer.phone}`}
@@ -106,7 +121,7 @@ export function BookingDetail({
         <NotifyCancelled
           kind={notify}
           booking={b}
-          clubName={club.data?.name ?? 'el club'}
+          clubName={club.data?.name ?? null}
           courtName={courtName}
           timezone={timezone}
           onDone={onClose}
@@ -136,7 +151,7 @@ export function BookingDetail({
             </p>
             <p className="text-sm text-muted-foreground">El horario queda libre para reservar online.</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <Button size="md" variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+              <Button size="md" variant="danger" disabled={cancel.isPending} onClick={confirmCancel}>
                 {b.kind === 'block' ? 'Sí, desbloquear' : 'Sí, cancelar'}
               </Button>
               <Button ref={cancelBox.safe} size="md" variant="ghost" onClick={() => setConfirming(false)}>

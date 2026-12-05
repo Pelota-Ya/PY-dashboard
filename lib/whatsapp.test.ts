@@ -26,13 +26,19 @@ describe('cancelNotice', () => {
 
   it('cancelado por el club: saluda por el nombre, dice qué turno y ofrece otro horario', () => {
     expect(cancelNotice('cancelled', turn)).toBe(
-      'Hola Rodrigo, te escribimos de Club Los Aromos. Tuvimos que cancelar tu turno del mar 1/12 a las 21:00 en la Cancha 2. Disculpá las molestias. Si querés, te buscamos otro horario.',
+      'Hola Rodrigo, te escribimos de Club Los Aromos. Tuvimos que cancelar tu turno del mar 1/12 a las 21:00 en Cancha 2. Disculpá las molestias. Si querés, te buscamos otro horario.',
+    );
+  });
+
+  it('sin el nombre del club todavía, "del club" (no "de el club"); cancha con cualquier nombre', () => {
+    expect(cancelNotice('cancelled', { ...turn, clubName: null, courtName: 'Pádel 1' })).toBe(
+      'Hola Rodrigo, te escribimos del club. Tuvimos que cancelar tu turno del mar 1/12 a las 21:00 en Pádel 1. Disculpá las molestias. Si querés, te buscamos otro horario.',
     );
   });
 
   it('reserva rechazada: no dice "cancelamos", dice que no se pudo confirmar', () => {
     expect(cancelNotice('rejected', turn)).toBe(
-      'Hola Rodrigo, te escribimos de Club Los Aromos. No pudimos confirmar tu reserva del mar 1/12 a las 21:00 en la Cancha 2, así que el horario quedó libre. Si querés, te buscamos otro.',
+      'Hola Rodrigo, te escribimos de Club Los Aromos. No pudimos confirmar tu reserva del mar 1/12 a las 21:00 en Cancha 2, así que el horario quedó libre. Si querés, te buscamos otro.',
     );
   });
 });
