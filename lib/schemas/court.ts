@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pesosSchema } from '@/lib/schemas/price';
 import type { CourtInput, PanelCourt } from '@/lib/types/panel';
 
 /** Adaptado de cancha-ya-admin/lib/schemas/court.ts: mismas reglas que la API (courts/core). */
@@ -25,7 +26,6 @@ export const SPORTS: Record<string, string> = {
   basquet: 'Básquet',
   otro: 'Otro',
 };
-export const MAX_PRICE = 100_000_000;
 const DAY_NAME = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
 /** 1140 → "19:00". 1440 (cierre a medianoche) → "00:00". */
@@ -85,17 +85,7 @@ export const courtSchema = z.object({
         days: z.array(z.number()).min(1, 'Elegí al menos un día.'),
         from: time,
         to: time,
-        price: z
-          .string()
-          .refine((v) => !v.includes(','), 'Sin centavos: el precio va en pesos enteros.')
-          .transform((v) => v.replace(/[.$\s]/g, ''))
-          .pipe(
-            z
-              .string()
-              .regex(/^\d+$/, 'Ingresá el precio.')
-              .transform(Number)
-              .refine((p) => p <= MAX_PRICE, 'Hasta $100.000.000.'),
-          ),
+        price: pesosSchema('Ingresá el precio.'),
       }),
     )
     .min(1, 'Cargá al menos un horario.')

@@ -41,6 +41,10 @@ Un usuario puede pertenecer a varios clubes: selector de club en el header si ti
 - Acciones destructivas (cancelar turno, borrar turno fijo) con confirmación y, cuando se pueda, "Deshacer" en el toast.
 - Tablas → en mobile se convierten en tarjetas/listas, no tablas con scroll horizontal.
 
+## Deuda técnica / lecciones
+
+- **Precios: nunca `z.coerce.number()` ni `Number()` sobre lo que escribe el encargado.** En es-AR el punto es de miles: `Number('38.000')` da 38, y un turno de $38.000 se guardaba como $38 (2026-12-05). Usar `pesosSchema()` de `lib/schemas/price.ts`, que acepta "38.000" y "$ 38.000" y rechaza la coma. Todo campo con esquema tiene que mostrar su error en pantalla: si no, el botón de guardar parece no hacer nada.
+
 ## Skills de este repo
 
 `/agenda-grilla` · `/formularios-panel` · `/auth-panel` · `/turnos-fijos-ui` · `/metricas-club`. Compartidas en la raíz: `ui-shadcn`, `nextjs-buenas-practicas`, `cliente-api`, `e2e-playwright`, `dominio-reservas`.
