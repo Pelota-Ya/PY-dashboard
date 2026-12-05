@@ -2,6 +2,7 @@ import { api } from '@/lib/api-client';
 import type {
   Agenda,
   ClubAlerts,
+  CourtInput,
   CustomerTier,
   ManualBookingInput,
   Me,
@@ -27,6 +28,15 @@ const club = (id: string) => `/clubs/${encodeURIComponent(id)}`;
 export const clubService = {
   get: (clubId: string) => api<PanelClub>(club(clubId)),
   courts: (clubId: string) => api<PanelCourt[]>(`${club(clubId)}/courts`),
+  /** Solo el dueño. El id lo genera el formulario: reintentar no la duplica. */
+  createCourt: (clubId: string, input: CourtInput & { id: string }) =>
+    api<PanelCourt>(`${club(clubId)}/courts`, { method: 'POST', body: JSON.stringify(input) }),
+  /** Solo el dueño. Si quedan turnos fuera del horario nuevo responde BOOKINGS_OUTSIDE_SCHEDULE, salvo confirmOutside. */
+  updateCourt: (clubId: string, courtId: string, input: CourtInput & { active: boolean; confirmOutside?: boolean }) =>
+    api<PanelCourt>(`${club(clubId)}/courts/${encodeURIComponent(courtId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    }),
   agenda: (clubId: string, date: string) => api<Agenda>(`${club(clubId)}/agenda?date=${encodeURIComponent(date)}`),
   alerts: (clubId: string) => api<ClubAlerts>(`${club(clubId)}/alerts`),
   ackBurst: (clubId: string) => api<void>(`${club(clubId)}/alerts/burst/ack`, { method: 'POST' }),
