@@ -4,6 +4,7 @@ import { CalendarDays, Repeat, Settings, Users, type LucideIcon } from 'lucide-r
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ClubSwitch } from '@/components/layout/club-switch';
+import { LogoutButton } from '@/components/layout/logout-button';
 import { cn } from '@/lib/utils';
 
 const ITEMS: { path: string; label: string; icon: LucideIcon }[] = [
@@ -37,6 +38,7 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
             <Icon className="size-5" aria-hidden /> {label === 'Fijos' ? 'Turnos fijos' : label}
           </Link>
         ))}
+        <LogoutButton className="mt-auto hover:bg-white/10" />
       </aside>
       <nav
         aria-label="Secciones"
