@@ -1,4 +1,4 @@
-import { CloudRain, Globe, Hourglass, Phone, Repeat, Sparkles, UserX } from 'lucide-react';
+import { CloudRain, Globe, Hourglass, Phone, Repeat, Sparkles, UserX, XCircle } from 'lucide-react';
 import { SOURCE_LABEL, type AgendaEntry } from '@/lib/agenda';
 import { formatPhone, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -14,6 +14,8 @@ const BADGE = {
   recurring: 'bg-source-recurring-bg text-source-recurring',
 } as const;
 const ICON = { web: Globe, manual: Phone, recurring: Repeat } as const;
+/** Cancelada: tenue con colores que pasan AA (sin opacity, que bajaba el contraste de todo, incluida la marca). */
+const CANCELLED = 'border-l-muted-foreground/50 bg-muted text-muted-foreground';
 
 /** Una reserva (con su origen) o un bloqueo (rayado) en la agenda. Los huecos libres van en FreeRow. */
 export function EntryCard({
@@ -32,7 +34,12 @@ export function EntryCard({
       <button
         type="button"
         onClick={onOpen}
-        className="w-full rounded-[var(--radius)] border border-l-[5px] border-l-source-block bg-[repeating-linear-gradient(135deg,#f1f2ed_0_8px,#e8eae3_8px_16px)] px-3 py-2.5 text-left"
+        className={cn(
+          'w-full rounded-[var(--radius)] border border-l-[5px] border-l-source-block px-3 py-2.5 text-left',
+          b.status === 'cancelled'
+            ? CANCELLED
+            : 'bg-[repeating-linear-gradient(135deg,#f1f2ed_0_8px,#e8eae3_8px_16px)]',
+        )}
       >
         <b className="flex items-center gap-1.5">
           <CloudRain className="size-4" aria-hidden /> Bloqueada · {b.blockReason}
@@ -40,6 +47,7 @@ export function EntryCard({
         <p className="text-[13px] text-muted-foreground">
           {entry.courtName} · {time}
         </p>
+        <StatusMarks b={b} />
       </button>
     );
   }
@@ -50,8 +58,7 @@ export function EntryCard({
       onClick={onOpen}
       className={cn(
         'w-full rounded-[var(--radius)] border border-l-[5px] bg-card px-3 py-2.5 text-left',
-        BORDER[b.source],
-        b.status === 'cancelled' && 'opacity-50 line-through',
+        b.status === 'cancelled' ? CANCELLED : BORDER[b.source],
         b.status === 'pending_approval' && 'border-dashed border-warning bg-[#fff6e3]',
         b.status === 'no_show' && 'opacity-70',
       )}
@@ -61,7 +68,7 @@ export function EntryCard({
         <span
           className={cn(
             'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold',
-            BADGE[b.source],
+            b.status === 'cancelled' ? 'bg-card text-muted-foreground' : BADGE[b.source],
           )}
         >
           <Icon className="size-3" aria-hidden /> {SOURCE_LABEL[b.source]}
@@ -87,7 +94,18 @@ const MARK = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs fo
 function StatusMarks({ b }: { b: Extract<AgendaEntry, { type: 'booking' }>['booking'] }) {
   const pending = b.status === 'pending_approval';
   const noShow = b.status === 'no_show';
+  const cancelled = b.status === 'cancelled';
   const isNew = b.source === 'web' && b.customerTier === 'new';
+  if (cancelled) {
+    return (
+      <span className="mt-1.5 flex flex-wrap gap-1.5">
+        {/* Fondo blanco: el rojo sobre rojo al 10 % encima del gris de la tarjeta no llegaba a 4,5:1. */}
+        <span className={cn(MARK, 'border border-destructive/40 bg-card text-destructive')}>
+          <XCircle className="size-3" aria-hidden /> {b.kind === 'block' ? 'Desbloqueado' : 'Cancelado'}
+        </span>
+      </span>
+    );
+  }
   if (!pending && !noShow && !isNew) return null;
   return (
     <span className="mt-1.5 flex flex-wrap gap-1.5">

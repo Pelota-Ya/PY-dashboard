@@ -30,6 +30,18 @@ export function withinOpenHours(agenda: Agenda, courtId: string, start: Date, en
   return true;
 }
 
+/**
+ * Precio de la franja donde empieza el turno, para precargarlo en "Nuevo". Sirve también para un horario fuera de
+ * la grilla (19:30 cae en el slot de 19:00). null si la cancha no abre a esa hora.
+ */
+export function slotPriceAt(agenda: Agenda, courtId: string, start: Date): number | null {
+  const t = start.getTime();
+  const slot = agenda.courts
+    .find((c) => c.id === courtId)
+    ?.slots.find((s) => new Date(s.startsAt).getTime() <= t && t < new Date(s.endsAt).getTime());
+  return slot ? slot.price : null;
+}
+
 /** "Se pisa con el bloqueo "Lluvia" (21:00–23:00)." para mostrar antes de guardar. */
 export function overlapMessage(b: PanelBooking, timezone: string): string {
   const what =

@@ -53,6 +53,12 @@ export function BookingDetail({
         <dd>{when}</dd>
         <dt className="text-muted-foreground">Cancha</dt>
         <dd>{courtName}</dd>
+        {b.status === 'cancelled' && (
+          <>
+            <dt className="text-muted-foreground">Estado</dt>
+            <dd className="font-semibold text-destructive">{b.kind === 'block' ? 'Desbloqueado' : 'Cancelado'}</dd>
+          </>
+        )}
         {b.kind === 'block' ? (
           <>
             <dt className="text-muted-foreground">Motivo</dt>

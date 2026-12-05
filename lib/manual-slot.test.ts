@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findOverlap, overlapMessage, withinOpenHours } from './manual-slot';
+import { findOverlap, overlapMessage, slotPriceAt, withinOpenHours } from './manual-slot';
 import type { Agenda, PanelBooking } from './types/panel';
 
 // Martes 1/12 en Argentina (UTC-3): 21:00 local = 00:00 UTC del 2/12.
@@ -77,5 +77,27 @@ describe('withinOpenHours', () => {
   it('antes de abrir o pasado el cierre (23:00), no', () => {
     expect(withinOpenHours(agenda, 'c1', L('17:00'), L('18:00'))).toBe(false);
     expect(withinOpenHours(agenda, 'c1', L('22:30'), L('23:30'))).toBe(false);
+  });
+});
+
+describe('slotPriceAt', () => {
+  const priced: Agenda = {
+    ...agenda,
+    courts: [{ ...agenda.courts[0], slots: slots.map((s, i) => ({ ...s, price: i < 2 ? 30000 : 45000, free: i !== 3 })) }],
+  };
+
+  it('el precio de la franja donde empieza, aunque el horario esté ocupado', () => {
+    expect(slotPriceAt(priced, 'c1', L('18:00'))).toBe(30000);
+    expect(slotPriceAt(priced, 'c1', L('21:00'))).toBe(45000);
+  });
+
+  it('un horario fuera de la grilla toma el slot que lo contiene', () => {
+    expect(slotPriceAt(priced, 'c1', L('19:30'))).toBe(30000);
+    expect(slotPriceAt(priced, 'c1', L('20:45'))).toBe(45000);
+  });
+
+  it('cerrado u otra cancha: null (no $0)', () => {
+    expect(slotPriceAt(priced, 'c1', L('23:00'))).toBeNull();
+    expect(slotPriceAt(priced, 'c9', L('19:00'))).toBeNull();
   });
 });
