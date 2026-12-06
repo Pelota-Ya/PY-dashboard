@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, MessageCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, buttonVariants, Card, SectionLabel } from '@/components/ui-pasto';
 import { formatDayShort, formatTime, localDate } from '@/lib/format';
@@ -78,6 +78,16 @@ function RequestCard({
   onAnswered: (kind: Answered['kind'], booking: PanelBooking) => void;
 }) {
   const qc = useQueryClient();
+  // Un doble toque rápido no manda dos pedidos (el botón se deshabilita recién al volver a dibujar).
+  const sending = useRef(false);
+  const once = (fn: () => void) => {
+    if (sending.current) return;
+    sending.current = true;
+    fn();
+  };
+  const release = () => {
+    sending.current = false;
+  };
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['recurring-requests', clubId] });
     void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
@@ -85,6 +95,7 @@ function RequestCard({
   };
   const approve = useMutation({
     mutationFn: () => recurringRequestService.approve(clubId, b.id),
+    onSettled: release,
     onSuccess: ({ booking }) => {
       onAnswered('approved', booking);
       refresh();
@@ -93,6 +104,7 @@ function RequestCard({
   });
   const reject = useMutation({
     mutationFn: () => recurringRequestService.reject(clubId, b.id),
+    onSettled: release,
     onSuccess: (booking) => {
       onAnswered('rejected', booking);
       refresh();
@@ -132,6 +144,11 @@ function RequestCard({
           </span>
         </p>
       )}
+      {tier === 'blocked' && (
+        <p className="mt-2 text-[13px] text-muted-foreground">
+          Este número está bloqueado: para hacerlo fijo, primero desbloquealo desde la agenda.
+        </p>
+      )}
       {tier === 'new' && !b.nameMismatch && (
         <p className="mt-2 text-[13px] text-muted-foreground">Nunca jugó en el club: si querés, escribile antes.</p>
       )}
@@ -141,10 +158,10 @@ function RequestCard({
         </p>
       )}
       <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
-        <Button size="md" disabled={busy} onClick={() => approve.mutate()}>
+        <Button size="md" disabled={busy || tier === 'blocked'} onClick={() => once(() => approve.mutate())}>
           {approve.isPending ? 'Guardando…' : 'Hacerlo fijo'}
         </Button>
-        <Button size="md" variant="ghost" disabled={busy} onClick={() => reject.mutate()}>
+        <Button size="md" variant="ghost" disabled={busy} onClick={() => once(() => reject.mutate())}>
           No
         </Button>
       </div>
