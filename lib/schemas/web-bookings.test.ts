@@ -7,6 +7,7 @@ const ok = {
   requireApprovalForNew: false,
   burstThreshold: 4,
   burstWindowMinutes: 30,
+  playersChooseCourt: false,
 };
 
 describe('webBookingsSchema', () => {

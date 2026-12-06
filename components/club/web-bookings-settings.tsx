@@ -35,6 +35,11 @@ function ReadOnly({ s }: { s: WebBookingSettings }) {
   return (
     <Card className="p-4 text-sm">
       <ul className="flex flex-col gap-1.5">
+        <li>
+          {s.playersChooseCourt
+            ? 'Los jugadores eligen la cancha.'
+            : 'La cancha la asigna el sistema: los jugadores eligen deporte y horario.'}
+        </li>
         <li>Números nuevos: hasta {s.maxActiveNew} reservas web activas.</li>
         <li>Clientes conocidos: hasta {s.maxActiveKnown}.</li>
         <li>
@@ -80,6 +85,17 @@ function Editor({ clubId, settings }: { clubId: string; settings: WebBookingSett
   return (
     <Card className="p-4">
       <form onSubmit={handleSubmit((v) => save.mutate(v))} className="flex flex-col gap-4" noValidate>
+        <label className="flex items-start gap-3">
+          <input type="checkbox" className="mt-1 size-5 accent-[var(--primary)]" {...register('playersChooseCourt')} />
+          <span>
+            Que los jugadores elijan la cancha
+            <span className="block text-[13px] text-muted-foreground">
+              Si no, reservan deporte y horario, y el sistema los pone en la primera cancha libre. Vos ves la cancha en
+              la agenda; ellos no.
+            </span>
+          </span>
+        </label>
+
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-semibold">Reservas activas por la web, por número</legend>
           <label className="flex items-center justify-between gap-3">

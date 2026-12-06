@@ -26,6 +26,8 @@ export interface WebBookingSettings {
   requireApprovalForNew: boolean;
   burstThreshold: number;
   burstWindowMinutes: number;
+  /** El jugador elige la cancha. Si no, la API le asigna la primera libre y no se la muestra. */
+  playersChooseCourt: boolean;
 }
 
 /** Nivel de confianza de un número en el club. blocked = no puede reservar por la web. */
