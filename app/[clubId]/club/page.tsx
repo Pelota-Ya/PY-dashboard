@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { use } from 'react';
 import { CourtsSection } from '@/components/club/courts-section';
+import { TurnViewSettings } from '@/components/club/turn-view-settings';
 import { WebBookingsSettings } from '@/components/club/web-bookings-settings';
 import { ClubSwitch } from '@/components/layout/club-switch';
 import { LogoutButton } from '@/components/layout/logout-button';
@@ -10,7 +11,7 @@ import { Card, SectionLabel } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { clubService } from '@/lib/services/panel.service';
 
-/** Datos del club, freno a reservas falsas, canchas y precios (el dueño los edita) y la cuenta. */
+/** Datos del club, freno a reservas falsas, canchas y precios (el dueño los edita), cómo ver Hoy y la cuenta. */
 export default function ClubPage({ params }: { params: Promise<{ clubId: string }> }) {
   const { clubId } = use(params);
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
@@ -42,6 +43,8 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
         </>
       )}
       {!me.isLoading && <CourtsSection clubId={clubId} role={me.role} />}
+      <SectionLabel>Turnos en juego: cómo ver Hoy</SectionLabel>
+      <TurnViewSettings />
       <SectionLabel>Tu cuenta</SectionLabel>
       <Card className="p-1">
         <LogoutButton className="w-full text-destructive hover:bg-muted" />

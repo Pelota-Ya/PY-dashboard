@@ -13,7 +13,13 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       {children}
-      <Toaster position="top-center" richColors />
+      {/* Los avisos de abajo ("Empezó · Deshacer") quedan arriba de la navegación y la barra en vivo. */}
+      <Toaster
+        position="top-center"
+        richColors
+        mobileOffset={{ bottom: 'calc(9.5rem + env(safe-area-inset-bottom))' }}
+        offset={{ bottom: '6.5rem' }}
+      />
     </QueryClientProvider>
   );
 }
