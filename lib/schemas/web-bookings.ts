@@ -15,6 +15,7 @@ export const webBookingsSchema = z
     requireApprovalForNew: z.boolean(),
     burstThreshold: int(2, 50, 'la cantidad de reservas de la alerta'),
     burstWindowMinutes: int(5, 240, 'los minutos de la alerta'),
+    playersChooseCourt: z.boolean(),
   })
   .refine((v) => v.maxActiveNew <= v.maxActiveKnown, {
     path: ['maxActiveNew'],

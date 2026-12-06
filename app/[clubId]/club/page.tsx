@@ -31,7 +31,7 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
       )}
       {club.data && !me.isLoading && (
         <>
-          <SectionLabel>Freno a reservas falsas</SectionLabel>
+          <SectionLabel>Reservas por la web</SectionLabel>
           {me.error ? (
             <p role="alert" className="text-sm">
               No pudimos cargar tus permisos: {me.error.message}
