@@ -48,6 +48,13 @@
   --color-source-block: var(--source-block);
   --color-source-block-bg: var(--source-block-bg);
   --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-on-dark-muted: var(--on-dark-muted);
+  --color-on-dark-warning: var(--on-dark-warning);
+  --color-on-dark-destructive: var(--on-dark-destructive);
 
   --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 4px);
@@ -96,6 +103,15 @@
 
   --success: #0f7a3d;
   --warning: #e8a317;
+  /* Texto sobre amarillo / fondo amarillo suave (avisos, "termina"). */
+  --warning-foreground: #7a5200;
+  --warning-ink: #3b2a00;
+  --warning-soft: #fff6e3;
+  --destructive-soft: #fdecea;
+  /* Sobre fondo oscuro (barra en vivo, aviso de "Empezó"). */
+  --on-dark-muted: #c3d4c8;
+  --on-dark-warning: #ffcb52;
+  --on-dark-destructive: #ff8a80;
 }
 
 @layer base {

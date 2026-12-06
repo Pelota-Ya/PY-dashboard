@@ -57,7 +57,7 @@ export function RecurringView({ clubId }: { clubId: string }) {
       {ready && conflicts > 0 && (
         <p
           role="status"
-          className="mt-4 flex gap-2 rounded-[var(--radius)] border border-warning/50 bg-[#fff6e3] p-3.5 text-sm"
+          className="mt-4 flex gap-2 rounded-[var(--radius)] border border-warning/50 bg-warning-soft p-3.5 text-sm"
         >
           <AlertTriangle className="size-5 shrink-0" aria-hidden />
           <span>
