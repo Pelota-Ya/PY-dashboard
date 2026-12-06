@@ -84,7 +84,7 @@ function PendingNotice({
   return (
     <div
       role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius)] border border-warning bg-[#fff6e3] p-3 text-sm"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius)] border border-warning bg-warning-soft p-3 text-sm"
     >
       <p className="flex min-w-0 flex-1 items-start gap-2">
         <Hourglass className="mt-0.5 size-4 shrink-0" aria-hidden />

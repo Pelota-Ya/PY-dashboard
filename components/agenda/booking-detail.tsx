@@ -10,6 +10,7 @@ import { BookingOutcomeActions } from '@/components/agenda/booking-outcome-actio
 import { NotifyCancelled } from '@/components/agenda/notify-cancelled';
 import { CustomerTrustSection } from '@/components/agenda/customer-trust-section';
 import { Sheet } from '@/components/sheet';
+import { TurnSection } from '@/components/turn-timer/turn-section';
 import { Button } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { SOURCE_LABEL } from '@/lib/agenda';
@@ -129,6 +130,7 @@ export function BookingDetail({
         />
       ) : (
         <>
+          <TurnSection clubId={clubId} booking={b} courtName={courtName} timezone={timezone} />
           <CustomerTrustSection clubId={clubId} booking={b} role={role} />
           <BookingOutcomeActions
             clubId={clubId}

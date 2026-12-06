@@ -67,7 +67,7 @@ export function BookingOutcomeActions({
 
   if (b.status === 'pending_approval') {
     return (
-      <div className="mt-5 rounded-[var(--radius)] border border-warning bg-[#fff6e3] p-3.5">
+      <div className="mt-5 rounded-[var(--radius)] border border-warning bg-warning-soft p-3.5">
         <p className="font-semibold">Reserva de un número nuevo: ¿la aprobás?</p>
         <p className="text-sm text-muted-foreground">
           Mientras tanto el horario queda guardado. Si no la aprobás, se cancela sola 2 h antes del turno.
@@ -107,7 +107,8 @@ export function BookingOutcomeActions({
     );
   }
 
-  if ((b.status === 'confirmed' || b.status === 'completed') && started && recent) {
+  // "Empezó" cuenta como "vino": para marcar "no vino" primero se saca el contador.
+  if ((b.status === 'confirmed' || b.status === 'completed') && started && recent && !b.startedAt) {
     return confirmNoShow ? (
       <div ref={noShowBox.box} className="mt-5 scroll-mb-6 rounded-[var(--radius)] border border-destructive/30 p-3.5">
         <p className="font-semibold">¿{b.customer.name} no se presentó?</p>

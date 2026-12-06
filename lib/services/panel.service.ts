@@ -66,6 +66,15 @@ export const bookingsService = {
     api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' }),
   noShow: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'no-show'),
   attended: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'attended'),
+  /** "Empezó": sin hora = ahora; con hora corrige cuándo empezaron. Cuenta como "vino". */
+  start: (clubId: string, bookingId: string, startedAt?: string) =>
+    api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/start`, {
+      method: 'POST',
+      body: JSON.stringify(startedAt ? { startedAt } : {}),
+    }),
+  /** Deshace "Empezó" (se tocó por error). */
+  unstart: (clubId: string, bookingId: string) =>
+    api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/start`, { method: 'DELETE' }),
   approve: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'approve'),
   reject: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'reject'),
   /** La API acepta hasta 50 por llamada: una ráfaga grande se cancela en tandas. */

@@ -143,7 +143,7 @@ export function CourtSheet({
         )}
 
         {warning && (
-          <p role="alert" className="rounded-[var(--radius)] border border-warning/50 bg-[#fff6e3] p-3 text-sm">
+          <p role="alert" className="rounded-[var(--radius)] border border-warning/50 bg-warning-soft p-3 text-sm">
             {warning.message} Si está bien, tocá <b>Guardar igual</b>.
           </p>
         )}
