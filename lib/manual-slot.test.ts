@@ -83,7 +83,9 @@ describe('withinOpenHours', () => {
 describe('slotPriceAt', () => {
   const priced: Agenda = {
     ...agenda,
-    courts: [{ ...agenda.courts[0], slots: slots.map((s, i) => ({ ...s, price: i < 2 ? 30000 : 45000, free: i !== 3 })) }],
+    courts: [
+      { ...agenda.courts[0], slots: slots.map((s, i) => ({ ...s, price: i < 2 ? 30000 : 45000, free: i !== 3 })) },
+    ],
   };
 
   it('el precio de la franja donde empieza, aunque el horario esté ocupado', () => {
