@@ -1,7 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageCircle, Phone } from 'lucide-react';
+import { MessageCircle, Phone, Repeat } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useReveal } from '@/hooks/use-reveal';
 import { toast } from 'sonner';
@@ -82,6 +83,21 @@ export function BookingDetail({
           </>
         )}
       </dl>
+
+      {b.recurringRequest === 'pending' && (
+        <p role="status" className="mt-4 flex gap-2 rounded-[var(--radius)] border bg-secondary p-3.5 text-sm">
+          <Repeat className="size-5 shrink-0 text-primary" aria-hidden />
+          <span className="flex flex-col">
+            Pidió este horario todas las semanas.
+            <Link
+              href={`/${clubId}/turnos-fijos`}
+              className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2"
+            >
+              Responder en Turnos fijos
+            </Link>
+          </span>
+        </p>
+      )}
 
       {b.customer && (
         <div className="mt-4 grid grid-cols-2 gap-2">

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { countConflicts, groupByWeekday, nextDates, startTimes, timeRange } from '@/lib/recurring';
+import {
+  countConflicts,
+  groupByWeekday,
+  nextDates,
+  startTimes,
+  timeRange,
+  visibleUpcoming,
+  weekdayPlural,
+} from '@/lib/recurring';
 import { recurringSchema, toRecurringInput } from '@/lib/schemas/recurring';
 import type { RecurringBooking } from '@/lib/types/panel';
 
@@ -113,5 +121,24 @@ describe('recurringSchema', () => {
   it('pide hora, nombre y celular', () => {
     const r = recurringSchema.safeParse({ ...base, time: '', customerName: 'J', customerPhone: '123' });
     expect(r.error?.issues.map((i) => i.path[0]).sort()).toEqual(['customerName', 'customerPhone', 'time']);
+  });
+});
+
+it('visibleUpcoming muestra las primeras 4 y además los choques posteriores', () => {
+  const u = (i: number, status: 'booked' | 'conflict') => ({
+    startsAt: `2026-12-${String(10 + i).padStart(2, '0')}T00:00:00.000Z`,
+    status,
+    bookingId: null,
+    conflictId: null,
+  });
+  const upcoming = [u(0, 'booked'), u(1, 'booked'), u(2, 'booked'), u(3, 'booked'), u(4, 'booked'), u(5, 'conflict')];
+  expect(visibleUpcoming({ upcoming }).map((x) => x.startsAt.slice(8, 10))).toEqual(['10', '11', '12', '13', '15']);
+});
+
+describe('weekdayPlural', () => {
+  it('el día del turno en la zona del club, en plural', () => {
+    const tz = 'America/Argentina/Buenos_Aires';
+    expect(weekdayPlural('2026-12-09T00:00:00.000Z', tz)).toBe('martes');
+    expect(weekdayPlural('2026-12-12T15:00:00.000Z', tz)).toBe('sábados');
   });
 });

@@ -111,3 +111,23 @@ export const recurringService = {
       },
     ),
 };
+
+const recurringRequest = (clubId: string, bookingId: string, action: 'approve' | 'reject') =>
+  `${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/recurring-request/${action}`;
+
+/** Pedidos de turno fijo que hace el jugador al reservar por la web ("quiero este horario todas las semanas"). */
+export const recurringRequestService = {
+  /** Pendientes de reservas activas que todavía no se jugaron, por fecha. */
+  pending: (clubId: string) => api<PanelBooking[]>(`${club(clubId)}/recurring-requests`),
+  /**
+   * "Hacerlo fijo": crea el turno fijo con el día, la hora y la duración de esa reserva, que pasa a ser su primera
+   * fecha. Errores: RECURRING_CLASH (dice con qué choca), OUTSIDE_HOURS, CUSTOMER_BLOCKED, NOT_PENDING.
+   */
+  approve: (clubId: string, bookingId: string) =>
+    api<{ booking: PanelBooking; recurringBooking: RecurringBooking }>(recurringRequest(clubId, bookingId, 'approve'), {
+      method: 'POST',
+    }),
+  /** "No": la reserva de ese día sigue en pie. */
+  reject: (clubId: string, bookingId: string) =>
+    api<PanelBooking>(recurringRequest(clubId, bookingId, 'reject'), { method: 'POST' }),
+};
