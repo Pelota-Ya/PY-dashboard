@@ -104,6 +104,7 @@ export function RecurringCard({
             <input
               type="date"
               min={today}
+              autoFocus
               value={skipDate}
               onChange={(e) => {
                 setSkipDate(e.target.value);

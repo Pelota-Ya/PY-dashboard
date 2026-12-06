@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelNotice, whatsappUrl } from './whatsapp';
+import { cancelNotice, recurringNotice, whatsappUrl } from './whatsapp';
 
 describe('whatsappUrl', () => {
   it('arma el link de WhatsApp con el mensaje ya escrito', () => {
@@ -33,6 +33,28 @@ describe('cancelNotice', () => {
   it('reserva rechazada: no dice "cancelamos", dice que no se pudo confirmar', () => {
     expect(cancelNotice('rejected', turn)).toBe(
       'Hola Rodrigo, te escribimos de Club Los Aromos. No pudimos confirmar tu reserva del mar 1/12 a las 21:00 en la Cancha 2, así que el horario quedó libre. Si querés, te buscamos otro.',
+    );
+  });
+});
+
+describe('recurringNotice', () => {
+  const ask = {
+    customerName: ' Juan Pérez',
+    clubName: 'Club Los Aromos',
+    weekday: 'martes',
+    time: '21:00',
+    day: 'mar 8/12',
+  };
+
+  it('aprobado: le confirma el día y la hora de todas las semanas', () => {
+    expect(recurringNotice('approved', ask)).toBe(
+      'Hola Juan, te escribimos de Club Los Aromos. ¡Listo! Te dejamos fijo los martes a las 21:00, empezando el mar 8/12. Si alguna semana no pueden venir, avisanos.',
+    );
+  });
+
+  it('no aprobado: aclara que el turno de ese día sigue en pie', () => {
+    expect(recurringNotice('rejected', ask)).toBe(
+      'Hola Juan, te escribimos de Club Los Aromos. Por ahora no podemos dejarte fijo los martes a las 21:00, pero tu turno del mar 8/12 sigue en pie. Si querés, vemos otro horario.',
     );
   });
 });

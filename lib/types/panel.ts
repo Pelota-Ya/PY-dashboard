@@ -45,6 +45,7 @@ export interface PanelCourt {
 }
 
 export type BookingSource = 'web' | 'manual' | 'recurring';
+export type RecurringRequestStatus = 'pending' | 'approved' | 'rejected';
 
 export interface PanelBooking {
   id: string;
@@ -58,6 +59,8 @@ export interface PanelBooking {
   price: number | null;
   blockReason: string | null;
   recurringBookingId: string | null;
+  /** Pidió desde la web este horario todas las semanas: pendiente, aprobado (ya es turno fijo) o no aprobado. */
+  recurringRequest: RecurringRequestStatus | null;
   /** Nivel del cliente CUANDO reservó por la web (marca "Nuevo"). null en manuales y fijos. */
   customerTier: Exclude<CustomerTier, 'blocked'> | null;
   approvedAt: string | null;

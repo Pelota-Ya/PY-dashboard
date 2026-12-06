@@ -175,10 +175,16 @@ export function AgendaView({ clubId }: { clubId: string }) {
               ? '1 turno fijo no se pudo agendar'
               : `${a.recurringConflicts.length} turnos fijos no se pudieron agendar`}
           </b>{' '}
-          porque chocan con otra reserva o un bloqueo:{' '}
-          {a.recurringConflicts.map((c) => `${c.label ?? c.customerName} (${formatTime(c.startsAt, tz)})`).join(', ')}.
-          Avisales o buscales otra cancha.{' '}
-          <Link href={`/${clubId}/turnos-fijos`} className="font-semibold text-primary underline underline-offset-2">
+          porque {plural(a.recurringConflicts.length, 'choca', 'chocan')} con otra reserva o un bloqueo:{' '}
+          {[...a.recurringConflicts]
+            .sort((x, y) => x.startsAt.localeCompare(y.startsAt))
+            .map((c) => `${c.label ?? c.customerName} (${formatTime(c.startsAt, tz)})`)
+            .join(', ')}
+          . {a.recurringConflicts.length === 1 ? 'Avisale o buscale otra cancha.' : 'Avisales o buscales otra cancha.'}
+          <Link
+            href={`/${clubId}/turnos-fijos`}
+            className="mt-1 flex min-h-11 items-center font-semibold text-primary underline underline-offset-2"
+          >
             Resolver en Turnos fijos
           </Link>
         </div>

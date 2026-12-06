@@ -5,6 +5,7 @@ import { AlertTriangle, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ClubSwitch } from '@/components/layout/club-switch';
 import { RecurringCard } from '@/components/recurring/recurring-card';
+import { RecurringRequests } from '@/components/recurring/recurring-requests';
 import { RecurringSheet } from '@/components/recurring/recurring-sheet';
 import { Button, SectionLabel } from '@/components/ui-pasto';
 import { plural } from '@/lib/agenda';
@@ -60,8 +61,11 @@ export function RecurringView({ clubId }: { clubId: string }) {
         >
           <AlertTriangle className="size-5 shrink-0" aria-hidden />
           <span>
-            <b>{plural(conflicts, 'fecha no se pudo agendar', 'fechas no se pudieron agendar')}</b> porque chocan con
-            otra reserva o un bloqueo. Avisale al cliente y tocá <b>Saltear</b> o <b>Ya lo resolví</b>.
+            <b>
+              {conflicts} {plural(conflicts, 'fecha no se pudo agendar', 'fechas no se pudieron agendar')}
+            </b>{' '}
+            porque {plural(conflicts, 'choca', 'chocan')} con otra reserva o un bloqueo. Avisale al cliente y tocá{' '}
+            <b>Saltear</b> o <b>Ya lo resolví</b>.
           </span>
         </p>
       )}
@@ -75,6 +79,8 @@ export function RecurringView({ clubId }: { clubId: string }) {
           agendan solos.
         </p>
       )}
+
+      {ready && <RecurringRequests clubId={clubId} clubName={club.data.name} courts={courts.data} timezone={tz} />}
 
       {groupByWeekday(rules).map((g) => (
         <section key={g.dayOfWeek} aria-labelledby={`day-${g.dayOfWeek}`}>

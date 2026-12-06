@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { ConfirmBox } from '@/components/recurring/confirm-box';
 import { Button } from '@/components/ui-pasto';
 import { formatDayShort, localDate } from '@/lib/format';
+import { visibleUpcoming } from '@/lib/recurring';
 import { recurringService } from '@/lib/services/panel.service';
 import type { RecurringBooking, RecurringUpcoming } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
@@ -59,7 +60,7 @@ export function UpcomingDates({
 
   return (
     <ul className="mt-3 flex flex-col divide-y border-t">
-      {rule.upcoming.slice(0, 4).map((u: RecurringUpcoming) => {
+      {visibleUpcoming(rule).map((u: RecurringUpcoming) => {
         const date = localDate(u.startsAt, timezone);
         const day = formatDayShort(date);
         const { icon: Icon, text, className } = STATUS[u.status];

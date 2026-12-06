@@ -42,7 +42,21 @@ export function groupByWeekday(list: RecurringBooking[]): { dayOfWeek: number; i
   })).filter((g) => g.items.length > 0);
 }
 
+/**
+ * Las fechas que se muestran en la tarjeta: las primeras 4 y, además, cualquier choque posterior (si no, el aviso de
+ * arriba lo contaría pero no habría dónde resolverlo).
+ */
+export function visibleUpcoming(r: Pick<RecurringBooking, 'upcoming'>, first = 4) {
+  return r.upcoming.filter((u, i) => i < first || u.status === 'conflict');
+}
+
 /** Cantidad de fechas próximas que no se pudieron agendar porque chocaban. */
 export function countConflicts(list: RecurringBooking[]): number {
   return list.reduce((n, r) => n + r.upcoming.filter((u) => u.status === 'conflict').length, 0);
+}
+
+/** El día de la semana de ese turno en plural y en la zona del club: "martes", "sábados". */
+export function weekdayPlural(iso: string, tz: string): string {
+  const day = new Intl.DateTimeFormat('es-AR', { weekday: 'long', timeZone: tz }).format(new Date(iso));
+  return day.endsWith('s') ? day : `${day}s`;
 }
