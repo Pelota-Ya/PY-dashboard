@@ -6,20 +6,27 @@ import { useEffect, useRef } from 'react';
 /** Hoja inferior en el celular / diálogo centrado en desktop. Esc o tocar afuera cierra; el foco entra al abrir. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  // El último onClose en un ref: quien la usa suele pasar una función nueva en cada render, y si el efecto dependiera
+  // de ella movería el foco en cada tecla (se perdía lo que se tipeaba en el formulario).
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+  // Solo al abrir y al cerrar: el foco entra a la hoja y después vuelve a donde estaba.
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeRef.current();
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       prev?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center md:items-center">
-      <div className="absolute inset-0 bg-[#0a140e]/45" onClick={onClose} aria-hidden />
+      <div className="absolute inset-0 bg-[#0a140e]/45" onClick={() => closeRef.current()} aria-hidden />
       <div
         ref={ref}
         tabIndex={-1}

@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Sheet } from '@/components/sheet';
@@ -36,6 +36,11 @@ export function RecurringSheet({
   const [id] = useState(() => crypto.randomUUID());
   // Choque con otro turno: se muestra hasta que cambie algo del formulario.
   const [clash, setClash] = useState<string | null>(null);
+  // En un celular chico el aviso aparecía debajo del borde y parecía que "Guardar" no hizo nada.
+  const clashRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (clash) clashRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [clash]);
   const todayDow = new Date(`${today}T12:00:00Z`).getUTCDay();
   const form = useForm<RecurringForm, unknown, RecurringValues>({
     resolver: zodResolver(recurringSchema),
@@ -97,10 +102,8 @@ export function RecurringSheet({
         {String(formState.errors[name]?.message)}
       </span>
     ) : null;
-  const invalid = (name: keyof RecurringForm) => ({
-    'aria-invalid': !!formState.errors[name],
-    'aria-describedby': formState.errors[name] ? `rec-${name}-error` : undefined,
-  });
+  // El error está dentro del <label>: ya forma parte del nombre del campo, no se repite con aria-describedby.
+  const invalid = (name: keyof RecurringForm) => ({ 'aria-invalid': !!formState.errors[name] });
 
   function close() {
     if (formState.isDirty && !window.confirm('Tenés cambios sin guardar. ¿Salir igual?')) return;
@@ -131,7 +134,7 @@ export function RecurringSheet({
 
         <fieldset className="flex flex-col gap-1.5">
           <legend className="mb-1.5 text-sm font-semibold">Todos los</legend>
-          <div className="grid grid-cols-7 gap-1">
+          <div className="grid grid-cols-7 gap-0.5">
             {WEEK.map(({ day: d, label }) => (
               <button
                 key={d}
@@ -270,7 +273,11 @@ export function RecurringSheet({
         )}
 
         {clash && (
-          <p role="alert" className="rounded-[var(--radius)] border border-destructive/30 p-3 text-sm text-destructive">
+          <p
+            ref={clashRef}
+            role="alert"
+            className="scroll-mb-6 rounded-[var(--radius)] border border-destructive/30 p-3 text-sm text-destructive"
+          >
             {clash} Elegí otro horario, otra cancha, o que empiece después de esa fecha.
           </p>
         )}
