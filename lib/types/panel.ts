@@ -123,3 +123,43 @@ export interface CourtInput {
   slotMinutes: number;
   schedule: ScheduleBlockInput[];
 }
+
+/** Próxima fecha de un turno fijo: agendada, salteada por el club o sin agendar porque chocaba. */
+export interface RecurringUpcoming {
+  startsAt: string;
+  status: 'booked' | 'skipped' | 'conflict';
+  bookingId: string | null;
+  conflictId: string | null;
+}
+
+/** Turno fijo: "martes 21:00 en Cancha 1, Los del laburo". */
+export interface RecurringBooking {
+  id: string;
+  courtId: string;
+  courtName: string;
+  dayOfWeek: number;
+  /** Minutos desde las 00:00 en la hora del club. */
+  startMinute: number;
+  durationMinutes: number;
+  label: string | null;
+  /** null = el de la franja de cada fecha. */
+  price: number | null;
+  startsOn: string;
+  endsOn: string | null;
+  active: boolean;
+  customer: { id: string; name: string; phone: string };
+  upcoming: RecurringUpcoming[];
+}
+
+export interface RecurringBookingInput {
+  courtId: string;
+  dayOfWeek: number;
+  startMinute: number;
+  durationMinutes?: number;
+  customerName: string;
+  customerPhone: string;
+  label?: string;
+  price?: number;
+  startsOn?: string;
+  endsOn?: string;
+}

@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, XCircle } from 'lucide-react';
+import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { BookingDetail } from '@/components/agenda/booking-detail';
@@ -176,7 +177,10 @@ export function AgendaView({ clubId }: { clubId: string }) {
           </b>{' '}
           porque chocan con otra reserva o un bloqueo:{' '}
           {a.recurringConflicts.map((c) => `${c.label ?? c.customerName} (${formatTime(c.startsAt, tz)})`).join(', ')}.
-          Avisales o buscales otra cancha.
+          Avisales o buscales otra cancha.{' '}
+          <Link href={`/${clubId}/turnos-fijos`} className="font-semibold text-primary underline underline-offset-2">
+            Resolver en Turnos fijos
+          </Link>
         </div>
       )}
       {a && entries.length === 0 && (

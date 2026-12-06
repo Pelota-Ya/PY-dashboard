@@ -9,6 +9,8 @@ import type {
   PanelBooking,
   PanelClub,
   PanelCourt,
+  RecurringBooking,
+  RecurringBookingInput,
   TrustAction,
   WebBookingSettings,
 } from '@/lib/types/panel';
@@ -78,4 +80,34 @@ export const bookingsService = {
     }
     return { cancelled };
   },
+};
+
+const recurring = (clubId: string, id?: string) =>
+  `${club(clubId)}/recurring-bookings${id ? `/${encodeURIComponent(id)}` : ''}`;
+
+/** Turnos fijos. Los maneja cualquier encargado (dueño o staff). */
+export const recurringService = {
+  list: (clubId: string) => api<RecurringBooking[]>(recurring(clubId)),
+  /**
+   * El id lo genera el formulario: reintentar no lo duplica. Si alguna fecha futura choca con otro turno fijo, una
+   * reserva o un bloqueo, no se crea y responde RECURRING_CLASH con un mensaje que dice con cuál.
+   */
+  create: (clubId: string, input: RecurringBookingInput & { id: string }) =>
+    api<RecurringBooking>(recurring(clubId), { method: 'POST', body: JSON.stringify(input) }),
+  /** Baja: cancela sus fechas futuras. */
+  end: (clubId: string, id: string) =>
+    api<{ recurringBooking: RecurringBooking; cancelledCount: number }>(`${recurring(clubId, id)}/end`, {
+      method: 'POST',
+    }),
+  /** "Este martes no vienen": cancela esa fecha (o la deja salteada si todavía no estaba agendada). */
+  skip: (clubId: string, id: string, date: string) =>
+    api<RecurringBooking>(`${recurring(clubId, id)}/skip`, { method: 'POST', body: JSON.stringify({ date }) }),
+  /** El encargado ya resolvió el choque de esa fecha: deja de avisarse. */
+  resolveConflict: (clubId: string, conflictId: string) =>
+    api<{ id: string; resolved: true }>(
+      `${club(clubId)}/recurring-conflicts/${encodeURIComponent(conflictId)}/resolve`,
+      {
+        method: 'POST',
+      },
+    ),
 };
