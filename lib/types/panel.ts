@@ -66,6 +66,8 @@ export interface PanelBooking {
   approvedAt: string | null;
   /** Hora real en que empezaron a jugar (el encargado marcó "Empezó"); null si no se marcó. */
   startedAt: string | null;
+  /** Hora en que el encargado marcó "Terminó" (se fueron); null si no se marcó. */
+  endedAt: string | null;
   cancelReason: 'approval_expired' | null;
   /** Nombre que escribió quien reservó por la web. */
   submittedName: string | null;
