@@ -22,7 +22,7 @@ const STATUS = {
   },
 } as const;
 
-/** Próximas fechas de un turno fijo, con saltear una fecha y resolver los choques. */
+/** Próximas fechas de un turno fijo, con saltear una fecha, volver a agendarla y resolver los choques. */
 export function UpcomingDates({
   clubId,
   rule,
@@ -44,6 +44,14 @@ export function UpcomingDates({
       refresh();
       setConfirming(null);
       toast.success(`Salteado el ${formatDayShort(date)}`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const unskip = useMutation({
+    mutationFn: (date: string) => recurringService.unskip(clubId, rule.id, date),
+    onSuccess: (_, date) => {
+      refresh();
+      toast.success(`Agendado de nuevo el ${formatDayShort(date)}`);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -74,6 +82,11 @@ export function UpcomingDates({
                   · {text}
                 </span>
               </p>
+              {u.status === 'skipped' && (
+                <Button size="md" variant="ghost" disabled={unskip.isPending} onClick={() => unskip.mutate(date)}>
+                  Volver a agendar<span className="sr-only"> el {day}</span>
+                </Button>
+              )}
               {u.status !== 'skipped' && confirming !== u.startsAt && (
                 <div className="flex gap-2">
                   {u.status === 'conflict' && u.conflictId && (
