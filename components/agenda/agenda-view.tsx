@@ -84,6 +84,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
   const liveBar = !!a && live && !courtsView && inPlay(a, now).length > 0;
   const courtName = (b: PanelBooking) => a?.courts.find((c) => c.id === b.courtId)?.name ?? '';
   const startTurn = (b: PanelBooking) => turn.start({ booking: b, courtName: courtName(b) });
+  const endTurn = (b: PanelBooking) => turn.end({ booking: b, courtName: courtName(b) });
   const renderTurn = (b: PanelBooking, name: string) => {
     if (!a) return null;
     const next = nextOnCourt(a.bookings, b);
@@ -206,7 +207,10 @@ export function AgendaView({ clubId }: { clubId: string }) {
       )}
       {(club.isLoading || agenda.isLoading) && <p className="mt-6 text-muted-foreground">Cargando agenda…</p>}
       {a && a.recurringConflicts.length > 0 && (
-        <div role="status" className="mt-4 rounded-[var(--radius)] border border-warning/50 bg-warning-soft p-3.5 text-sm">
+        <div
+          role="status"
+          className="mt-4 rounded-[var(--radius)] border border-warning/50 bg-warning-soft p-3.5 text-sm"
+        >
           <b>
             {a.recurringConflicts.length === 1
               ? '1 turno fijo no se pudo agendar'
@@ -240,6 +244,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
           now={now}
           onOpen={(b) => setDetailId(b.id)}
           onStart={startTurn}
+          onEnd={endTurn}
           disabled={turn.pending}
         />
       )}

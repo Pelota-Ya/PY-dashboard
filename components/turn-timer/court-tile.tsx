@@ -1,8 +1,8 @@
-import { AlertTriangle, Play } from 'lucide-react';
+import { AlertTriangle, Check, Play } from 'lucide-react';
 import { Ring } from '@/components/turn-timer/ring';
 import { Button } from '@/components/ui-pasto';
 import { formatTime } from '@/lib/format';
-import type { CourtNow } from '@/lib/turn-timer';
+import type { CourtNow, TurnState } from '@/lib/turn-timer';
 import type { PanelBooking } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
 
@@ -15,8 +15,12 @@ const STATE = {
   },
   soon: { label: 'Termina', chip: 'bg-warning text-warning-ink', tile: 'border-warning', ring: 'text-warning' },
   playing: { label: 'En juego', chip: 'bg-secondary text-primary', tile: '', ring: 'text-primary' },
-  waiting: { label: 'Esperando', chip: 'bg-muted text-muted-foreground', tile: '', ring: 'text-muted-foreground' },
+  waiting: { label: 'Por empezar', chip: 'bg-muted text-muted-foreground', tile: '', ring: 'text-muted-foreground' },
+  // Pasó la hora y nadie marcó "Empezó": no llegaron o se olvidaron de marcarlo.
+  late: { label: 'Atrasado', chip: 'bg-warning text-warning-ink', tile: 'border-warning', ring: 'text-warning' },
 } as const;
+
+const lookOf = (s: TurnState) => (s.kind === 'waiting' && s.late > 0 ? STATE.late : STATE[s.kind]);
 
 const who = (b: PanelBooking | null) =>
   b ? (b.kind === 'block' ? `Bloqueo · ${b.blockReason}` : (b.customer?.name ?? 'Sin nombre')) : '';
@@ -27,17 +31,19 @@ export function CourtTile({
   timezone,
   onOpen,
   onStart,
+  onEnd,
   disabled,
 }: {
   row: CourtNow;
   timezone: string;
   onOpen: (b: PanelBooking) => void;
   onStart: (b: PanelBooking) => void;
+  onEnd: (b: PanelBooking) => void;
   disabled: boolean;
 }) {
   const { court, current, next } = row;
   const s = current?.state;
-  const look = s ? STATE[s.kind] : null;
+  const look = s ? lookOf(s) : null;
   const firstName = (b: PanelBooking) => who(b).split(' ')[0];
 
   return (
@@ -66,28 +72,30 @@ export function CourtTile({
                 <span
                   className={cn(
                     'block font-extrabold tabular-nums',
-                    s.kind === 'waiting' ? 'text-xl' : 'text-[26px]',
+                    s.kind === 'waiting' && s.late === 0 ? 'text-xl' : 'text-[26px]',
                     s.kind === 'over' && 'text-destructive',
-                    s.kind === 'soon' && 'text-warning-foreground',
+                    (s.kind === 'soon' || (s.kind === 'waiting' && s.late > 0)) && 'text-warning-foreground',
                   )}
                 >
+                  {/* Siempre minutos, como en los demás estados: cuánto falta o cuánto se pasó. */}
                   {s.kind === 'waiting'
-                    ? formatTime(current.booking.startsAt, timezone)
+                    ? s.late > 0
+                      ? `+${s.late}'`
+                      : s.late < 0
+                        ? `${-s.late}'`
+                        : 'Ahora'
                     : s.kind === 'over'
                       ? `+${s.over}'`
                       : `${s.left}'`}
                 </span>
-                <span className="mt-0.5 block font-sans text-[11px] font-semibold text-muted-foreground">
-                  {s.kind === 'waiting'
-                    ? s.late > 0
-                      ? `hace ${s.late}'`
-                      : s.late < 0
-                        ? `en ${-s.late}'`
-                        : 'ahora'
-                    : formatTime(s.endsAt.toISOString(), timezone)}
-                </span>
               </span>
             </Ring>
+            {/* Afuera del anillo: "hasta 16:52" no entra en el hueco del centro. */}
+            <span className="text-center text-xs font-semibold text-muted-foreground tabular-nums">
+              {s.kind === 'waiting'
+                ? `${s.late > 0 ? 'era' : 'a las'} ${formatTime(current.booking.startsAt, timezone)}`
+                : `hasta ${formatTime(s.endsAt.toISOString(), timezone)}`}
+            </span>
             <span className="truncate text-center text-[13px] text-muted-foreground">{who(current.booking)}</span>
           </>
         ) : (
@@ -102,6 +110,11 @@ export function CourtTile({
       {current && s?.kind === 'waiting' && (
         <Button size="md" disabled={disabled} onClick={() => onStart(current.booking)}>
           <Play aria-hidden /> Empezó
+        </Button>
+      )}
+      {current && s?.kind === 'over' && (
+        <Button size="md" disabled={disabled} onClick={() => onEnd(current.booking)}>
+          <Check aria-hidden /> Terminó
         </Button>
       )}
       {next && row.nextStartable && (

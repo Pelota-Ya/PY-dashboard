@@ -59,7 +59,8 @@ export function canStart(b: PanelBooking, now: Date): boolean {
  * pise con el siguiente, y `overlap` dice cuántos minutos se pisa.
  */
 export function turnState(b: PanelBooking, now: Date, next: PanelBooking | null): TurnState | null {
-  if (b.kind !== 'booking' || !STARTABLE.has(b.status)) return null;
+  // "Terminó": se fueron, la cancha quedó libre.
+  if (b.kind !== 'booking' || !STARTABLE.has(b.status) || (b.startedAt && b.endedAt)) return null;
   if (!b.startedAt)
     return canStart(b, now) ? { kind: 'waiting', late: Math.floor((now.getTime() - t(b.startsAt)) / MIN) } : null;
   const length = t(b.endsAt) - t(b.startsAt);
@@ -72,7 +73,8 @@ export function turnState(b: PanelBooking, now: Date, next: PanelBooking | null)
     const progress = Math.min(1, Math.max(0, 1 - ms / length));
     return { kind: left <= SOON_MIN ? 'soon' : 'playing', left, endsAt: new Date(end), progress, overlap };
   }
-  const over = Math.floor(-ms / MIN);
+  // Desde el primer segundo pasado ya cuenta 1' (nunca "+0'").
+  const over = Math.max(1, Math.ceil(-ms / MIN));
   if (over >= GONE_AFTER_MIN || next?.startedAt) return null;
   return { kind: 'over', over, endsAt: new Date(end), progress: 1, overlap };
 }

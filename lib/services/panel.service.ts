@@ -75,6 +75,11 @@ export const bookingsService = {
   /** Deshace "Empezó" (se tocó por error). */
   unstart: (clubId: string, bookingId: string) =>
     api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/start`, { method: 'DELETE' }),
+  /** "Terminó": se fueron y la cancha quedó libre (deja de verse el contador en todos los dispositivos). */
+  end: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'end'),
+  /** Deshace "Terminó" (se tocó por error). */
+  unend: (clubId: string, bookingId: string) =>
+    api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/end`, { method: 'DELETE' }),
   approve: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'approve'),
   reject: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'reject'),
   /** La API acepta hasta 50 por llamada: una ráfaga grande se cancela en tandas. */

@@ -23,6 +23,7 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   customerTier: null,
   approvedAt: null,
   startedAt: null,
+  endedAt: null,
   cancelReason: null,
   submittedName: null,
   nameMismatch: false,

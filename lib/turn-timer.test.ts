@@ -21,6 +21,7 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   customerTier: 'known',
   approvedAt: null,
   startedAt: null,
+  endedAt: null,
   cancelReason: null,
   submittedName: null,
   nameMismatch: false,
@@ -30,6 +31,27 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
 const court = (id: string, name: string) => ({ id, name, sportCode: 'futbol5', slotMinutes: 60, slots: [] });
 
 describe('turnState', () => {
+  it('recién pasado muestra +1, nunca +0', () => {
+    const s = turnState(booking({ startedAt: iso('21:00') }), new Date(at('22:00').getTime() + 20_000), null);
+    expect(s).toMatchObject({ kind: 'over', over: 1 });
+  });
+
+  it('"Terminó": el turno pasado deja de mostrarse y la cancha queda con el siguiente', () => {
+    const played = booking({ startedAt: iso('21:00'), endedAt: iso('22:10') });
+    expect(turnState(played, at('22:10'), null)).toBeNull();
+    const next = booking({ id: 'n', startsAt: iso('22:00'), endsAt: iso('23:00') });
+    const agenda = {
+      date: '2026-12-02',
+      timezone: 'America/Argentina/Buenos_Aires',
+      courts: [court('c1', 'Cancha 1')],
+      bookings: [played, next],
+      recurringConflicts: [],
+    } as Agenda;
+    const [row] = courtsNow(agenda, at('22:10'));
+    expect(row.current?.booking.id).toBe('n');
+    expect(row.current?.state).toMatchObject({ kind: 'waiting', late: 10 });
+  });
+
   it('"Empezó" a las 21:12 en un turno de 60 min termina a las 22:12', () => {
     const s = turnState(booking({ startedAt: iso('21:12') }), at('21:35'), null);
     expect(s).toMatchObject({ kind: 'playing', left: 37, endsAt: at('22:12'), overlap: 0 });
