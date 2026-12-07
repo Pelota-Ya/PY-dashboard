@@ -1,9 +1,11 @@
-'use client';
-
-import { use } from 'react';
+import { Suspense } from 'react';
 import { RecurringView } from '@/components/recurring/recurring-view';
 
-export default function TurnosFijosPage({ params }: { params: Promise<{ clubId: string }> }) {
-  const { clubId } = use(params);
-  return <RecurringView clubId={clubId} />;
+export default async function TurnosFijosPage({ params }: { params: Promise<{ clubId: string }> }) {
+  const { clubId } = await params;
+  return (
+    <Suspense>
+      <RecurringView clubId={clubId} />
+    </Suspense>
+  );
 }

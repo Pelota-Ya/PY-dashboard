@@ -111,6 +111,9 @@ export const recurringService = {
   /** "Este martes no vienen": cancela esa fecha (o la deja salteada si todavía no estaba agendada). */
   skip: (clubId: string, id: string, date: string) =>
     api<RecurringBooking>(`${recurring(clubId, id)}/skip`, { method: 'POST', body: JSON.stringify({ date }) }),
+  /** Deshace "saltear": vuelve a agendar esa fecha si sigue libre (si no, RECURRING_CLASH dice con qué choca). */
+  unskip: (clubId: string, id: string, date: string) =>
+    api<RecurringBooking>(`${recurring(clubId, id)}/unskip`, { method: 'POST', body: JSON.stringify({ date }) }),
   /** El encargado ya resolvió el choque de esa fecha: deja de avisarse. */
   resolveConflict: (clubId: string, conflictId: string) =>
     api<{ id: string; resolved: true }>(

@@ -24,12 +24,15 @@ export function RecurringSheet({
   courts,
   timezone,
   today,
+  initial,
   onClose,
 }: {
   clubId: string;
   courts: PanelCourt[];
   timezone: string;
   today: string;
+  /** Desde un hueco de la vista Semana: cancha, día y hora ya elegidos. */
+  initial?: { courtId: string; dayOfWeek: number; time: string };
   onClose: () => void;
 }) {
   // Lo genera el formulario: si se corta la señal y reintenta, la API no lo crea dos veces.
@@ -42,13 +45,14 @@ export function RecurringSheet({
     if (clash) clashRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [clash]);
   const todayDow = new Date(`${today}T12:00:00Z`).getUTCDay();
+  const initialCourt = courts.find((c) => c.id === initial?.courtId) ?? courts[0];
   const form = useForm<RecurringForm, unknown, RecurringValues>({
     resolver: zodResolver(recurringSchema),
     defaultValues: {
-      courtId: courts[0]?.id ?? '',
-      dayOfWeek: todayDow,
-      time: '',
-      durationMinutes: courts[0]?.slotMinutes ?? 60,
+      courtId: initialCourt?.id ?? '',
+      dayOfWeek: initial?.dayOfWeek ?? todayDow,
+      time: initial?.time ?? '',
+      durationMinutes: initialCourt?.slotMinutes ?? 60,
       customerName: '',
       customerPhone: '',
       label: '',

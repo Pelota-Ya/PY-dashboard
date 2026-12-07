@@ -6,27 +6,28 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmBox } from '@/components/recurring/confirm-box';
 import { UpcomingDates } from '@/components/recurring/upcoming-dates';
-import { Button, Card, inputClass } from '@/components/ui-pasto';
+import { Button, Card } from '@/components/ui-pasto';
 import { formatDayShort, formatPhone, formatPrice } from '@/lib/format';
 import { timeRange } from '@/lib/recurring';
 import { recurringService } from '@/lib/services/panel.service';
 import type { RecurringBooking } from '@/lib/types/panel';
+import { cn } from '@/lib/utils';
 
-/** Un turno fijo: horario, cliente, próximas fechas, saltear una fecha lejana (vacaciones) y dar de baja. */
+/** Un turno fijo: horario, cliente, próximas fechas y dar de baja (las fechas lejanas se saltean desde el Calendario). */
 export function RecurringCard({
   clubId,
   rule: r,
   timezone,
-  today,
+  highlighted = false,
 }: {
   clubId: string;
   rule: RecurringBooking;
   timezone: string;
-  today: string;
+  /** Se llegó desde la vista Semana tocando este turno fijo. */
+  highlighted?: boolean;
 }) {
   const qc = useQueryClient();
-  const [mode, setMode] = useState<'idle' | 'skip' | 'end'>('idle');
-  const [skipDate, setSkipDate] = useState('');
+  const [mode, setMode] = useState<'idle' | 'end'>('idle');
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
     void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
@@ -43,20 +44,11 @@ export function RecurringCard({
     },
     onError: (e) => toast.error(e.message),
   });
-  const skip = useMutation({
-    mutationFn: (date: string) => recurringService.skip(clubId, r.id, date),
-    onSuccess: (_, date) => {
-      refresh();
-      setMode('idle');
-      setSkipDate('');
-      toast.success(`Salteado el ${formatDayShort(date)}`);
-    },
-  });
   const title = r.label ?? r.customer.name;
   const booked = r.upcoming.filter((u) => u.status === 'booked').length;
 
   return (
-    <Card className="p-4">
+    <Card id={`turno-fijo-${r.id}`} className={cn('scroll-mt-6 p-4', highlighted && 'ring-2 ring-primary')}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[13px] font-semibold text-muted-foreground tabular-nums">
@@ -81,54 +73,9 @@ export function RecurringCard({
       <UpcomingDates clubId={clubId} rule={r} timezone={timezone} />
 
       {mode === 'idle' && (
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button size="md" variant="ghost" onClick={() => setMode('skip')}>
-            Saltear otra fecha
-          </Button>
-          <Button size="md" variant="ghost" className="text-destructive" onClick={() => setMode('end')}>
-            Dar de baja
-          </Button>
-        </div>
-      )}
-
-      {mode === 'skip' && (
-        <form
-          className="mt-3 flex flex-col gap-2 rounded-[var(--radius)] border p-3.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (skipDate) skip.mutate(skipDate);
-          }}
-        >
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">¿Qué día no vienen?</span>
-            <input
-              type="date"
-              min={today}
-              autoFocus
-              value={skipDate}
-              onChange={(e) => {
-                setSkipDate(e.target.value);
-                skip.reset();
-              }}
-              aria-invalid={!!skip.error}
-              aria-describedby={skip.error ? `skip-error-${r.id}` : undefined}
-              className={inputClass}
-            />
-          </label>
-          {skip.error && (
-            <p id={`skip-error-${r.id}`} role="alert" className="text-[13px] text-destructive">
-              {skip.error.message}
-            </p>
-          )}
-          <div className="grid grid-cols-2 gap-2">
-            <Button size="md" type="submit" disabled={!skipDate || skip.isPending}>
-              {skip.isPending ? 'Un momento…' : 'Saltear'}
-            </Button>
-            <Button size="md" variant="ghost" type="button" onClick={() => setMode('idle')}>
-              Volver
-            </Button>
-          </div>
-        </form>
+        <Button size="md" variant="ghost" className="mt-3 w-full text-destructive" onClick={() => setMode('end')}>
+          Dar de baja
+        </Button>
       )}
 
       {mode === 'end' && (
