@@ -58,7 +58,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
   useEffect(() => setView(readTodayView()), []);
   // Los contadores de los turnos en juego se re-dibujan solos.
   const now = useNow(15_000);
-  const turn = useStartTurn(clubId, tz);
+  const turn = useStartTurn(clubId);
 
   // Se refresca sola para ver las reservas online que van entrando.
   const agenda = useQuery({

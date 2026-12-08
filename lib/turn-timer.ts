@@ -132,31 +132,6 @@ export function inPlay(agenda: Agenda, now: Date) {
 }
 
 /**
- * "Hace 5' (21:30)", "Hace 10'", "A la hora (21:00)": correcciones rápidas que la API acepta, sin repetir la actual.
- * Cuando el turno ya terminó, "Ahora" / "Hace N'" no tienen sentido: queda solo "A la hora".
- */
-export function startCorrections(b: PanelBooking, now: Date): { label: string; at: Date }[] {
-  const earliest = t(b.startsAt) - START_EARLY_MIN * MIN;
-  const current = b.startedAt ? t(b.startedAt) : now.getTime();
-  const ended = now.getTime() >= (realEnd(b)?.getTime() ?? t(b.endsAt));
-  const all = [
-    { label: 'Ahora', at: new Date(Math.floor(now.getTime() / MIN) * MIN) },
-    { label: "Hace 5'", at: new Date(Math.floor(now.getTime() / MIN) * MIN - 5 * MIN) },
-    { label: "Hace 10'", at: new Date(Math.floor(now.getTime() / MIN) * MIN - 10 * MIN) },
-    { label: 'A la hora', at: new Date(t(b.startsAt)) },
-  ];
-  const options = ended ? all.slice(3) : all;
-  return options.filter(
-    (o, i, all) =>
-      o.at.getTime() >= earliest &&
-      o.at.getTime() <= now.getTime() &&
-      o.at.getTime() < t(b.endsAt) &&
-      Math.abs(o.at.getTime() - current) >= MIN &&
-      all.findIndex((x) => x.at.getTime() === o.at.getTime()) === i,
-  );
-}
-
-/**
  * Para un turno que todavía no empezó: si el anterior de la cancha empezó tarde y su fin real lo pisa, hasta qué hora
  * está ocupada la cancha ("Cancha ocupada hasta 22:12"). null si no se pisa.
  */

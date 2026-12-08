@@ -44,6 +44,21 @@ export interface PanelCourt {
   priceRules: { id: string; dayOfWeek: number; startMinute: number; endMinute: number; price: number }[];
 }
 
+/** Lo que se pierde al borrar una cancha (GET .../deletion) y lo que se borró (DELETE). */
+export interface CourtDeletion {
+  courtName: string;
+  pastBookings: number;
+  upcoming: {
+    id: string;
+    startsAt: string;
+    endsAt: string;
+    customerName: string | null;
+    customerPhone: string | null;
+  }[];
+  upcomingBlocks: number;
+  recurring: { id: string; dayOfWeek: number; startMinute: number; label: string | null; customerName: string }[];
+}
+
 export type BookingSource = 'web' | 'manual' | 'recurring';
 export type RecurringRequestStatus = 'pending' | 'approved' | 'rejected';
 

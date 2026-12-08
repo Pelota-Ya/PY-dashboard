@@ -2,12 +2,15 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { ScheduleFields } from '@/components/club/schedule-fields';
+import { DraftNotice } from '@/components/draft-notice';
 import { Sheet } from '@/components/sheet';
 import { Button, inputClass } from '@/components/ui-pasto';
+import { useDraft } from '@/hooks/use-draft';
 import { ApiError } from '@/lib/api-client';
 import {
   type CourtForm,
@@ -30,11 +33,14 @@ export function CourtSheet({
   court,
   courts,
   onClose,
+  onDelete,
 }: {
   clubId: string;
   court?: PanelCourt;
   courts: PanelCourt[];
   onClose: () => void;
+  /** Solo en edición: abre la confirmación de borrado (y cierra esta hoja sin guardar). */
+  onDelete?: () => void;
 }) {
   // Lo genera el formulario: si se corta la señal y reintenta, la API no la crea dos veces.
   const [id] = useState(() => crypto.randomUUID());
@@ -44,6 +50,10 @@ export function CourtSheet({
     defaultValues: toCourtForm(court, courts.at(-1), courts.length),
   });
   const { register, handleSubmit, formState } = form;
+  // Leído en el render: react-hook-form solo calcula isDirty si alguien lo lee mientras renderiza.
+  const { isDirty } = formState;
+  // Borrador solo al agregar: en una edición, uno viejo pisaría lo que cambió otro.
+  const draft = useDraft(court ? null : `court:${clubId}`, form);
   // Si cambia algo después de un aviso, el aviso y "Guardar igual" se van.
   useEffect(() => form.subscribe({ formState: { values: true }, callback: () => setWarning(null) }), [form]);
 
@@ -57,6 +67,7 @@ export function CourtSheet({
       void qc.invalidateQueries({ queryKey: ['courts', clubId] });
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
       toast.success(court ? 'Cancha guardada' : 'Cancha agregada');
+      draft.clear();
       onClose();
     },
     onError: (e) => {
@@ -76,13 +87,14 @@ export function CourtSheet({
   }
 
   function close() {
-    if (formState.isDirty && !window.confirm('Tenés cambios sin guardar. ¿Salir igual?')) return;
+    if (court && isDirty && !window.confirm('Tenés cambios sin guardar. ¿Salir igual?')) return;
     onClose();
   }
 
   return (
     <Sheet title={court ? 'Editar cancha' : 'Nueva cancha'} onClose={close}>
       <form onSubmit={handleSubmit(submit)} noValidate className="flex flex-col gap-4">
+        {draft.restored && <DraftNotice onDiscard={draft.discard} />}
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">Nombre</span>
           <input
@@ -156,6 +168,19 @@ export function CourtSheet({
         <Button type="submit" disabled={save.isPending}>
           {save.isPending ? 'Guardando…' : warning ? 'Guardar igual' : court ? 'Guardar cambios' : 'Agregar cancha'}
         </Button>
+        {court && onDelete && (
+          <button
+            type="button"
+            disabled={save.isPending}
+            onClick={() => {
+              if (isDirty && !window.confirm('Tenés cambios sin guardar. ¿Seguir sin guardarlos?')) return;
+              onDelete();
+            }}
+            className="inline-flex h-11 items-center justify-center gap-2 self-center rounded-[var(--radius)] px-4 text-[15px] font-semibold text-destructive hover:bg-destructive/10 focus-visible:ring-4 focus-visible:ring-ring/25 disabled:opacity-50 [&_svg]:size-5"
+          >
+            <Trash2 aria-hidden /> Borrar cancha
+          </button>
+        )}
       </form>
     </Sheet>
   );
