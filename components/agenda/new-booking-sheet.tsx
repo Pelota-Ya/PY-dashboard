@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Ban } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -11,8 +11,8 @@ import { SlotTimePicker } from '@/components/agenda/slot-time-picker';
 import { Sheet } from '@/components/sheet';
 import { Button, Chip, inputClass } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
-import { localDate } from '@/lib/format';
-import { findOverlap, overlapMessage, slotPriceAt, withinOpenHours } from '@/lib/manual-slot';
+import { addDays, localDate } from '@/lib/format';
+import { calendarDay, findOverlap, slotsOn, overlapMessage, slotPriceAt, withinOpenHours } from '@/lib/manual-slot';
 import { localInstant, manualBookingSchema, toApiInput, type ManualBookingForm } from '@/lib/schemas/booking';
 import { bookingsService, clubService } from '@/lib/services/panel.service';
 import type { Agenda } from '@/lib/types/panel';
@@ -59,14 +59,21 @@ export function NewBookingSheet({
   const tz = agenda.timezone;
   const today = localDate(new Date().toISOString(), tz);
 
-  // La agenda del día ELEGIDO (no la del día que se estaba mirando): horarios y ocupación reales de ese día.
+  // El día ELEGIDO (no el que se estaba mirando), con horarios y ocupación reales. Se arma con su jornada y la del día
+  // anterior: si la cancha cierra después de medianoche, la madrugada de este día está en la jornada de ayer.
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date ?? '');
-  const otherDay = useQuery({
-    queryKey: ['agenda', clubId, date],
-    queryFn: () => clubService.agenda(clubId, date),
-    enabled: validDate && date !== agenda.date,
-  });
-  const day = date === agenda.date ? agenda : otherDay.data;
+  const prevDate = validDate ? addDays(date, -1) : '';
+  const useJornada = (d: string) =>
+    useQuery({
+      queryKey: ['agenda', clubId, d],
+      queryFn: () => clubService.agenda(clubId, d),
+      enabled: validDate && d !== agenda.date,
+    });
+  const curQ = useJornada(date);
+  const prevQ = useJornada(prevDate);
+  const cur = date === agenda.date ? agenda : curQ.data;
+  const prev = prevDate === agenda.date ? agenda : prevQ.data;
+  const day = useMemo(() => (cur && prev ? calendarDay(cur, prev) : undefined), [cur, prev]);
   const court = (day ?? agenda).courts.find((c) => c.id === courtId) ?? agenda.courts.find((c) => c.id === courtId);
 
   // Aviso ANTES de guardar: se pisa con otro turno/bloqueo, o la cancha está cerrada. La API igual lo garantiza.
@@ -196,7 +203,7 @@ export function NewBookingSheet({
           ) : (
             <SlotTimePicker
               key={`${date}-${courtId}`}
-              slots={day?.courts.find((c) => c.id === courtId)?.slots ?? []}
+              slots={day ? slotsOn(day, courtId, date) : []}
               timezone={tz}
               value={time ?? ''}
               onChange={(v) => setValue('time', v, { shouldValidate: true })}

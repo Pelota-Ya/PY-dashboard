@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findOverlap, overlapMessage, slotPriceAt, withinOpenHours } from './manual-slot';
+import { calendarDay, findOverlap, slotsOn, overlapMessage, slotPriceAt, withinOpenHours } from './manual-slot';
 import type { Agenda, PanelBooking } from './types/panel';
 
 // Martes 1/12 en Argentina (UTC-3): 21:00 local = 00:00 UTC del 2/12.
@@ -104,5 +104,53 @@ describe('slotPriceAt', () => {
   it('cerrado u otra cancha: null (no $0)', () => {
     expect(slotPriceAt(priced, 'c1', L('23:00'))).toBeNull();
     expect(slotPriceAt(priced, 'c9', L('19:00'))).toBeNull();
+  });
+});
+
+describe('calendarDay: el día del formulario arma sus horarios con las dos jornadas', () => {
+  // Cancha abierta de 09:00 a 08:00 del día siguiente: la madrugada del martes 8 es de la jornada del lunes 7.
+  const TZ = 'America/Argentina/Buenos_Aires';
+  const at = (day: number, hh: number) => new Date(Date.UTC(2026, 11, day, hh + 3)).toISOString();
+  const slots = (day: number) =>
+    Array.from({ length: 23 }, (_, i) => ({
+      startsAt: at(day, 9 + i),
+      endsAt: at(day, 10 + i),
+      price: 1000,
+      free: true,
+    }));
+  const jornada = (date: string, day: number, bookings: PanelBooking[] = []): Agenda => ({
+    date,
+    timezone: TZ,
+    courts: [{ id: 'c1', name: 'Cancha 1', sportCode: 'futbol5', slotMinutes: 60, slots: slots(day) }],
+    bookings,
+    recurringConflicts: [],
+  });
+  const madrugada = booking({ id: 'm', courtId: 'c1', startsAt: at(8, 2), endsAt: at(8, 3) });
+  const lunes = jornada('2026-12-07', 7, [madrugada]);
+  const martes = jornada('2026-12-08', 8);
+
+  it('el martes a las 02:00 está abierto (horario del lunes que pasa la medianoche)', () => {
+    const day = calendarDay(martes, lunes);
+    expect(withinOpenHours(day, 'c1', new Date(at(8, 2)), new Date(at(8, 3)))).toBe(true);
+    expect(withinOpenHours(martes, 'c1', new Date(at(8, 2)), new Date(at(8, 3)))).toBe(false);
+  });
+
+  it('los horarios van de 00:00 a 08:00 y de 09:00 a 24:00 de ese día, sin los del día siguiente', () => {
+    const day = calendarDay(martes, lunes);
+    const s = slotsOn(day, 'c1', '2026-12-08');
+    expect(s[0].startsAt).toBe(at(8, 0));
+    expect(s.at(-1)!.startsAt).toBe(at(8, 23));
+    expect(s).toHaveLength(8 + 15);
+  });
+
+  it('un turno de 23:00 de 120 min pasa la medianoche y sigue abierto', () => {
+    const day = calendarDay(martes, lunes);
+    expect(withinOpenHours(day, 'c1', new Date(at(8, 23)), new Date(at(9, 1)))).toBe(true);
+    expect(withinOpenHours(day, 'c1', new Date(at(9, 7)), new Date(at(9, 9)))).toBe(false);
+  });
+
+  it('ve los turnos de la madrugada para avisar que se pisan', () => {
+    const day = calendarDay(martes, lunes);
+    expect(findOverlap(day, 'c1', new Date(at(8, 2)), new Date(at(8, 3)))?.id).toBe('m');
   });
 });

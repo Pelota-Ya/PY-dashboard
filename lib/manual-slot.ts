@@ -1,4 +1,4 @@
-import { formatTime } from '@/lib/format';
+import { formatTime, localDate } from '@/lib/format';
 import type { Agenda, PanelBooking } from '@/lib/types/panel';
 
 /** Estados que ocupan la cancha (los mismos que la constraint de la API). */
@@ -14,6 +14,31 @@ export function findOverlap(agenda: Agenda, courtId: string, start: Date, end: D
       (b) =>
         b.courtId === courtId && OCCUPYING.has(b.status) && new Date(b.startsAt) < end && new Date(b.endsAt) > start,
     ) ?? null
+  );
+}
+
+/**
+ * El día elegido en el formulario (día + hora) con sus dos jornadas: la madrugada de este día puede ser de la jornada
+ * de AYER (cancha abierta de 09:00 a 08:00) y un turno de 23:00 de 120 min sigue en la de HOY pasada la medianoche.
+ * Los avisos (cerrada, se pisa, precio) miran todo; la grilla muestra solo los horarios de ese día (`slotsOn`).
+ */
+export function calendarDay(current: Agenda, previous: Agenda): Agenda {
+  return {
+    ...current,
+    courts: current.courts.map((c) => ({
+      ...c,
+      slots: [...(previous.courts.find((p) => p.id === c.id)?.slots ?? []), ...c.slots].sort(
+        (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt),
+      ),
+    })),
+    bookings: [...previous.bookings, ...current.bookings.filter((b) => !previous.bookings.some((p) => p.id === b.id))],
+  };
+}
+
+/** Los horarios de la cancha que empiezan ese día de calendario (sin la madrugada del día siguiente). */
+export function slotsOn(agenda: Agenda, courtId: string, date: string) {
+  return (agenda.courts.find((c) => c.id === courtId)?.slots ?? []).filter(
+    (s) => localDate(s.startsAt, agenda.timezone) === date,
   );
 }
 
