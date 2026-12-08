@@ -5,9 +5,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
+import { DraftNotice } from '@/components/draft-notice';
 import { Sheet } from '@/components/sheet';
 import { Button, Chip, inputClass } from '@/components/ui-pasto';
+import { useDraft } from '@/hooks/use-draft';
 import { ApiError } from '@/lib/api-client';
+import { fitDraft } from '@/lib/draft';
 import { formatDayShort, formatTime } from '@/lib/format';
 import { DAY_NAMES, nextDates, startTimes } from '@/lib/recurring';
 import { toTime, WEEK } from '@/lib/schemas/court';
@@ -62,6 +65,8 @@ export function RecurringSheet({
     },
   });
   const { register, handleSubmit, setValue, setError, formState, control } = form;
+  // Desde un hueco de la vista Semana manda el hueco; el resto viene del borrador.
+  const draft = useDraft(`recurring:${clubId}`, form, (saved) => fitDraft(saved, { slot: initial, courts, today }));
   useEffect(() => form.subscribe({ formState: { values: true }, callback: () => setClash(null) }), [form]);
 
   const [courtId, dayOfWeek, time, duration, startsOn, endsOn] = useWatch({
@@ -87,6 +92,7 @@ export function RecurringSheet({
       void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
       toast.success('Turno fijo guardado');
+      draft.clear();
       onClose();
     },
     onError: (e) => {
@@ -109,14 +115,10 @@ export function RecurringSheet({
   // El error está dentro del <label>: ya forma parte del nombre del campo, no se repite con aria-describedby.
   const invalid = (name: keyof RecurringForm) => ({ 'aria-invalid': !!formState.errors[name] });
 
-  function close() {
-    if (formState.isDirty && !window.confirm('Tenés cambios sin guardar. ¿Salir igual?')) return;
-    onClose();
-  }
-
   return (
-    <Sheet title="Nuevo turno fijo" onClose={close}>
+    <Sheet title="Nuevo turno fijo" onClose={onClose}>
       <form onSubmit={handleSubmit((v) => save.mutate(v))} noValidate className="flex flex-col gap-4">
+        {draft.restored && <DraftNotice onDiscard={draft.discard} />}
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">Cancha</span>
           <select

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canStart, courtsNow, hasLiveTurns, inPlay, occupiedUntil, startCorrections, turnState } from './turn-timer';
+import { canStart, courtsNow, hasLiveTurns, inPlay, occupiedUntil, turnState } from './turn-timer';
 import type { Agenda, PanelBooking } from './types/panel';
 
 // Martes 2/12/2026, hora argentina (-03:00).
@@ -137,26 +137,6 @@ describe('courtsNow', () => {
 
   it('la barra en vivo muestra primero el pasado', () => {
     expect(inPlay(agenda, at('21:35')).map((r) => r.current.booking.id)).toEqual(['juan', 'martin']);
-  });
-});
-
-describe('startCorrections', () => {
-  it('ofrece hace 5, hace 10 y a la hora, sin la hora actual ni fuera de rango', () => {
-    const b = booking({ startedAt: iso('21:35') });
-    expect(startCorrections(b, at('21:35')).map((o) => [o.label, o.at])).toEqual([
-      ["Hace 5'", at('21:30')],
-      ["Hace 10'", at('21:25')],
-      ['A la hora', at('21:00')],
-    ]);
-    // A las 20:50 (llegaron temprano) "a la hora" sería futuro y "hace 10'" antes de los 15 min.
-    expect(startCorrections(booking({ startedAt: iso('20:50') }), at('20:50')).map((o) => o.label)).toEqual([
-      "Hace 5'",
-    ]);
-  });
-
-  it('con el turno ya terminado solo queda "a la hora"', () => {
-    const b = booking({ startedAt: iso('21:20') }); // termina 22:20
-    expect(startCorrections(b, at('22:30')).map((o) => o.label)).toEqual(['A la hora']);
   });
 });
 

@@ -131,3 +131,16 @@
     letter-spacing: 0.01em;
   }
 }
+
+/* Con una hoja abierta (pantalla completa en el celular) no se ven la navegación ni la barra en vivo: los avisos de
+   abajo ("quedó libre · Deshacer") van al borde, no a la mitad de la hoja. Pisa la variable que sonner pone en línea. */
+body:has([aria-modal='true']) [data-sonner-toaster] {
+  --mobile-offset-bottom: calc(1rem + env(safe-area-inset-bottom)) !important;
+}
+/* Y los de arriba ("Turno guardado"), donde no tapen el título ni la X de la hoja (lo calcula components/sheet.tsx). */
+@media (max-width: 767px) {
+  body:has([aria-modal='true']) [data-sonner-toaster] {
+    --mobile-offset-top: calc(var(--sheet-toast-top, 4.75rem) + env(safe-area-inset-top)) !important;
+    --offset-top: calc(var(--sheet-toast-top, 4.75rem) + env(safe-area-inset-top)) !important;
+  }
+}

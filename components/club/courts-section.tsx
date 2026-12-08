@@ -4,8 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { CourtSheet } from '@/components/club/court-sheet';
+import { DeleteCourtSheet } from '@/components/club/delete-court-sheet';
 import { Button, Card, SectionLabel } from '@/components/ui-pasto';
-import type { ClubRole } from '@/lib/types/panel';
+import type { ClubRole, PanelCourt } from '@/lib/types/panel';
 import { formatPrice } from '@/lib/format';
 import { describeDays, groupRules, SPORTS } from '@/lib/schemas/court';
 import { clubService } from '@/lib/services/panel.service';
@@ -15,6 +16,7 @@ export function CourtsSection({ clubId, role }: { clubId: string; role: ClubRole
   const courts = useQuery({ queryKey: ['courts', clubId], queryFn: () => clubService.courts(clubId) });
   // undefined = cerrado, null = cancha nueva.
   const [editing, setEditing] = useState<string | null | undefined>(undefined);
+  const [deleting, setDeleting] = useState<PanelCourt | null>(null);
   const isOwner = role === 'owner';
   const list = courts.data ?? [];
 
@@ -83,8 +85,13 @@ export function CourtsSection({ clubId, role }: { clubId: string; role: ClubRole
           court={list.find((c) => c.id === editing)}
           courts={list}
           onClose={() => setEditing(undefined)}
+          onDelete={() => {
+            setDeleting(list.find((c) => c.id === editing) ?? null);
+            setEditing(undefined);
+          }}
         />
       )}
+      {deleting && <DeleteCourtSheet clubId={clubId} court={deleting} onClose={() => setDeleting(null)} />}
     </>
   );
 }

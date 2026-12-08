@@ -8,9 +8,12 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
 import { SlotTimePicker } from '@/components/agenda/slot-time-picker';
+import { DraftNotice } from '@/components/draft-notice';
 import { Sheet } from '@/components/sheet';
 import { Button, Chip, inputClass } from '@/components/ui-pasto';
+import { useDraft } from '@/hooks/use-draft';
 import { ApiError } from '@/lib/api-client';
+import { fitDraft } from '@/lib/draft';
 import { localDate } from '@/lib/format';
 import { findOverlap, overlapMessage, slotPriceAt, withinOpenHours } from '@/lib/manual-slot';
 import { localInstant, manualBookingSchema, toApiInput, type ManualBookingForm } from '@/lib/schemas/booking';
@@ -51,6 +54,15 @@ export function NewBookingSheet({
     },
   });
   const { register, handleSubmit, watch, setValue, setError, getFieldState, formState } = form;
+  // Si se abrió tocando un hueco, manda el hueco; el resto (cliente, tipo, precio) viene del borrador.
+  const draft = useDraft(`booking:${clubId}`, form, (saved) =>
+    fitDraft(saved, {
+      slot: prefill.time
+        ? { courtId: firstCourt?.id ?? '', date: prefill.date, time: prefill.time, price: prefill.price }
+        : undefined,
+      courts: agenda.courts,
+    }),
+  );
   const kind = watch('kind');
   const courtId = watch('courtId');
   const date = watch('date');
@@ -102,6 +114,7 @@ export function NewBookingSheet({
     onSuccess: (_, v) => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
       toast.success(v.kind === 'block' ? 'Horario bloqueado' : 'Turno guardado');
+      draft.clear();
       onClose();
     },
     onError: (e: Error) => {
@@ -110,7 +123,13 @@ export function NewBookingSheet({
       else if (e instanceof ApiError && e.code === 'OUTSIDE_HOURS') setError('time', { message: e.message });
       else if (e instanceof ApiError && e.code === 'PAST_DATE') setError('date', { message: e.message });
       else if (e instanceof ApiError && e.code === 'BAD_PHONE') setError('customerPhone', { message: e.message });
-      else toast.error(e.message);
+      else if (e instanceof ApiError && e.code === 'NOT_FOUND') {
+        // La borraron mientras se cargaba el turno: la agenda nueva ya no la trae.
+        setValue('courtId', agenda.courts.find((c) => c.id !== courtId)?.id ?? '');
+        setValue('time', '');
+        setError('courtId', { message: 'La cancha que habías elegido ya no existe. Revisá la cancha y la hora.' });
+        void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      } else toast.error(e.message);
     },
   });
 
@@ -124,6 +143,7 @@ export function NewBookingSheet({
   return (
     <Sheet title={kind === 'block' ? 'Bloquear horario' : 'Nuevo turno'} onClose={onClose}>
       <form onSubmit={handleSubmit((v) => save.mutate(v))} className="flex flex-col gap-4" noValidate>
+        {draft.restored && <DraftNotice onDiscard={draft.discard} />}
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo">
           {(['booking', 'block'] as const).map((k) => (
             <Chip key={k} active={kind === k} className="justify-center" onClick={() => setValue('kind', k)}>
@@ -187,6 +207,7 @@ export function NewBookingSheet({
                 </option>
               ))}
             </select>
+            {err('courtId')}
           </label>
         </div>
         <div className="flex flex-col gap-1.5">

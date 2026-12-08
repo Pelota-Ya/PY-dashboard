@@ -2,6 +2,7 @@ import { api } from '@/lib/api-client';
 import type {
   Agenda,
   ClubAlerts,
+  CourtDeletion,
   CourtInput,
   CustomerTier,
   ManualBookingInput,
@@ -39,6 +40,12 @@ export const clubService = {
       method: 'PUT',
       body: JSON.stringify(input),
     }),
+  /** Solo el dueño. Qué se pierde si se borra la cancha. */
+  courtDeletion: (clubId: string, courtId: string) =>
+    api<CourtDeletion>(`${club(clubId)}/courts/${encodeURIComponent(courtId)}/deletion`),
+  /** Solo el dueño. Borra la cancha y todo lo suyo, sin vuelta atrás. Devuelve lo borrado (para avisar). */
+  deleteCourt: (clubId: string, courtId: string) =>
+    api<CourtDeletion>(`${club(clubId)}/courts/${encodeURIComponent(courtId)}`, { method: 'DELETE' }),
   agenda: (clubId: string, date: string) => api<Agenda>(`${club(clubId)}/agenda?date=${encodeURIComponent(date)}`),
   alerts: (clubId: string) => api<ClubAlerts>(`${club(clubId)}/alerts`),
   ackBurst: (clubId: string) => api<void>(`${club(clubId)}/alerts/burst/ack`, { method: 'POST' }),
@@ -66,11 +73,11 @@ export const bookingsService = {
     api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' }),
   noShow: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'no-show'),
   attended: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'attended'),
-  /** "Empezó": sin hora = ahora; con hora corrige cuándo empezaron. Cuenta como "vino". */
-  start: (clubId: string, bookingId: string, startedAt?: string) =>
+  /** "Empezó" ahora. Cuenta como "vino". */
+  start: (clubId: string, bookingId: string) =>
     api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/start`, {
       method: 'POST',
-      body: JSON.stringify(startedAt ? { startedAt } : {}),
+      body: '{}',
     }),
   /** Deshace "Empezó" (se tocó por error). */
   unstart: (clubId: string, bookingId: string) =>

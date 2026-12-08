@@ -13,7 +13,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       {children}
-      {/* Los avisos de abajo ("Empezó · Deshacer") quedan arriba de la navegación y la barra en vivo. */}
+      {/* Los avisos de abajo ("quedó libre · Deshacer") quedan arriba de la navegación y la barra en vivo. */}
       <Toaster
         position="top-center"
         richColors
