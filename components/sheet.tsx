@@ -1,7 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 let seq = 0;
 /** Hojas abiertas ahora. Una entrada del historial de una hoja que ya se cerró se reusa (no se apilan entradas). */
@@ -44,7 +44,10 @@ function useBackCloses(closeRef: React.RefObject<() => void>) {
   }, [closeRef]);
 }
 
-/** Pantalla completa en el celular / diálogo centrado en desktop. Esc o tocar afuera cierra; el foco entra al abrir. */
+/**
+ * En el celular: hoja desde abajo del alto de su contenido, y pantalla completa si el contenido no entra.
+ * Desde 768px: diálogo centrado. Esc o tocar afuera cierra; el foco entra al abrir.
+ */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   // El último onClose en un ref: quien la usa suele pasar una función nueva en cada render, y si el efecto dependiera
@@ -54,6 +57,27 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     closeRef.current = onClose;
   });
   useBackCloses(closeRef);
+  // Llega arriba de todo: sin bordes redondeados, así no asoma la pantalla de atrás en las esquinas.
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = document.documentElement.style;
+    const check = () => {
+      setFull(el.offsetHeight >= window.innerHeight - 1);
+      // Los avisos de arriba van en el fondo libre sobre la hoja si entran (hasta 3 líneas: ~120px); si no, debajo de su título y la X.
+      const top = el.getBoundingClientRect().top;
+      root.setProperty('--sheet-toast-top', top >= 120 ? '1rem' : `calc(${Math.max(0, top)}px + 4.75rem)`);
+    };
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    window.addEventListener('resize', check);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', check);
+      root.removeProperty('--sheet-toast-top');
+    };
+  }, []);
   // Solo al abrir y al cerrar: el foco entra a la hoja y después vuelve a donde estaba.
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -93,7 +117,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative h-dvh w-full overflow-y-auto bg-card px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none md:h-auto md:max-h-[92dvh] md:max-w-lg md:rounded-[26px] md:pt-5 md:pb-6"
+        className={`relative max-h-dvh w-full overflow-y-auto bg-card px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none md:max-h-[92dvh] md:max-w-lg md:rounded-[26px] md:pt-5 md:pb-6 ${full ? '' : 'rounded-t-[26px]'}`}
       >
         {/* Fijo en el celular: la hoja ocupa toda la pantalla y la X es la única salida a la vista. */}
         <div className="sticky top-0 z-10 -mx-5 mb-3 flex items-center justify-between gap-3 bg-card px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 md:static md:mx-0 md:px-0 md:pt-0 md:pb-0">
