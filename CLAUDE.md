@@ -2,11 +2,11 @@
 
 Panel del **club** (dueño y encargados). Es lo que el cliente que paga usa todos los días. Leer también el `CLAUDE.md` de la raíz.
 
-> Boilerplate del MVP creado el 2026-11-30 con el diseño **Pasto**: login (cookie httpOnly de la API), agenda del día (reservas + huecos libres agrupados por hora, refresco cada 30 s), nuevo turno / bloqueo (react-hook-form + zod), detalle con llamar / WhatsApp / cancelar, canchas y precios en lectura. Pendiente: turnos fijos y clientes (pantallas "Próximamente"), ABM de canchas y precios, vista semana, selector de club.
+> Boilerplate del MVP creado el 2026-11-30 con el diseño **Pasto**: login (cookie httpOnly de la API), agenda del día (reservas + huecos libres agrupados por hora, refresco cada 30 s), nuevo turno / bloqueo (react-hook-form + zod), detalle con llamar / WhatsApp / cancelar, canchas y precios en lectura. Pendiente: turnos fijos (pantalla "Próximamente") y clientes (sin ruta ni menú hasta que exista), vista semana.
 
 **Comandos:** `npm run dev` (http://localhost:3002, necesita la API en 3001 y el seed) · `npm run lint && npm run typecheck && npm test && npm run build`. Lógica pura de la agenda en `lib/agenda.ts` y esquema del formulario en `lib/schemas/booking.ts`, ambos con tests.
 
-**Rutas reales hoy:** `/login`, `/` (redirige al primer club), `/[clubId]/hoy?fecha=`, `/[clubId]/turnos-fijos`, `/[clubId]/clientes`, `/[clubId]/club`. La tabla de abajo es el plan completo.
+**Rutas reales hoy:** `/login`, `/` (redirige al primer club), `/[clubId]/hoy?fecha=`, `/[clubId]/turnos-fijos`, `/[clubId]/club`. La tabla de abajo es el plan completo.
 
 ## Objetivo de UX
 
@@ -40,6 +40,10 @@ Un usuario puede pertenecer a varios clubes: selector de club en el header si ti
 - La agenda se refresca sola (refetch cada 30–60 s y al volver a la pestaña) para ver reservas web nuevas.
 - Acciones destructivas (cancelar turno, borrar turno fijo) con confirmación y, cuando se pueda, "Deshacer" en el toast.
 - Tablas → en mobile se convierten en tarjetas/listas, no tablas con scroll horizontal.
+
+## Deuda técnica / lecciones
+
+- **Precios: nunca `z.coerce.number()` ni `Number()` sobre lo que escribe el encargado.** En es-AR el punto es de miles: `Number('38.000')` da 38, y un turno de $38.000 se guardaba como $38 (2026-12-05). Usar `pesosSchema()` de `lib/schemas/price.ts`, que acepta "38.000" y "$ 38.000" y rechaza la coma. Todo campo con esquema tiene que mostrar su error en pantalla: si no, el botón de guardar parece no hacer nada.
 
 ## Skills de este repo
 

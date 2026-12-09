@@ -1,14 +1,16 @@
 'use client';
 
-import { CalendarDays, Repeat, Settings, Users, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Repeat, Settings, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ClubSwitch } from '@/components/layout/club-switch';
+import { LogoutButton } from '@/components/layout/logout-button';
 import { cn } from '@/lib/utils';
 
+// "Clientes" vuelve al menú cuando exista la pantalla (PENDIENTES.md): un "Próximamente" en el piloto confunde.
 const ITEMS: { path: string; label: string; icon: LucideIcon }[] = [
   { path: 'hoy', label: 'Agenda', icon: CalendarDays },
   { path: 'turnos-fijos', label: 'Fijos', icon: Repeat },
-  { path: 'clientes', label: 'Clientes', icon: Users },
   { path: 'club', label: 'Club', icon: Settings },
 ];
 
@@ -18,8 +20,12 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
   const isActive = (p: string) => pathname.startsWith(`/${clubId}/${p}`);
   return (
     <>
-      <aside className="hidden w-56 shrink-0 flex-col gap-1 bg-foreground p-4 text-[#dde6df] md:flex">
-        <p className="px-2 pb-5 font-[family-name:var(--font-display)] text-xl font-bold text-white">{clubName}</p>
+      {/* Fija al alto de la pantalla: con una agenda larga, "Cerrar sesión" quedaba al final de la página. */}
+      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 overflow-y-auto bg-foreground p-4 text-[#dde6df] md:flex">
+        <ClubSwitch
+          name={clubName}
+          className="mb-3 px-2 font-[family-name:var(--font-display)] text-xl leading-tight font-bold text-white"
+        />
         {ITEMS.map(({ path, label, icon: Icon }) => (
           <Link
             key={path}
@@ -33,6 +39,7 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
             <Icon className="size-5" aria-hidden /> {label === 'Fijos' ? 'Turnos fijos' : label}
           </Link>
         ))}
+        <LogoutButton className="mt-auto hover:bg-white/10" />
       </aside>
       <nav
         aria-label="Secciones"

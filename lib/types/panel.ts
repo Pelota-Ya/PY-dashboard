@@ -16,7 +16,23 @@ export interface PanelClub {
   timezone: string;
   cancellationHours: number;
   lifecycle: string;
+  webBookings: WebBookingSettings;
 }
+
+/** Freno al acaparamiento: topes por nivel de confianza, aprobación de números nuevos y alerta de ráfaga. */
+export interface WebBookingSettings {
+  maxActiveNew: number;
+  maxActiveKnown: number;
+  requireApprovalForNew: boolean;
+  burstThreshold: number;
+  burstWindowMinutes: number;
+  /** El jugador elige la cancha. Si no, la API le asigna la primera libre y no se la muestra. */
+  playersChooseCourt: boolean;
+}
+
+/** Nivel de confianza de un número en el club. blocked = no puede reservar por la web. */
+export type CustomerTier = 'new' | 'known' | 'trusted' | 'blocked';
+export type TrustAction = 'trust' | 'block' | 'reset';
 
 export interface PanelCourt {
   id: string;
@@ -28,21 +44,59 @@ export interface PanelCourt {
   priceRules: { id: string; dayOfWeek: number; startMinute: number; endMinute: number; price: number }[];
 }
 
+/** Lo que se pierde al borrar una cancha (GET .../deletion) y lo que se borró (DELETE). */
+export interface CourtDeletion {
+  courtName: string;
+  pastBookings: number;
+  upcoming: {
+    id: string;
+    startsAt: string;
+    endsAt: string;
+    customerName: string | null;
+    customerPhone: string | null;
+  }[];
+  upcomingBlocks: number;
+  recurring: { id: string; dayOfWeek: number; startMinute: number; label: string | null; customerName: string }[];
+}
+
 export type BookingSource = 'web' | 'manual' | 'recurring';
+export type RecurringRequestStatus = 'pending' | 'approved' | 'rejected';
 
 export interface PanelBooking {
   id: string;
   courtId: string;
   startsAt: string;
   endsAt: string;
-  status: 'confirmed' | 'cancelled' | 'no_show' | 'completed';
+  status: 'confirmed' | 'pending_approval' | 'cancelled' | 'no_show' | 'completed';
   kind: 'booking' | 'block';
   source: BookingSource;
   code: string | null;
   price: number | null;
   blockReason: string | null;
   recurringBookingId: string | null;
-  customer: { name: string; phone: string } | null;
+  /** Pidió desde la web este horario todas las semanas: pendiente, aprobado (ya es turno fijo) o no aprobado. */
+  recurringRequest: RecurringRequestStatus | null;
+  /** Nivel del cliente CUANDO reservó por la web (marca "Nuevo"). null en manuales y fijos. */
+  customerTier: Exclude<CustomerTier, 'blocked'> | null;
+  approvedAt: string | null;
+  /** Hora real en que empezaron a jugar (el encargado marcó "Empezó"); null si no se marcó. */
+  startedAt: string | null;
+  /** Hora en que el encargado marcó "Terminó" (se fueron); null si no se marcó. */
+  endedAt: string | null;
+  cancelReason: 'approval_expired' | null;
+  /** Nombre que escribió quien reservó por la web. */
+  submittedName: string | null;
+  /** Reservó con un nombre distinto al que el club tiene para ese teléfono. */
+  nameMismatch: boolean;
+  /** tier y strikes: nivel y "no vino" vigentes HOY (null en la lista de la alerta de ráfaga). */
+  customer: { id: string; name: string; phone: string; tier: CustomerTier | null; strikes: number | null } | null;
+}
+
+export interface ClubAlerts {
+  burst: { count: number; since: string; bookings: PanelBooking[] } | null;
+  pendingApprovals: number;
+  /** La pendiente más próxima: el aviso lleva a ese día. */
+  nextPendingAt: string | null;
 }
 
 export interface Agenda {
@@ -76,4 +130,60 @@ export interface ManualBookingInput {
   customerPhone?: string;
   price?: number;
   blockReason?: string;
+}
+
+/** Horario con precio como lo carga el dueño: varios días a la vez. endMinute <= startMinute = cruza la medianoche. */
+export interface ScheduleBlockInput {
+  days: number[];
+  startMinute: number;
+  endMinute: number;
+  price: number;
+}
+
+export interface CourtInput {
+  name: string;
+  description?: string;
+  sportCode: string;
+  slotMinutes: number;
+  schedule: ScheduleBlockInput[];
+}
+
+/** Próxima fecha de un turno fijo: agendada, salteada por el club o sin agendar porque chocaba. */
+export interface RecurringUpcoming {
+  startsAt: string;
+  status: 'booked' | 'skipped' | 'conflict';
+  bookingId: string | null;
+  conflictId: string | null;
+}
+
+/** Turno fijo: "martes 21:00 en Cancha 1, Los del laburo". */
+export interface RecurringBooking {
+  id: string;
+  courtId: string;
+  courtName: string;
+  dayOfWeek: number;
+  /** Minutos desde las 00:00 en la hora del club. */
+  startMinute: number;
+  durationMinutes: number;
+  label: string | null;
+  /** null = el de la franja de cada fecha. */
+  price: number | null;
+  startsOn: string;
+  endsOn: string | null;
+  active: boolean;
+  customer: { id: string; name: string; phone: string };
+  upcoming: RecurringUpcoming[];
+}
+
+export interface RecurringBookingInput {
+  courtId: string;
+  dayOfWeek: number;
+  startMinute: number;
+  durationMinutes?: number;
+  customerName: string;
+  customerPhone: string;
+  label?: string;
+  price?: number;
+  startsOn?: string;
+  endsOn?: string;
 }

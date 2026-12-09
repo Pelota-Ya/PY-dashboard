@@ -1,5 +1,20 @@
 import { api } from '@/lib/api-client';
-import type { Agenda, ManualBookingInput, Me, PanelBooking, PanelClub, PanelCourt } from '@/lib/types/panel';
+import type {
+  Agenda,
+  ClubAlerts,
+  CourtDeletion,
+  CourtInput,
+  CustomerTier,
+  ManualBookingInput,
+  Me,
+  PanelBooking,
+  PanelClub,
+  PanelCourt,
+  RecurringBooking,
+  RecurringBookingInput,
+  TrustAction,
+  WebBookingSettings,
+} from '@/lib/types/panel';
 
 export const authService = {
   login: (email: string, password: string) =>
@@ -8,17 +23,135 @@ export const authService = {
   me: () => api<Me>('/auth/me'),
 };
 
+/** Tope de la API por llamada a cancel-batch (ver docs/contrato-api.md). */
+export const MAX_BATCH_CANCEL = 50;
+
 const club = (id: string) => `/clubs/${encodeURIComponent(id)}`;
 
 export const clubService = {
   get: (clubId: string) => api<PanelClub>(club(clubId)),
   courts: (clubId: string) => api<PanelCourt[]>(`${club(clubId)}/courts`),
+  /** Solo el dueño. El id lo genera el formulario: reintentar no la duplica. */
+  createCourt: (clubId: string, input: CourtInput & { id: string }) =>
+    api<PanelCourt>(`${club(clubId)}/courts`, { method: 'POST', body: JSON.stringify(input) }),
+  /** Solo el dueño. Si quedan turnos fuera del horario nuevo responde BOOKINGS_OUTSIDE_SCHEDULE, salvo confirmOutside. */
+  updateCourt: (clubId: string, courtId: string, input: CourtInput & { active: boolean; confirmOutside?: boolean }) =>
+    api<PanelCourt>(`${club(clubId)}/courts/${encodeURIComponent(courtId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    }),
+  /** Solo el dueño. Qué se pierde si se borra la cancha. */
+  courtDeletion: (clubId: string, courtId: string) =>
+    api<CourtDeletion>(`${club(clubId)}/courts/${encodeURIComponent(courtId)}/deletion`),
+  /** Solo el dueño. Borra la cancha y todo lo suyo, sin vuelta atrás. Devuelve lo borrado (para avisar). */
+  deleteCourt: (clubId: string, courtId: string) =>
+    api<CourtDeletion>(`${club(clubId)}/courts/${encodeURIComponent(courtId)}`, { method: 'DELETE' }),
   agenda: (clubId: string, date: string) => api<Agenda>(`${club(clubId)}/agenda?date=${encodeURIComponent(date)}`),
+  alerts: (clubId: string) => api<ClubAlerts>(`${club(clubId)}/alerts`),
+  ackBurst: (clubId: string) => api<void>(`${club(clubId)}/alerts/burst/ack`, { method: 'POST' }),
+  /** Solo el dueño. */
+  updateWebBookings: (clubId: string, s: WebBookingSettings) =>
+    api<WebBookingSettings>(`${club(clubId)}/settings/web-bookings`, { method: 'PATCH', body: JSON.stringify(s) }),
 };
+
+export const customersService = {
+  /** block: cualquier encargado. trust y reset: solo el dueño. */
+  trust: (clubId: string, customerId: string, action: TrustAction) =>
+    api<{ tier: CustomerTier; strikes: number }>(`${club(clubId)}/customers/${encodeURIComponent(customerId)}/trust`, {
+      method: 'PATCH',
+      body: JSON.stringify({ action }),
+    }),
+};
+
+const bookingAction = (clubId: string, bookingId: string, action: string) =>
+  api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/${action}`, { method: 'POST' });
 
 export const bookingsService = {
   create: (clubId: string, input: ManualBookingInput) =>
     api<PanelBooking>(`${club(clubId)}/bookings`, { method: 'POST', body: JSON.stringify(input) }),
   cancel: (clubId: string, bookingId: string) =>
     api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' }),
+  noShow: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'no-show'),
+  attended: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'attended'),
+  /** "Empezó" ahora. Cuenta como "vino". */
+  start: (clubId: string, bookingId: string) =>
+    api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/start`, {
+      method: 'POST',
+      body: '{}',
+    }),
+  /** Deshace "Empezó" (se tocó por error). */
+  unstart: (clubId: string, bookingId: string) =>
+    api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/start`, { method: 'DELETE' }),
+  /** "Terminó": se fueron y la cancha quedó libre (deja de verse el contador en todos los dispositivos). */
+  end: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'end'),
+  /** Deshace "Terminó" (se tocó por error). */
+  unend: (clubId: string, bookingId: string) =>
+    api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/end`, { method: 'DELETE' }),
+  approve: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'approve'),
+  reject: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'reject'),
+  /** La API acepta hasta 50 por llamada: una ráfaga grande se cancela en tandas. */
+  cancelBatch: async (clubId: string, bookingIds: string[]) => {
+    let cancelled = 0;
+    for (let i = 0; i < bookingIds.length; i += MAX_BATCH_CANCEL) {
+      const r = await api<{ cancelled: number }>(`${club(clubId)}/bookings/cancel-batch`, {
+        method: 'POST',
+        body: JSON.stringify({ bookingIds: bookingIds.slice(i, i + MAX_BATCH_CANCEL) }),
+      });
+      cancelled += r.cancelled;
+    }
+    return { cancelled };
+  },
+};
+
+const recurring = (clubId: string, id?: string) =>
+  `${club(clubId)}/recurring-bookings${id ? `/${encodeURIComponent(id)}` : ''}`;
+
+/** Turnos fijos. Los maneja cualquier encargado (dueño o staff). */
+export const recurringService = {
+  list: (clubId: string) => api<RecurringBooking[]>(recurring(clubId)),
+  /**
+   * El id lo genera el formulario: reintentar no lo duplica. Si alguna fecha futura choca con otro turno fijo, una
+   * reserva o un bloqueo, no se crea y responde RECURRING_CLASH con un mensaje que dice con cuál.
+   */
+  create: (clubId: string, input: RecurringBookingInput & { id: string }) =>
+    api<RecurringBooking>(recurring(clubId), { method: 'POST', body: JSON.stringify(input) }),
+  /** Baja: cancela sus fechas futuras. */
+  end: (clubId: string, id: string) =>
+    api<{ recurringBooking: RecurringBooking; cancelledCount: number }>(`${recurring(clubId, id)}/end`, {
+      method: 'POST',
+    }),
+  /** "Este martes no vienen": cancela esa fecha (o la deja salteada si todavía no estaba agendada). */
+  skip: (clubId: string, id: string, date: string) =>
+    api<RecurringBooking>(`${recurring(clubId, id)}/skip`, { method: 'POST', body: JSON.stringify({ date }) }),
+  /** Deshace "saltear": vuelve a agendar esa fecha si sigue libre (si no, RECURRING_CLASH dice con qué choca). */
+  unskip: (clubId: string, id: string, date: string) =>
+    api<RecurringBooking>(`${recurring(clubId, id)}/unskip`, { method: 'POST', body: JSON.stringify({ date }) }),
+  /** El encargado ya resolvió el choque de esa fecha: deja de avisarse. */
+  resolveConflict: (clubId: string, conflictId: string) =>
+    api<{ id: string; resolved: true }>(
+      `${club(clubId)}/recurring-conflicts/${encodeURIComponent(conflictId)}/resolve`,
+      {
+        method: 'POST',
+      },
+    ),
+};
+
+const recurringRequest = (clubId: string, bookingId: string, action: 'approve' | 'reject') =>
+  `${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/recurring-request/${action}`;
+
+/** Pedidos de turno fijo que hace el jugador al reservar por la web ("quiero este horario todas las semanas"). */
+export const recurringRequestService = {
+  /** Pendientes de reservas activas que todavía no se jugaron, por fecha. */
+  pending: (clubId: string) => api<PanelBooking[]>(`${club(clubId)}/recurring-requests`),
+  /**
+   * "Hacerlo fijo": crea el turno fijo con el día, la hora y la duración de esa reserva, que pasa a ser su primera
+   * fecha. Errores: RECURRING_CLASH (dice con qué choca), OUTSIDE_HOURS, CUSTOMER_BLOCKED, NOT_PENDING.
+   */
+  approve: (clubId: string, bookingId: string) =>
+    api<{ booking: PanelBooking; recurringBooking: RecurringBooking }>(recurringRequest(clubId, bookingId, 'approve'), {
+      method: 'POST',
+    }),
+  /** "No": la reserva de ese día sigue en pie. */
+  reject: (clubId: string, bookingId: string) =>
+    api<PanelBooking>(recurringRequest(clubId, bookingId, 'reject'), { method: 'POST' }),
 };

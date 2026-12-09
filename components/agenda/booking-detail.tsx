@@ -1,15 +1,23 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageCircle, Phone } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MessageCircle, Phone, Repeat } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
+import { useReveal } from '@/hooks/use-reveal';
 import { toast } from 'sonner';
+import { BookingOutcomeActions } from '@/components/agenda/booking-outcome-actions';
+import { NotifyCancelled } from '@/components/agenda/notify-cancelled';
+import { CustomerTrustSection } from '@/components/agenda/customer-trust-section';
 import { Sheet } from '@/components/sheet';
+import { TurnSection } from '@/components/turn-timer/turn-section';
 import { Button } from '@/components/ui-pasto';
+import { useClubRole } from '@/hooks/use-club-role';
 import { SOURCE_LABEL } from '@/lib/agenda';
 import { formatDayShort, formatPhone, formatPrice, formatTime, localDate } from '@/lib/format';
-import { bookingsService } from '@/lib/services/panel.service';
+import { bookingsService, clubService } from '@/lib/services/panel.service';
 import type { PanelBooking } from '@/lib/types/panel';
+import { whatsappUrl } from '@/lib/whatsapp';
 
 export function BookingDetail({
   clubId,
@@ -25,13 +33,21 @@ export function BookingDetail({
   onClose: () => void;
 }) {
   const qc = useQueryClient();
+  const { role } = useClubRole(clubId);
   const [confirming, setConfirming] = useState(false);
+  // Recién cancelado o rechazado por el club: en vez de cerrar, se ofrece avisarle al jugador por WhatsApp.
+  const [notify, setNotify] = useState<'cancelled' | 'rejected' | null>(null);
+  const cancelBox = useReveal(confirming);
+  const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
+  const canNotify = b.kind === 'booking' && !!b.customer;
   const cancel = useMutation({
     mutationFn: () => bookingsService.cancel(clubId, b.id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      void qc.invalidateQueries({ queryKey: ['alerts', clubId] });
       toast.success(b.kind === 'block' ? 'Horario desbloqueado' : 'Turno cancelado');
-      onClose();
+      if (canNotify) setNotify('cancelled');
+      else onClose();
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -46,6 +62,12 @@ export function BookingDetail({
         <dd>{when}</dd>
         <dt className="text-muted-foreground">Cancha</dt>
         <dd>{courtName}</dd>
+        {b.status === 'cancelled' && (
+          <>
+            <dt className="text-muted-foreground">Estado</dt>
+            <dd className="font-semibold text-destructive">{b.kind === 'block' ? 'Desbloqueado' : 'Cancelado'}</dd>
+          </>
+        )}
         {b.kind === 'block' ? (
           <>
             <dt className="text-muted-foreground">Motivo</dt>
@@ -63,6 +85,21 @@ export function BookingDetail({
         )}
       </dl>
 
+      {b.recurringRequest === 'pending' && (
+        <p role="status" className="mt-4 flex gap-2 rounded-[var(--radius)] border bg-secondary p-3.5 text-sm">
+          <Repeat className="size-5 shrink-0 text-primary" aria-hidden />
+          <span className="flex flex-col">
+            Pidió este horario todas las semanas.
+            <Link
+              href={`/${clubId}/turnos-fijos`}
+              className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2"
+            >
+              Responder en Turnos fijos
+            </Link>
+          </span>
+        </p>
+      )}
+
       {b.customer && (
         <div className="mt-4 grid grid-cols-2 gap-2">
           <a
@@ -72,7 +109,7 @@ export function BookingDetail({
             <Phone className="size-5" aria-hidden /> {formatPhone(b.customer.phone)}
           </a>
           <a
-            href={`https://wa.me/${b.customer.phone.replace('+', '')}?text=${encodeURIComponent(waText)}`}
+            href={whatsappUrl(b.customer.phone, waText) ?? undefined}
             target="_blank"
             rel="noreferrer"
             className="inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius)] border-[1.5px] font-bold"
@@ -82,9 +119,34 @@ export function BookingDetail({
         </div>
       )}
 
-      {b.status === 'confirmed' &&
+      {notify ? (
+        <NotifyCancelled
+          kind={notify}
+          booking={b}
+          clubName={club.data?.name ?? 'el club'}
+          courtName={courtName}
+          timezone={timezone}
+          onDone={onClose}
+        />
+      ) : (
+        <>
+          <TurnSection clubId={clubId} booking={b} courtName={courtName} timezone={timezone} />
+          <CustomerTrustSection clubId={clubId} booking={b} role={role} />
+          <BookingOutcomeActions
+            clubId={clubId}
+            booking={b}
+            onDone={(a) => (a === 'reject' && canNotify ? setNotify('rejected') : onClose())}
+          />
+        </>
+      )}
+
+      {!notify &&
+        b.status === 'confirmed' &&
         (confirming ? (
-          <div className="mt-5 rounded-[var(--radius)] border border-destructive/30 p-3.5">
+          <div
+            ref={cancelBox.box}
+            className="mt-5 scroll-mb-6 rounded-[var(--radius)] border border-destructive/30 p-3.5"
+          >
             <p className="font-semibold">
               {b.kind === 'block'
                 ? '¿Desbloquear este horario?'
@@ -95,7 +157,7 @@ export function BookingDetail({
               <Button size="md" variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
                 {b.kind === 'block' ? 'Sí, desbloquear' : 'Sí, cancelar'}
               </Button>
-              <Button size="md" variant="ghost" onClick={() => setConfirming(false)}>
+              <Button ref={cancelBox.safe} size="md" variant="ghost" onClick={() => setConfirming(false)}>
                 No, volver
               </Button>
             </div>

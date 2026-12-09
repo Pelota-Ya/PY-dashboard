@@ -1,5 +1,6 @@
 import { TZDate } from '@date-fns/tz';
 import { z } from 'zod';
+import { pesosSchema } from '@/lib/schemas/price';
 import type { ManualBookingInput } from '@/lib/types/panel';
 
 const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -18,10 +19,10 @@ export const manualBookingSchema = z
       .refine((n) => n % 15 === 0, 'La duración va en múltiplos de 15 minutos.'),
     customerName: z.string().trim().optional(),
     customerPhone: z.string().trim().optional(),
-    // Vacío = sin precio explícito → la API usa el de la franja (no $0).
+    // Vacío = sin precio explícito → la API usa el de la franja (no $0). "38.000" son $38.000, no $38.
     price: z.preprocess(
-      (v) => (v === '' || v === null || v === undefined ? undefined : v),
-      z.coerce.number().int('Sin centavos.').min(0, 'El precio no puede ser negativo.').optional(),
+      (v) => (v === '' || v === null || v === undefined ? undefined : String(v)),
+      pesosSchema('Ingresá el precio.').optional(),
     ),
     blockReason: z.string().trim().optional(),
   })
@@ -38,11 +39,17 @@ export const manualBookingSchema = z
 
 export type ManualBookingForm = z.input<typeof manualBookingSchema>;
 
+/** Día (AAAA-MM-DD) y hora (HH:MM) en la zona del club → instante. null si alguno está incompleto. */
+export function localInstant(date: string, time: string, timezone: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !hhmm.test(time)) return null;
+  const [y, m, d] = date.split('-').map(Number);
+  const [h, min] = time.split(':').map(Number);
+  return new TZDate(y, m - 1, d, h, min, timezone);
+}
+
 /** Fecha + hora local del club → ISO con el offset de esa zona (la API exige la zona explícita). */
 export function toApiInput(v: z.output<typeof manualBookingSchema>, timezone: string): ManualBookingInput {
-  const [y, m, d] = v.date.split('-').map(Number);
-  const [h, min] = v.time.split(':').map(Number);
-  const start = new TZDate(y, m - 1, d, h, min, timezone);
+  const start = localInstant(v.date, v.time, timezone)!;
   const end = new TZDate(start.getTime() + v.durationMinutes * 60_000, timezone);
   return {
     kind: v.kind,

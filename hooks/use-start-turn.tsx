@@ -1,0 +1,84 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
+import { toast } from 'sonner';
+import { bookingsService } from '@/lib/services/panel.service';
+import type { Agenda, PanelBooking } from '@/lib/types/panel';
+
+type StartVars = { booking: PanelBooking; courtName: string };
+
+/**
+ * "Empezó", "Terminó" y sus deshacer. "Empezó" no muestra aviso (se saca desde el detalle: "No empezó"); "Terminó" sí,
+ * con "Deshacer". La agenda se actualiza en el momento (sin esperar el refresco).
+ */
+export function useStartTurn(clubId: string) {
+  const qc = useQueryClient();
+  // Doble toque rápido: el botón se deshabilita recién en el próximo render.
+  const busy = useRef(false);
+  const patch = (b: PanelBooking) => {
+    qc.setQueriesData<Agenda>({ queryKey: ['agenda', clubId] }, (a) =>
+      a ? { ...a, bookings: a.bookings.map((x) => (x.id === b.id ? b : x)) } : a,
+    );
+    void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+  };
+
+  const unstart = useMutation({
+    mutationFn: (b: PanelBooking) => bookingsService.unstart(clubId, b.id),
+    onSuccess: (b) => {
+      patch(b);
+      toast.success('Listo, el turno vuelve a esperar');
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const start = useMutation({
+    mutationFn: ({ booking }: StartVars) => bookingsService.start(clubId, booking.id),
+    onSettled: () => {
+      busy.current = false;
+    },
+    onSuccess: patch,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const unend = useMutation({
+    mutationFn: (b: PanelBooking) => bookingsService.unend(clubId, b.id),
+    onSuccess: (b) => {
+      patch(b);
+      toast.success('Listo, el turno vuelve a verse');
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const end = useMutation({
+    mutationFn: ({ booking }: { booking: PanelBooking; courtName: string }) => bookingsService.end(clubId, booking.id),
+    onSettled: () => {
+      busy.current = false;
+    },
+    onSuccess: (b, v) => {
+      patch(b);
+      toast.success(`${v.courtName} quedó libre`, {
+        action: { label: 'Deshacer', onClick: () => unend.mutate(b) },
+        duration: 8_000,
+        position: 'bottom-center',
+      });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return {
+    end: (v: { booking: PanelBooking; courtName: string }) => {
+      if (busy.current) return;
+      busy.current = true;
+      end.mutate(v);
+    },
+    start: (v: StartVars) => {
+      if (busy.current) return;
+      busy.current = true;
+      start.mutate(v);
+    },
+    unstart: (b: PanelBooking) => unstart.mutate(b),
+    unend: (b: PanelBooking) => unend.mutate(b),
+    pending: start.isPending || unstart.isPending || end.isPending || unend.isPending,
+  };
+}

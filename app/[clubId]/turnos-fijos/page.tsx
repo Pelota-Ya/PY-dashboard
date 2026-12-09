@@ -1,16 +1,11 @@
-import { ComingSoon } from '@/components/coming-soon';
+import { Suspense } from 'react';
+import { RecurringView } from '@/components/recurring/recurring-view';
 
-// Los turnos fijos ya funcionan en la API (job diario que agenda las próximas 4 semanas). Falta la pantalla de alta y gestión.
-export default function TurnosFijosPage() {
+export default async function TurnosFijosPage({ params }: { params: Promise<{ clubId: string }> }) {
+  const { clubId } = await params;
   return (
-    <ComingSoon
-      title="Turnos fijos"
-      items={[
-        'Lista por día de la semana ("martes 21:00 · Cancha 1 · Los del laburo")',
-        'Alta con vista previa de las próximas 4 fechas y sus choques',
-        'Saltear una fecha, pausar por vacaciones o dar de baja',
-        'Resolver conflictos con bloqueos o reservas',
-      ]}
-    />
+    <Suspense>
+      <RecurringView clubId={clubId} />
+    </Suspense>
   );
 }

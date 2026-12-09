@@ -50,21 +50,44 @@ export function buildEntries(
 export interface DaySummary {
   bookings: number;
   free: number;
-  /** Suma de precios de turnos confirmados (no incluye bloqueos ni cancelados). */
+  /** Suma de precios de turnos confirmados o ya jugados (no incluye pendientes, bloqueos, cancelados ni "no vino"). */
   estimated: number;
 }
 
+/** Turnos que cuentan para el día: confirmados, pendientes y los ya jugados (el job los pasa a completed). */
+const COUNTED = new Set<PanelBooking['status']>(['confirmed', 'pending_approval', 'completed']);
+
 export function summarize(agenda: Agenda, now?: Date): DaySummary {
-  const active = agenda.bookings.filter((b) => b.status === 'confirmed' && b.kind === 'booking');
+  const turns = agenda.bookings.filter((b) => b.kind === 'booking');
+  const counted = turns.filter((b) => COUNTED.has(b.status));
+  const paying = counted.filter((b) => b.status !== 'pending_approval');
   return {
-    bookings: active.length,
+    bookings: counted.length,
     // Mismo criterio que buildEntries: un hueco que ya empezó no cuenta como libre.
     free: agenda.courts.reduce(
       (n, c) => n + c.slots.filter((s) => s.free && (!now || new Date(s.startsAt) >= now)).length,
       0,
     ),
-    estimated: active.reduce((sum, b) => sum + (b.price ?? 0), 0),
+    estimated: paying.reduce((sum, b) => sum + (b.price ?? 0), 0),
   };
 }
 
+/** Cuántas canceladas hay en el día (en esa cancha si hay filtro), para el botón "Ver canceladas". */
+export function countCancelled(agenda: Agenda, courtId?: string | null): number {
+  return agenda.bookings.filter((b) => b.status === 'cancelled' && (!courtId || b.courtId === courtId)).length;
+}
+
+/** "1 turno" / "3 turnos": la palabra según el número (el número se muestra aparte). */
+export function plural(n: number, one: string, many: string): string {
+  return n === 1 ? one : many;
+}
+
 export const SOURCE_LABEL = { web: 'Web', manual: 'Manual', recurring: 'Fijo' } as const;
+
+/**
+ * Nombre corto para los botones de horario libre: "Cancha 4 Techada" → "C4 Techada", "Pádel 2" → "P2".
+ * Solo abrevia la primera palabra cuando la sigue un número; el resto queda igual ("Central" sigue "Central").
+ */
+export function shortCourtName(name: string): string {
+  return name.trim().replace(/^(\p{L})\p{L}*\s+(?=\d)/u, (_, first: string) => first.toUpperCase());
+}

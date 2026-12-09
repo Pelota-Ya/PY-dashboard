@@ -1,0 +1,127 @@
+'use client';
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, CalendarCheck, CalendarX } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { ConfirmBox } from '@/components/recurring/confirm-box';
+import { Button } from '@/components/ui-pasto';
+import { formatDayShort, localDate } from '@/lib/format';
+import { visibleUpcoming } from '@/lib/recurring';
+import { recurringService } from '@/lib/services/panel.service';
+import type { RecurringBooking, RecurringUpcoming } from '@/lib/types/panel';
+import { cn } from '@/lib/utils';
+
+const STATUS = {
+  booked: { icon: CalendarCheck, text: 'Agendado', className: 'text-primary' },
+  skipped: { icon: CalendarX, text: 'Salteado', className: 'text-muted-foreground' },
+  conflict: {
+    icon: AlertTriangle,
+    text: 'No se agendó: choca con otra reserva o un bloqueo',
+    className: 'text-foreground',
+  },
+} as const;
+
+/** Próximas fechas de un turno fijo, con saltear una fecha, volver a agendarla y resolver los choques. */
+export function UpcomingDates({
+  clubId,
+  rule,
+  timezone,
+}: {
+  clubId: string;
+  rule: RecurringBooking;
+  timezone: string;
+}) {
+  const qc = useQueryClient();
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
+    void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+  };
+  const skip = useMutation({
+    mutationFn: (date: string) => recurringService.skip(clubId, rule.id, date),
+    onSuccess: (_, date) => {
+      refresh();
+      setConfirming(null);
+      toast.success(`Salteado el ${formatDayShort(date)}`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const unskip = useMutation({
+    mutationFn: (date: string) => recurringService.unskip(clubId, rule.id, date),
+    onSuccess: (_, date) => {
+      refresh();
+      toast.success(`Agendado de nuevo el ${formatDayShort(date)}`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const resolve = useMutation({
+    mutationFn: (conflictId: string) => recurringService.resolveConflict(clubId, conflictId),
+    onSuccess: () => {
+      refresh();
+      toast.success('Listo, ya no se avisa');
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
+  if (!rule.upcoming.length) return <p className="mt-3 text-sm text-muted-foreground">No tiene fechas próximas.</p>;
+
+  return (
+    <ul className="mt-3 flex flex-col divide-y border-t">
+      {visibleUpcoming(rule).map((u: RecurringUpcoming) => {
+        const date = localDate(u.startsAt, timezone);
+        const day = formatDayShort(date);
+        const { icon: Icon, text, className } = STATUS[u.status];
+        return (
+          <li key={u.startsAt} className="py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className={cn('flex min-w-0 items-center gap-2 text-sm', className)}>
+                <Icon className="size-5 shrink-0" aria-hidden />
+                <span>
+                  <b className={cn('text-foreground tabular-nums', u.status === 'skipped' && 'line-through')}>{day}</b>{' '}
+                  · {text}
+                </span>
+              </p>
+              {u.status === 'skipped' && (
+                <Button size="md" variant="ghost" disabled={unskip.isPending} onClick={() => unskip.mutate(date)}>
+                  Volver a agendar<span className="sr-only"> el {day}</span>
+                </Button>
+              )}
+              {u.status !== 'skipped' && confirming !== u.startsAt && (
+                <div className="flex gap-2">
+                  {u.status === 'conflict' && u.conflictId && (
+                    <Button
+                      size="md"
+                      variant="ghost"
+                      disabled={resolve.isPending}
+                      onClick={() => resolve.mutate(u.conflictId!)}
+                    >
+                      Ya lo resolví
+                    </Button>
+                  )}
+                  <Button size="md" variant="ghost" onClick={() => setConfirming(u.startsAt)}>
+                    Saltear<span className="sr-only"> el {day}</span>
+                  </Button>
+                </div>
+              )}
+            </div>
+            {confirming === u.startsAt && (
+              <ConfirmBox
+                title={`¿Saltear el ${day}?`}
+                detail={
+                  u.status === 'booked'
+                    ? 'Se cancela el turno de ese día y el horario queda libre para reservar online.'
+                    : 'Ese día no se agenda y el aviso del choque se va.'
+                }
+                confirmLabel="Sí, saltear"
+                pending={skip.isPending}
+                onConfirm={() => skip.mutate(date)}
+                onCancel={() => setConfirming(null)}
+              />
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

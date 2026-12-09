@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildEntries, summarize } from './agenda';
+import { buildEntries, countCancelled, plural, shortCourtName, summarize } from './agenda';
 import { formatPhone, minutesInDay } from './format';
 import type { Agenda, PanelBooking } from './types/panel';
 
@@ -16,7 +16,15 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   price: 38000,
   blockReason: null,
   recurringBookingId: null,
-  customer: { name: 'Martín', phone: '+5491123456789' },
+  recurringRequest: null,
+  customerTier: 'known',
+  approvedAt: null,
+  startedAt: null,
+  endedAt: null,
+  cancelReason: null,
+  submittedName: 'Martín',
+  nameMismatch: false,
+  customer: { id: 'cu1', name: 'Martín', phone: '+5491123456789', tier: 'known', strikes: 0 },
   ...over,
 });
 
@@ -71,6 +79,11 @@ describe('buildEntries', () => {
       buildEntries(agenda, { showCancelled: true }).some((e) => e.type === 'booking' && e.booking.id === 'cxl'),
     ).toBe(true);
   });
+  it('cuenta las canceladas del día, o de una cancha', () => {
+    expect(countCancelled(agenda)).toBe(1);
+    expect(countCancelled(agenda, 'c1')).toBe(1);
+    expect(countCancelled(agenda, 'c2')).toBe(0);
+  });
   it('no muestra huecos libres que ya empezaron', () => {
     const now = new Date('2026-12-02T00:30:00.000Z');
     expect(buildEntries(agenda, { now }).some((e) => e.type === 'free')).toBe(false);
@@ -84,11 +97,45 @@ describe('summarize', () => {
   it('cuenta turnos confirmados (no bloqueos ni cancelados), libres y lo estimado', () => {
     expect(summarize(agenda)).toEqual({ bookings: 1, free: 1, estimated: 38000 });
   });
+
+  it('los turnos ya jugados siguen contando; los pendientes cuentan pero no suman plata; "no vino" no cuenta', () => {
+    const day: Agenda = {
+      ...agenda,
+      bookings: [
+        booking({ id: 'jugado', status: 'completed', price: 30000 }),
+        booking({ id: 'pendiente', status: 'pending_approval', price: 20000 }),
+        booking({ id: 'faltó', status: 'no_show', price: 10000 }),
+      ],
+    };
+    expect(summarize(day)).toMatchObject({ bookings: 2, estimated: 30000 });
+  });
+});
+
+describe('plural', () => {
+  it('singular solo con 1', () => {
+    expect(plural(1, 'turno', 'turnos')).toBe('turno');
+    expect(plural(0, 'turno', 'turnos')).toBe('turnos');
+    expect(plural(2, 'libre', 'libres')).toBe('libres');
+  });
 });
 
 describe('formatos del panel', () => {
   it('teléfono legible', () => expect(formatPhone('+5491123456789')).toBe('11 2345-6789'));
   it('un turno a las 00:00 del día siguiente se ubica después de las 23', () => {
     expect(minutesInDay('2026-12-02T03:00:00.000Z', '2026-12-01', TZ)).toBe(24 * 60);
+  });
+});
+
+describe('shortCourtName', () => {
+  it('abrevia la primera palabra cuando la sigue un número', () => {
+    expect(shortCourtName('Cancha 1')).toBe('C1');
+    expect(shortCourtName('Cancha 4 Techada')).toBe('C4 Techada');
+    expect(shortCourtName('Pádel 2 Cristal')).toBe('P2 Cristal');
+    expect(shortCourtName('tenis 3')).toBe('T3');
+  });
+  it('deja igual los nombres sin número después de la primera palabra', () => {
+    expect(shortCourtName('Central')).toBe('Central');
+    expect(shortCourtName('La Bombonera')).toBe('La Bombonera');
+    expect(shortCourtName('5 Techada')).toBe('5 Techada');
   });
 });

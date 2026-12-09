@@ -1,0 +1,55 @@
+/** Link de WhatsApp a ese número con el mensaje ya escrito. null si el número no está o está incompleto. */
+export function whatsappUrl(phone: string | undefined, text: string): string | null {
+  const digits = phone?.replace(/\D/g, '') ?? '';
+  if (digits.length < 10) return null;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * WhatsApp del equipo de Cancha Ya, para que el club nos escriba (contraseña olvidada, usuario sin club).
+ * Se carga al deployar (ver PENDIENTES.md): sin número no hay link, queda el texto.
+ * Referencia literal: Next reemplaza NEXT_PUBLIC_* al compilar solo si aparece así.
+ */
+export const SUPPORT_WHATSAPP = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP;
+
+/** Datos del turno para el mensaje: día y hora ya en la zona del club ("mar 2/12", "21:00"). */
+export interface CancelNoticeInput {
+  customerName: string;
+  clubName: string;
+  day: string;
+  time: string;
+  courtName: string;
+}
+
+/**
+ * Mensaje para avisarle al jugador que el club canceló (o no aprobó) su turno, así no se presenta igual.
+ * Lo manda el encargado desde su WhatsApp: el texto es editable antes de enviarlo.
+ */
+export function cancelNotice(kind: 'cancelled' | 'rejected', t: CancelNoticeInput): string {
+  const hi = `Hola ${t.customerName.trim().split(/\s+/)[0]}, te escribimos de ${t.clubName}.`;
+  const turn = `del ${t.day} a las ${t.time} en la ${t.courtName}`;
+  return kind === 'cancelled'
+    ? `${hi} Tuvimos que cancelar tu turno ${turn}. Disculpá las molestias. Si querés, te buscamos otro horario.`
+    : `${hi} No pudimos confirmar tu reserva ${turn}, así que el horario quedó libre. Si querés, te buscamos otro.`;
+}
+
+/** Datos del pedido de turno fijo para el mensaje, ya en la zona del club ("martes", "21:00", "mar 8/12"). */
+export interface RecurringNoticeInput {
+  customerName: string;
+  clubName: string;
+  weekday: string;
+  time: string;
+  day: string;
+}
+
+/**
+ * Respuesta al pedido de turno fijo que hizo el jugador por la web. Si no se aprueba, le aclara que la reserva de ese
+ * día sigue en pie (no es una cancelación).
+ */
+export function recurringNotice(kind: 'approved' | 'rejected', t: RecurringNoticeInput): string {
+  const hi = `Hola ${t.customerName.trim().split(/\s+/)[0]}, te escribimos de ${t.clubName}.`;
+  const slot = `los ${t.weekday} a las ${t.time}`;
+  return kind === 'approved'
+    ? `${hi} ¡Listo! Te dejamos fijo ${slot}, empezando el ${t.day}. Si alguna semana no pueden venir, avisanos.`
+    : `${hi} Por ahora no podemos dejarte fijo ${slot}, pero tu turno del ${t.day} sigue en pie. Si querés, vemos otro horario.`;
+}
