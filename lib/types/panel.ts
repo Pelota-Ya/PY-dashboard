@@ -1,4 +1,4 @@
-// Espejo de cancha-ya-api/docs/contrato-api.md (secciones Auth y Panel). Actualizar en el mismo PR si cambia la API.
+// Espejo de pelota-ya-api/docs/contrato-api.md (secciones Auth y Panel). Actualizar en el mismo PR si cambia la API.
 
 export type ClubRole = 'owner' | 'staff';
 

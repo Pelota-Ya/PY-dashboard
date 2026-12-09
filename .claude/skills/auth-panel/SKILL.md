@@ -1,6 +1,6 @@
 ---
 name: auth-panel
-description: Implementa sesión, login, protección de rutas, selector de club y permisos por rol (owner/staff) en cancha-ya-dashboard usando cookies httpOnly de la API. Usar al tocar login, middleware.ts, el layout autenticado, el manejo de 401/403 o la visibilidad de acciones por rol. Zona sensible: avisar antes de cambiar el esquema de auth.
+description: Implementa sesión, login, protección de rutas, selector de club y permisos por rol (owner/staff) en pelota-ya-dashboard usando cookies httpOnly de la API. Usar al tocar login, middleware.ts, el layout autenticado, el manejo de 401/403 o la visibilidad de acciones por rol. Zona sensible: avisar antes de cambiar el esquema de auth.
 ---
 
 # Auth del panel
@@ -9,7 +9,7 @@ description: Implementa sesión, login, protección de rutas, selector de club y
 
 ## Mecanismo
 - `POST /auth/login` en la API setea cookies `httpOnly; Secure; SameSite=Lax` (access + refresh). El dashboard **no lee ni guarda tokens** (nada de `localStorage`/`sessionStorage`).
-- Si dashboard y API están en subdominios distintos (`panel.canchaya.com.ar` / `api.canchaya.com.ar`), la cookie va con `Domain=.canchaya.com.ar`. En local, proxy de Next (`rewrites`) para mismo origen.
+- Si dashboard y API están en subdominios distintos (`panel.pelotaya.com.ar` / `api.pelotaya.com.ar`), la cookie va con `Domain=.pelotaya.com.ar`. En local, proxy de Next (`rewrites`) para mismo origen.
 - `GET /me` devuelve usuario + clubes con rol. Se cachea con TanStack Query.
 
 ## Protección

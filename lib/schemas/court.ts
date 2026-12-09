@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { pesosSchema } from '@/lib/schemas/price';
 import type { CourtInput, PanelCourt } from '@/lib/types/panel';
 
-/** Adaptado de cancha-ya-admin/lib/schemas/court.ts: mismas reglas que la API (courts/core). */
+/** Adaptado de pelota-ya-admin/lib/schemas/court.ts: mismas reglas que la API (courts/core). */
 
 /** En el orden en que se dicen: lunes primero. El número es el de la API (0 = domingo). */
 export const WEEK = [

@@ -11,7 +11,7 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: 'Cancha Ya · Panel del club',
+  title: 'Pelota Ya · Panel del club',
   description: 'Agenda, turnos fijos y canchas de tu club.',
   robots: { index: false, follow: false },
 };

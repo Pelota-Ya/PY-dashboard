@@ -1,6 +1,6 @@
 ---
 name: formularios-panel
-description: Construye formularios del panel en cancha-ya-dashboard (reserva manual, bloqueo, cancha, franja de precio, turno fijo, configuración del club) con react-hook-form + zod + shadcn, validación en español, carga rápida desde el celular y manejo de errores de la API. Usar al crear o modificar cualquier formulario, sheet o modal de alta/edición.
+description: Construye formularios del panel en pelota-ya-dashboard (reserva manual, bloqueo, cancha, franja de precio, turno fijo, configuración del club) con react-hook-form + zod + shadcn, validación en español, carga rápida desde el celular y manejo de errores de la API. Usar al crear o modificar cualquier formulario, sheet o modal de alta/edición.
 ---
 
 # Formularios del panel

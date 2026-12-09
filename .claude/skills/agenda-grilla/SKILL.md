@@ -1,6 +1,6 @@
 ---
 name: agenda-grilla
-description: Implementa la agenda del club en cancha-ya-dashboard — grilla canchas × horarios (día y semana), vista mobile tipo lista/timeline, creación rápida tocando un hueco, colores por estado/origen y refresco automático. Usar al tocar /hoy, /agenda o cualquier componente de grilla, timeline o calendario del panel.
+description: Implementa la agenda del club en pelota-ya-dashboard — grilla canchas × horarios (día y semana), vista mobile tipo lista/timeline, creación rápida tocando un hueco, colores por estado/origen y refresco automático. Usar al tocar /hoy, /agenda o cualquier componente de grilla, timeline o calendario del panel.
 ---
 
 # Agenda del club

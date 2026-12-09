@@ -13,7 +13,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 type ApiInit = RequestInit & { timeoutMs?: number };
 
 /**
- * Único punto de acceso HTTP a cancha-ya-api. La sesión viaja en la cookie httpOnly que setea la API
+ * Único punto de acceso HTTP a pelota-ya-api. La sesión viaja en la cookie httpOnly que setea la API
  * (credentials: 'include'); el dashboard nunca ve ni guarda el token.
  */
 export async function api<T>(path: string, { timeoutMs = 10_000, signal, ...init }: ApiInit = {}): Promise<T> {
