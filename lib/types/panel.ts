@@ -9,6 +9,12 @@ export interface Me {
   clubs: { id: string; name: string; slug: string; role: ClubRole }[];
 }
 
+/** A quién saluda la pantalla del link para elegir la contraseña. */
+export interface PasswordLinkPreview {
+  name: string;
+  clubName: string | null;
+}
+
 export interface PanelClub {
   id: string;
   name: string;

@@ -10,6 +10,7 @@ import type {
   PanelBooking,
   PanelClub,
   PanelCourt,
+  PasswordLinkPreview,
   RecurringBooking,
   RecurringBookingInput,
   TrustAction,
@@ -21,6 +22,14 @@ export const authService = {
     api<Me>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   logout: () => api<void>('/auth/logout', { method: 'POST' }),
   me: () => api<Me>('/auth/me'),
+  /** Link que le mandamos al dueño por WhatsApp: mirarlo no lo gasta. */
+  passwordLink: (token: string) => api<PasswordLinkPreview>(`/auth/password-link/${encodeURIComponent(token)}`),
+  /** Guarda la contraseña, cierra las otras sesiones y deja la del panel abierta. */
+  setPassword: (token: string, password: string) =>
+    api<Me>(`/auth/password-link/${encodeURIComponent(token)}`, {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    }),
 };
 
 /** Tope de la API por llamada a cancel-batch (ver docs/contrato-api.md). */
