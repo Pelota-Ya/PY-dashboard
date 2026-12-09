@@ -1,4 +1,4 @@
-# CLAUDE.md — cancha-ya-dashboard
+# CLAUDE.md — pelota-ya-dashboard
 
 Panel del **club** (dueño y encargados). Es lo que el cliente que paga usa todos los días. Leer también el `CLAUDE.md` de la raíz.
 

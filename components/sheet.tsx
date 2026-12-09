@@ -16,13 +16,13 @@ function useBackCloses(closeRef: React.RefObject<() => void>) {
   useEffect(() => {
     const id = ++seq;
     open.add(id);
-    const mine = () => ({ ...window.history.state, cySheet: id });
-    const top = window.history.state?.cySheet;
+    const mine = () => ({ ...window.history.state, pySheet: id });
+    const top = window.history.state?.pySheet;
     if (typeof top === 'number' && !open.has(top)) window.history.replaceState(mine(), '');
     else window.history.pushState(mine(), '');
     let popped = false;
     const onPop = () => {
-      if (window.history.state?.cySheet === id) return;
+      if (window.history.state?.pySheet === id) return;
       popped = true;
       closeRef.current();
       // Si sigue abierta (canceló el "¿Salir igual?"), recupera su entrada.
@@ -38,7 +38,7 @@ function useBackCloses(closeRef: React.RefObject<() => void>) {
       open.delete(id);
       // Después del commit: si en el mismo momento se abrió otra hoja, ya reusó esta entrada y no hay que volver.
       setTimeout(() => {
-        if (!popped && window.history.state?.cySheet === id) window.history.back();
+        if (!popped && window.history.state?.pySheet === id) window.history.back();
       });
     };
   }, [closeRef]);

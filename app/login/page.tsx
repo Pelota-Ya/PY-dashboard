@@ -39,7 +39,7 @@ function LoginForm() {
     <main className="min-h-dvh">
       <header className="relative overflow-hidden bg-primary px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-10 text-primary-foreground">
         <span aria-hidden className="absolute -top-10 -right-16 size-64 rounded-full border-2 border-white/20" />
-        <p className="relative font-[family-name:var(--font-display)] text-2xl font-extrabold">Cancha Ya · Panel</p>
+        <p className="relative font-[family-name:var(--font-display)] text-2xl font-extrabold">Pelota Ya · Panel</p>
         <h1 className="relative mt-6 text-[40px] leading-none font-bold">Hola de nuevo</h1>
         <p className="relative mt-1.5 opacity-90">Entrá para ver la agenda de hoy.</p>
       </header>
@@ -90,7 +90,7 @@ function LoginForm() {
         </Button>
         <p className="text-center text-sm text-muted-foreground">
           ¿Te olvidaste la contraseña?{' '}
-          <SupportLink message="Hola, me olvidé la contraseña del panel de Cancha Ya.">Escribinos</SupportLink> y te la
+          <SupportLink message="Hola, me olvidé la contraseña del panel de Pelota Ya.">Escribinos</SupportLink> y te la
           reseteamos.
         </p>
       </form>

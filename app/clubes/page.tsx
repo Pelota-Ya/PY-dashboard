@@ -38,7 +38,7 @@ export default function ChooseClub() {
             >
               <span className="min-w-0 flex-1">
                 <b className="block text-lg leading-tight">{c.name}</b>
-                <span className="block truncate text-[13px] text-muted-foreground">canchaya.com.ar/{c.slug}</span>
+                <span className="block truncate text-[13px] text-muted-foreground">pelotaya.com.ar/{c.slug}</span>
               </span>
               {c.id === current && <span className="text-xs font-bold text-primary">Último usado</span>}
               <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />

@@ -1,6 +1,6 @@
 ---
 name: turnos-fijos-ui
-description: Implementa la gestión de turnos fijos (reservas recurrentes semanales) en cancha-ya-dashboard — alta, baja, pausa, excepciones de una fecha y resolución de conflictos. Usar al tocar /turnos-fijos, el toggle "Repetir todas las semanas" o la visualización de turnos fijos en la agenda.
+description: Implementa la gestión de turnos fijos (reservas recurrentes semanales) en pelota-ya-dashboard — alta, baja, pausa, excepciones de una fecha y resolución de conflictos. Usar al tocar /turnos-fijos, el toggle "Repetir todas las semanas" o la visualización de turnos fijos en la agenda.
 ---
 
 # Turnos fijos (UI)

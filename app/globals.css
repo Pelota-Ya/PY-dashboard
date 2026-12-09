@@ -3,8 +3,8 @@
 @import 'shadcn/tailwind.css';
 
 /*
- * Design system "Pasto". Tokens copiados de cancha-ya-diseno/design-system/tokens.css (skill /design-to-code).
- * Si cambia un token, cambiarlo allá primero y copiarlo acá y en cancha-ya-dashboard.
+ * Design system "Pasto". Tokens copiados de pelota-ya-diseno/design-system/tokens.css (skill /design-to-code).
+ * Si cambia un token, cambiarlo allá primero y copiarlo acá y en pelota-ya-dashboard.
  */
 
 @theme inline {

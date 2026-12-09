@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { safeNext } from './safe-next';
 
-const O = 'https://panel.canchaya.com.ar';
+const O = 'https://panel.pelotaya.com.ar';
 
 describe('safeNext', () => {
   it('acepta una ruta interna con query', () =>
