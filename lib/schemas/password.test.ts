@@ -22,8 +22,8 @@ describe('newPasswordSchema', () => {
     expect(error('ocho1234', 'ocho12345')).toEqual({ path: 'repeat', message: 'No coinciden. Escribila igual.' });
   });
 
-  it('no deja pasar más de 200 caracteres', () => {
-    const long = 'a'.repeat(201);
-    expect(error(long, long)?.path).toBe('password');
+  it('no deja pasar más de 72 bytes, como la API (la ñ ocupa 2)', () => {
+    for (const long of ['a'.repeat(73), 'ñ'.repeat(37)]) expect(error(long, long)?.path).toBe('password');
+    expect(error('ñ'.repeat(36), 'ñ'.repeat(36))).toBeNull();
   });
 });
