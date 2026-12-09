@@ -53,7 +53,7 @@ function looksSpanish(text) {
 }
 
 const HELP =
-  'Commits and PRs in Cancha Ya must be written in English (imperative mood).\n' +
+  'Commits and PRs in Pelota Ya must be written in English (imperative mood).\n' +
   'Examples: "Add recurring bookings screen", "Fix overlap for slots crossing midnight".\n' +
   'Spanish domain terms are fine inside backticks: "Add `turnos fijos` copy to the panel".';
 

@@ -22,7 +22,7 @@ export default function Home() {
     return (
       <p className="p-6">
         Tu usuario no tiene ningún club asignado todavía.{' '}
-        <SupportLink message="Hola, entré al panel de Cancha Ya y mi usuario no tiene ningún club asignado.">
+        <SupportLink message="Hola, entré al panel de Pelota Ya y mi usuario no tiene ningún club asignado.">
           Escribinos
         </SupportLink>{' '}
         para configurarlo.

@@ -24,7 +24,7 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
       {club.data && (
         <Card className="mt-3 p-4">
           <p className="text-[13px] text-muted-foreground">Link para WhatsApp</p>
-          <p className="font-bold break-all">canchaya.com.ar/{club.data.slug}</p>
+          <p className="font-bold break-all">pelotaya.com.ar/{club.data.slug}</p>
           <p className="mt-2 text-[13px] text-muted-foreground">
             Cancelación online hasta {club.data.cancellationHours} h antes.
           </p>

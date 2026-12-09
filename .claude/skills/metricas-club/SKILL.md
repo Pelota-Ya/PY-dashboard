@@ -1,11 +1,11 @@
 ---
 name: metricas-club
-description: Construye la pantalla de resumen/métricas del club en cancha-ya-dashboard (ocupación, ingresos estimados, horarios pico, reservas web vs manuales, no-shows) con gráficos simples y legibles en mobile. Usar al tocar /resumen, tarjetas de KPI o cualquier gráfico del panel.
+description: Construye la pantalla de resumen/métricas del club en pelota-ya-dashboard (ocupación, ingresos estimados, horarios pico, reservas web vs manuales, no-shows) con gráficos simples y legibles en mobile. Usar al tocar /resumen, tarjetas de KPI o cualquier gráfico del panel.
 ---
 
 # Métricas del club
 
-Para qué sirve: que el dueño **vea el valor de Cancha Ya** ("este mes entraron 64 reservas online que antes eran WhatsApps") y tome decisiones (precios en horarios muertos).
+Para qué sirve: que el dueño **vea el valor de Pelota Ya** ("este mes entraron 64 reservas online que antes eran WhatsApps") y tome decisiones (precios en horarios muertos).
 
 ## KPIs (tarjetas arriba)
 1. Ocupación de la semana (% de slots vendidos) con variación vs semana anterior.

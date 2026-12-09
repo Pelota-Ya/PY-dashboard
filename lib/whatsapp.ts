@@ -6,7 +6,7 @@ export function whatsappUrl(phone: string | undefined, text: string): string | n
 }
 
 /**
- * WhatsApp del equipo de Cancha Ya, para que el club nos escriba (contraseña olvidada, usuario sin club).
+ * WhatsApp del equipo de Pelota Ya, para que el club nos escriba (contraseña olvidada, usuario sin club).
  * Se carga al deployar (ver PENDIENTES.md): sin número no hay link, queda el texto.
  * Referencia literal: Next reemplaza NEXT_PUBLIC_* al compilar solo si aparece así.
  */

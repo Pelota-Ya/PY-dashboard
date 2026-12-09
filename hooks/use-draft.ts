@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
-const PREFIX = 'cy-draft:';
+const PREFIX = 'py-draft:';
 
 /**
  * Borrador de un formulario de ALTA en sessionStorage (dura lo que la pestaña): si el encargado cierra la hoja o toca
