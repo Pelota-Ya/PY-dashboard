@@ -15,5 +15,6 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!login(?:/|$)|_next/static|_next/image|favicon.ico).*)'],
+  // /clave/<token>: el dueño elige su contraseña con el link de WhatsApp, todavía sin sesión.
+  matcher: ['/((?!login(?:/|$)|clave/|_next/static|_next/image|favicon.ico).*)'],
 };
