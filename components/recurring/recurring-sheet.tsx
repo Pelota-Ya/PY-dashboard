@@ -34,8 +34,8 @@ export function RecurringSheet({
   courts: PanelCourt[];
   timezone: string;
   today: string;
-  /** Desde un hueco de la vista Semana: cancha, día y hora ya elegidos. */
-  initial?: { courtId: string; dayOfWeek: number; time: string };
+  /** Desde un hueco de la Semana (cancha, día y hora) o un día de la Lista (día y desde cuándo). */
+  initial?: { courtId?: string; dayOfWeek: number; time?: string; startsOn?: string };
   onClose: () => void;
 }) {
   // Lo genera el formulario: si se corta la señal y reintenta, la API no lo crea dos veces.
@@ -60,7 +60,7 @@ export function RecurringSheet({
       customerPhone: '',
       label: '',
       price: '',
-      startsOn: today,
+      startsOn: initial?.startsOn ?? today,
       endsOn: '',
     },
   });

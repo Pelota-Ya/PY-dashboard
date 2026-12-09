@@ -5,56 +5,65 @@ import { AlertTriangle, Plus } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ClubSwitch } from '@/components/layout/club-switch';
-import { RecurringCard } from '@/components/recurring/recurring-card';
+import { RecurringDay } from '@/components/recurring/recurring-day';
+import { RecurringDetail } from '@/components/recurring/recurring-detail';
 import { RecurringRequests } from '@/components/recurring/recurring-requests';
 import { RecurringSheet } from '@/components/recurring/recurring-sheet';
 import { type RecurringViewMode, ViewSwitch } from '@/components/recurring/view-switch';
 import { WeekGrid } from '@/components/recurring/week-grid';
 import { ClubCalendar } from '@/components/recurring/club-calendar';
-import { Button, SectionLabel } from '@/components/ui-pasto';
+import { Button, Chip } from '@/components/ui-pasto';
 import { plural } from '@/lib/agenda';
-import { localDate } from '@/lib/format';
-import { clampMonth } from '@/lib/recurring-calendar';
+import { formatDayShort, localDate } from '@/lib/format';
+import { clampDay, clampMonth, conflictDates } from '@/lib/recurring-calendar';
 import { toTime } from '@/lib/schemas/court';
-import { countConflicts, DAY_NAMES, groupByWeekday } from '@/lib/recurring';
+import { countConflicts } from '@/lib/recurring';
 import { clubService, recurringService } from '@/lib/services/panel.service';
 
-/** Turnos fijos del club por día de la semana, con alta, fechas salteadas, baja y choques para resolver. */
+type NewRecurring = { courtId?: string; dayOfWeek: number; time?: string; startsOn?: string };
+
+/** Turnos fijos del club: el día (Lista), la semana de una cancha o el mes, con alta, baja y choques para resolver. */
 export function RecurringView({ clubId }: { clubId: string }) {
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
   const courts = useQuery({ queryKey: ['courts', clubId], queryFn: () => clubService.courts(clubId) });
   const list = useQuery({ queryKey: ['recurring', clubId], queryFn: () => recurringService.list(clubId) });
-  // false = cerrado; true = vacío; con datos = desde un hueco de la Semana.
-  const [creating, setCreating] = useState<boolean | { courtId: string; dayOfWeek: number; time: string }>(false);
-  const [highlighted, setHighlighted] = useState<string | null>(null);
-  // Vista y cancha en la URL: recargar o compartir no las pierde.
+  // false = cerrado; true = vacío; con datos = desde un hueco de la Semana o un día de la Lista.
+  const [creating, setCreating] = useState<boolean | NewRecurring>(false);
+  // Solo el id: el turno fijo se lee de la lista, así el detalle muestra lo nuevo después de cada acción.
+  const [detailId, setDetailId] = useState<string | null>(null);
+  // Desde el aviso de choques: al llegar al día, se muestra la fila que choca.
+  // Guarda la fecha destino: la URL cambia un render después, y recién ahí está la fila.
+  const [jump, setJump] = useState<string | null>(null);
+  // Vista, día, cancha y mes en la URL: recargar o compartir no los pierde.
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const vista = params.get('vista');
   const view: RecurringViewMode = vista === 'semana' || vista === 'calendario' ? vista : 'lista';
-  const setParams = (next: { vista?: RecurringViewMode; cancha?: string; mes?: string }) => {
+  const setParams = (next: { vista?: RecurringViewMode; cancha?: string; mes?: string; fecha?: string }) => {
     const q = new URLSearchParams(params);
     for (const [k, v] of Object.entries(next)) q.set(k, v);
+    if (q.get('vista') && q.get('vista') !== 'lista') q.delete('fecha');
     if (q.get('vista') !== 'semana') q.delete('cancha');
     if (q.get('vista') !== 'calendario') q.delete('mes');
     if (q.get('vista') === 'lista') q.delete('vista');
     router.replace(q.size ? `${pathname}?${q}` : pathname, { scroll: false });
   };
-  // Desde la Semana se toca un turno fijo: se lo muestra en la Lista.
-  useEffect(() => {
-    if (view !== 'lista' || !highlighted) return;
-    document.getElementById(`turno-fijo-${highlighted}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    // El resaltado es para encontrarla: después de unos segundos se va.
-    const t = setTimeout(() => setHighlighted(null), 4000);
-    return () => clearTimeout(t);
-  }, [view, highlighted]);
-
   const tz = club.data?.timezone ?? 'America/Argentina/Buenos_Aires';
   const today = localDate(new Date().toISOString(), tz);
   const activeCourts = (courts.data ?? []).filter((c) => c.active);
   const rules = list.data ?? [];
   const conflicts = countConflicts(rules);
+  const date = clampDay(params.get('fecha'), today);
+  const detail = rules.find((r) => r.id === detailId) ?? null;
+  // Desde la Lista, el alta arranca en el día que se está mirando (manda sobre el borrador). La hora se vacía: la del
+  // borrador era de otro día y puede no existir en este.
+  const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
+  const newOnDay = () => setCreating({ dayOfWeek: dow, startsOn: date, time: '' });
+  // Si el turno fijo abierto deja de estar (lo dieron de baja en otro dispositivo), se cierra el detalle.
+  useEffect(() => {
+    if (list.isSuccess && detailId && !detail) setDetailId(null);
+  }, [list.isSuccess, detailId, detail]);
   const error = club.error ?? courts.error ?? list.error;
   const loading = club.isLoading || courts.isLoading || list.isLoading;
   const ready = club.isSuccess && courts.isSuccess && list.isSuccess;
@@ -85,7 +94,7 @@ export function RecurringView({ clubId }: { clubId: string }) {
       )}
 
       {ready && conflicts > 0 && (
-        <p
+        <div
           role="status"
           className="mt-4 flex gap-2 rounded-[var(--radius)] border border-warning/50 bg-warning-soft p-3.5 text-sm"
         >
@@ -94,10 +103,24 @@ export function RecurringView({ clubId }: { clubId: string }) {
             <b>
               {conflicts} {plural(conflicts, 'fecha no se pudo agendar', 'fechas no se pudieron agendar')}
             </b>{' '}
-            porque {plural(conflicts, 'choca', 'chocan')} con otra reserva o un bloqueo. Avisale al cliente y tocá{' '}
-            <b>Saltear</b> o <b>Ya lo resolví</b>.
+            porque {plural(conflicts, 'choca', 'chocan')} con otra reserva o un bloqueo. Avisale al cliente y, en ese
+            día, tocá <b>Saltear</b> o <b>Ya lo resolví</b>.
+            <span className="mt-2 flex flex-wrap gap-2">
+              {conflictDates(rules, tz).map((d) => (
+                <Chip
+                  key={d}
+                  className="bg-card"
+                  onClick={() => {
+                    setParams({ vista: 'lista', fecha: d });
+                    setJump(d);
+                  }}
+                >
+                  Ver el {formatDayShort(d)}
+                </Chip>
+              ))}
+            </span>
           </span>
-        </p>
+        </div>
       )}
 
       {ready && activeCourts.length === 0 && (
@@ -125,10 +148,7 @@ export function RecurringView({ clubId }: { clubId: string }) {
               time: toTime(minute),
             })
           }
-          onRule={(id) => {
-            setHighlighted(id);
-            setParams({ vista: 'lista' });
-          }}
+          onRule={setDetailId}
         />
       )}
 
@@ -147,22 +167,25 @@ export function RecurringView({ clubId }: { clubId: string }) {
         <RecurringRequests clubId={clubId} clubName={club.data.name} courts={courts.data} timezone={tz} />
       )}
 
-      {view === 'lista' &&
-        groupByWeekday(rules).map((g) => (
-          <section key={g.dayOfWeek} aria-labelledby={`day-${g.dayOfWeek}`}>
-            <SectionLabel id={`day-${g.dayOfWeek}`}>{DAY_NAMES[g.dayOfWeek]}</SectionLabel>
-            <div className="flex flex-col gap-3">
-              {g.items.map((r) => (
-                <RecurringCard key={r.id} clubId={clubId} rule={r} timezone={tz} highlighted={r.id === highlighted} />
-              ))}
-            </div>
-          </section>
-        ))}
+      {ready && view === 'lista' && activeCourts.length > 0 && rules.length > 0 && (
+        <RecurringDay
+          clubId={clubId}
+          rules={rules}
+          date={date}
+          today={today}
+          timezone={tz}
+          onDate={(fecha) => setParams({ fecha })}
+          onOpen={setDetailId}
+          onNew={newOnDay}
+          jumpToConflict={jump === date}
+          onJumped={() => setJump(null)}
+        />
+      )}
 
       {ready && activeCourts.length > 0 && (
         <button
           type="button"
-          onClick={() => setCreating(true)}
+          onClick={() => (view === 'lista' ? newOnDay() : setCreating(true))}
           className="fixed right-5 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-10 flex h-14 items-center gap-2 rounded-2xl bg-primary px-5 font-bold text-primary-foreground shadow-lg md:bottom-8"
         >
           <Plus className="size-5" aria-hidden /> Nuevo<span className="sr-only"> turno fijo</span>
@@ -179,6 +202,7 @@ export function RecurringView({ clubId }: { clubId: string }) {
           onClose={() => setCreating(false)}
         />
       )}
+      {detail && <RecurringDetail clubId={clubId} rule={detail} timezone={tz} onClose={() => setDetailId(null)} />}
     </main>
   );
 }

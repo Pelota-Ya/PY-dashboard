@@ -1,8 +1,10 @@
-import { localDate } from '@/lib/format';
+import { addDays, localDate } from '@/lib/format';
 import type { RecurringBooking, RecurringUpcoming } from '@/lib/types/panel';
 
 /** Hasta cuántos meses adelante se navega (la API saltea fechas de hasta un año). */
 export const MAX_MONTHS_AHEAD = 12;
+/** Hasta cuántos días adelante se navega en la Lista (lo mismo que el Calendario: un año). */
+export const MAX_DAYS_AHEAD = 366;
 
 /**
  * Estado de un turno fijo en una fecha:
@@ -60,34 +62,72 @@ export function clampMonth(month: string | null, today: string): string {
   return isLastMonth(month, today) ? addMonths(current, MAX_MONTHS_AHEAD) : month;
 }
 
+/** Fechas "YYYY-MM-DD" de cada turno fijo, para buscar su estado de un día sin recorrer `upcoming` cada vez. */
+function upcomingByDate(rules: RecurringBooking[], tz: string) {
+  return new Map(rules.map((r) => [r.id, new Map(r.upcoming.map((u) => [localDate(u.startsAt, tz), u]))]));
+}
+
+/** Los turnos fijos que tocan esa fecha, por hora y cancha, con su estado. */
+function entriesOn(
+  sorted: RecurringBooking[],
+  byRule: ReturnType<typeof upcomingByDate>,
+  date: string,
+  today: string,
+): DayEntry[] {
+  const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
+  return sorted
+    .filter((r) => r.dayOfWeek === dow && date >= r.startsOn && (!r.endsOn || date <= r.endsOn))
+    .map((rule): DayEntry => {
+      const upcoming = byRule.get(rule.id)?.get(date) ?? null;
+      // Hoy sin fecha en `upcoming`: ya empezó (la API solo manda las que todavía no empezaron).
+      const status = upcoming ? upcoming.status : date <= today ? 'past' : 'future';
+      return { rule, status, upcoming };
+    });
+}
+
+const byTime = (rules: RecurringBooking[]) =>
+  [...rules].sort((a, b) => a.startMinute - b.startMinute || a.courtName.localeCompare(b.courtName));
+
 /**
- * El mes del club en semanas que empiezan el lunes (`null` = casillero vacío antes del 1 o después del último), con
- * los turnos fijos que tocan cada fecha y su estado. El estado sale de `upcoming` (lo que la API ya agendó, salteó o
- * no pudo agendar); lo que no está ahí y es futuro se agenda solo más adelante.
+ * Los turnos fijos de una fecha y su estado. El estado sale de `upcoming` (lo que la API ya agendó, salteó o no pudo
+ * agendar); lo que no está ahí y es futuro se agenda solo más adelante.
  */
+export function dayEntries(rules: RecurringBooking[], date: string, today: string, tz: string): DayEntry[] {
+  return entriesOn(byTime(rules), upcomingByDate(rules, tz), date, today);
+}
+
+/** El mes del club en semanas que empiezan el lunes (`null` = casillero vacío antes del 1 o después del último). */
 export function clubMonth(
   rules: RecurringBooking[],
   month: string,
   today: string,
   tz: string,
 ): (CalendarDay | null)[][] {
-  const byRule = new Map(rules.map((r) => [r.id, new Map(r.upcoming.map((u) => [localDate(u.startsAt, tz), u]))]));
-  const sorted = [...rules].sort((a, b) => a.startMinute - b.startMinute || a.courtName.localeCompare(b.courtName));
+  const byRule = upcomingByDate(rules, tz);
+  const sorted = byTime(rules);
   const { days, firstDow } = monthShape(month);
   const cells: (CalendarDay | null)[] = Array.from({ length: (firstDow + 6) % 7 }, () => null);
   for (let day = 1; day <= days; day++) {
     const date = `${month}-${String(day).padStart(2, '0')}`;
-    const dow = (firstDow + day - 1) % 7;
-    const entries = sorted
-      .filter((r) => r.dayOfWeek === dow && date >= r.startsOn && (!r.endsOn || date <= r.endsOn))
-      .map((rule): DayEntry => {
-        const upcoming = byRule.get(rule.id)?.get(date) ?? null;
-        // Hoy sin fecha en `upcoming`: ya empezó (la API solo manda las que todavía no empezaron).
-        const status = upcoming ? upcoming.status : date <= today ? 'past' : 'future';
-        return { rule, status, upcoming };
-      });
-    cells.push({ date, day, isPast: date < today, entries });
+    cells.push({ date, day, isPast: date < today, entries: entriesOn(sorted, byRule, date, today) });
   }
   while (cells.length % 7 !== 0) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}
+
+/** Una fecha "YYYY-MM-DD" de la URL dentro de lo navegable (de hoy a un año); si no, hoy. */
+export function clampDay(date: string | null, today: string): string {
+  if (!date || !/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(date)) return today;
+  // "2026-02-31" pasa la expresión pero no existe.
+  if (addDays(date, 0) !== date || date < today) return today;
+  const last = addDays(today, MAX_DAYS_AHEAD);
+  return date > last ? last : date;
+}
+
+/** Las fechas con algún turno fijo que choca, sin repetir y en orden: para ir directo a resolverlas. */
+export function conflictDates(rules: RecurringBooking[], tz: string): string[] {
+  const dates = rules.flatMap((r) =>
+    r.upcoming.filter((u) => u.status === 'conflict').map((u) => localDate(u.startsAt, tz)),
+  );
+  return [...new Set(dates)].sort();
 }

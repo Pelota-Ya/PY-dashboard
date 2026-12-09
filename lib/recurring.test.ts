@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  countConflicts,
-  groupByWeekday,
-  nextDates,
-  startTimes,
-  timeRange,
-  visibleUpcoming,
-  weekdayPlural,
-} from '@/lib/recurring';
+import { countConflicts, nextDates, startTimes, timeRange, visibleUpcoming, weekdayPlural } from '@/lib/recurring';
 import { recurringSchema, toRecurringInput } from '@/lib/schemas/recurring';
 import type { RecurringBooking } from '@/lib/types/panel';
 
@@ -69,14 +61,6 @@ const fixed = (id: string, dayOfWeek: number, startMinute: number, conflicts = 0
     bookingId: null,
     conflictId: `k${i}`,
   })),
-});
-
-it('groupByWeekday ordena lunes primero y por hora', () => {
-  const groups = groupByWeekday([fixed('dom', 0, 600), fixed('mar-21', 2, 1260), fixed('mar-19', 2, 1140)]);
-  expect(groups.map((g) => [g.dayOfWeek, g.items.map((r) => r.id)])).toEqual([
-    [2, ['mar-19', 'mar-21']],
-    [0, ['dom']],
-  ]);
 });
 
 it('countConflicts suma los choques de todos', () => {

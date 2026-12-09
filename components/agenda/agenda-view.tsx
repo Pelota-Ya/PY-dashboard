@@ -1,13 +1,14 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, XCircle } from 'lucide-react';
+import { Plus, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AgendaList } from '@/components/agenda/agenda-list';
 import { BookingDetail } from '@/components/agenda/booking-detail';
 import { BurstBanner } from '@/components/agenda/burst-banner';
+import { DayNav } from '@/components/day-nav';
 import { ClubSwitch } from '@/components/layout/club-switch';
 import { NewBookingSheet, type NewBookingPrefill } from '@/components/agenda/new-booking-sheet';
 import { CourtsNowView } from '@/components/turn-timer/courts-now-view';
@@ -114,42 +115,14 @@ export function AgendaView({ clubId }: { clubId: string }) {
 
   return (
     <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
-      <header className="flex items-center justify-between gap-3">
-        <div>
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0">
           <ClubSwitch name={club.data?.name ?? ''} className="text-[13px] text-muted-foreground" />
           <h1 className="text-[28px] font-bold">
             {date === today ? `Hoy · ${formatDayShort(date)}` : formatDayShort(date)}
           </h1>
         </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            aria-label="Día anterior"
-            onClick={() => goTo(addDays(date, -1))}
-            className="grid size-11 place-items-center rounded-xl border bg-card"
-          >
-            <ChevronLeft className="size-5" />
-          </button>
-          {date !== today && (
-            <button
-              type="button"
-              onClick={() => goTo(today)}
-              className="grid h-11 place-items-center rounded-xl border bg-card px-3 text-sm font-semibold"
-            >
-              <span className="flex items-center gap-1">
-                <CalendarDays className="size-4" aria-hidden /> Hoy
-              </span>
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="Día siguiente"
-            onClick={() => goTo(addDays(date, 1))}
-            className="grid size-11 place-items-center rounded-xl border bg-card"
-          >
-            <ChevronRight className="size-5" />
-          </button>
-        </div>
+        <DayNav date={date} today={today} onChange={goTo} />
       </header>
 
       {live && a && <ViewSwitch value={view} onChange={setView} />}

@@ -6,41 +6,38 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmBox } from '@/components/recurring/confirm-box';
 import { UpcomingDates } from '@/components/recurring/upcoming-dates';
-import { Button, Card } from '@/components/ui-pasto';
+import { Sheet } from '@/components/sheet';
+import { Button } from '@/components/ui-pasto';
 import { formatDayShort, formatPhone, formatPrice } from '@/lib/format';
-import { timeRange } from '@/lib/recurring';
+import { DAY_NAMES, timeRange } from '@/lib/recurring';
 import { recurringService } from '@/lib/services/panel.service';
 import type { RecurringBooking } from '@/lib/types/panel';
-import { cn } from '@/lib/utils';
 
 /** Un turno fijo: horario, cliente, próximas fechas y dar de baja (las fechas lejanas se saltean desde el Calendario). */
-export function RecurringCard({
+export function RecurringDetail({
   clubId,
   rule: r,
   timezone,
-  highlighted = false,
+  onClose,
 }: {
   clubId: string;
   rule: RecurringBooking;
   timezone: string;
-  /** Se llegó desde la vista Semana tocando este turno fijo. */
-  highlighted?: boolean;
+  onClose: () => void;
 }) {
   const qc = useQueryClient();
-  const [mode, setMode] = useState<'idle' | 'end'>('idle');
-  const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
-    void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
-  };
+  const [ending, setEnding] = useState(false);
   const end = useMutation({
     mutationFn: () => recurringService.end(clubId, r.id),
     onSuccess: ({ cancelledCount: n }) => {
-      refresh();
+      void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
+      void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
       toast.success(
         n === 0
           ? 'Turno fijo dado de baja'
           : `Turno fijo dado de baja. Se ${n === 1 ? 'canceló 1 fecha' : `cancelaron ${n} fechas`}.`,
       );
+      onClose();
     },
     onError: (e) => toast.error(e.message),
   });
@@ -48,13 +45,12 @@ export function RecurringCard({
   const booked = r.upcoming.filter((u) => u.status === 'booked').length;
 
   return (
-    <Card id={`turno-fijo-${r.id}`} className={cn('scroll-mt-6 p-4', highlighted && 'ring-2 ring-primary')}>
+    <Sheet title={title} onClose={onClose}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[13px] font-semibold text-muted-foreground tabular-nums">
-            {timeRange(r)} · {r.courtName}
+            {DAY_NAMES[r.dayOfWeek]} · {timeRange(r)} · {r.courtName}
           </p>
-          <h3 className="text-xl font-bold break-words">{title}</h3>
           <p className="text-sm text-muted-foreground">
             {r.label && `${r.customer.name} · `}
             {r.price === null ? 'Precio de la franja' : formatPrice(r.price)}
@@ -72,13 +68,7 @@ export function RecurringCard({
 
       <UpcomingDates clubId={clubId} rule={r} timezone={timezone} />
 
-      {mode === 'idle' && (
-        <Button size="md" variant="ghost" className="mt-3 w-full text-destructive" onClick={() => setMode('end')}>
-          Dar de baja
-        </Button>
-      )}
-
-      {mode === 'end' && (
+      {ending ? (
         <ConfirmBox
           title={`¿Dar de baja el turno fijo de ${title}?`}
           detail={
@@ -89,9 +79,13 @@ export function RecurringCard({
           confirmLabel="Sí, dar de baja"
           pending={end.isPending}
           onConfirm={() => end.mutate()}
-          onCancel={() => setMode('idle')}
+          onCancel={() => setEnding(false)}
         />
+      ) : (
+        <Button size="md" variant="ghost" className="mt-3 w-full text-destructive" onClick={() => setEnding(true)}>
+          Dar de baja
+        </Button>
       )}
-    </Card>
+    </Sheet>
   );
 }

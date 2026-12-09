@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, clampMonth, clubMonth, isLastMonth, monthLabel } from '@/lib/recurring-calendar';
+import {
+  addMonths,
+  clampDay,
+  clampMonth,
+  clubMonth,
+  conflictDates,
+  dayEntries,
+  isLastMonth,
+  monthLabel,
+} from '@/lib/recurring-calendar';
 import type { RecurringBooking, RecurringUpcoming } from '@/lib/types/panel';
 
 const TZ = 'America/Argentina/Buenos_Aires';
@@ -109,4 +118,49 @@ describe('meses', () => {
   it('nombre del mes en castellano', () => {
     expect(monthLabel('2026-12')).toBe('diciembre de 2026');
   });
+});
+
+describe('dayEntries (la Lista de un día)', () => {
+  const ids = (date: string, today = '2026-12-06') =>
+    dayEntries([tuesday21, thursday, tuesday19], date, today, TZ).map((e) => `${e.rule.id}:${e.status}`);
+
+  it('trae solo los turnos fijos de ese día de la semana, por hora', () => {
+    expect(ids('2026-12-08')).toEqual(['mar19:booked', 'mar21:booked']);
+    expect(ids('2026-12-10')).toEqual(['jue:booked']);
+    expect(ids('2026-12-09')).toEqual([]);
+  });
+
+  it('da el estado de esa fecha: salteado, choca o se agenda más adelante', () => {
+    expect(ids('2026-12-15')).toEqual(['mar19:future', 'mar21:skipped']);
+    expect(ids('2026-12-22')).toEqual(['mar19:future', 'mar21:conflict']);
+  });
+
+  it('coincide con lo que muestra el Calendario', () => {
+    const weeks = clubMonth([tuesday21, thursday, tuesday19], '2026-12', '2026-12-06', TZ);
+    for (const date of ['2026-12-08', '2026-12-15', '2026-12-22'])
+      expect(find(weeks, date).entries).toEqual(dayEntries([tuesday21, thursday, tuesday19], date, '2026-12-06', TZ));
+  });
+});
+
+describe('clampDay', () => {
+  it('una fecha válida desde hoy y hasta un año queda como está', () => {
+    expect(clampDay('2026-12-20', '2026-12-08')).toBe('2026-12-20');
+    expect(clampDay('2026-12-08', '2026-12-08')).toBe('2026-12-08');
+  });
+
+  it('sin fecha, mal escrita, inexistente o pasada: hoy', () => {
+    for (const d of [null, '', '20-12-2026', '2026-13-01', '2027-02-31', '2026-12-07'])
+      expect(clampDay(d, '2026-12-08')).toBe('2026-12-08');
+  });
+
+  it('más de un año adelante: el último día navegable', () => {
+    expect(clampDay('2030-01-01', '2026-12-08')).toBe('2027-12-09');
+  });
+});
+
+it('conflictDates junta las fechas con choque de todos los turnos fijos, sin repetir', () => {
+  const other = rule('otro', 2, 22 * 60, {
+    upcoming: [up('2026-12-22', '22:00', 'conflict'), up('2026-12-29', '22:00', 'conflict')],
+  });
+  expect(conflictDates([other, tuesday21, thursday], TZ)).toEqual(['2026-12-22', '2026-12-29']);
 });

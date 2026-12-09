@@ -4,7 +4,7 @@ import { Chip } from '@/components/ui-pasto';
 export type RecurringViewMode = 'lista' | 'semana' | 'calendario';
 
 /**
- * Lista (por día, con las fechas de cada turno fijo), Semana (la grilla de una cancha, para ver qué queda libre) o
+ * Lista (los turnos fijos de un día y el estado de esa fecha), Semana (la grilla de una cancha, para ver qué queda libre) o
  * Calendario (el mes del club, para saltear o reagendar fechas).
  */
 export function ViewSwitch({

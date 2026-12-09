@@ -1,5 +1,5 @@
 import { addDays } from '@/lib/format';
-import { toTime, WEEK } from '@/lib/schemas/court';
+import { toTime } from '@/lib/schemas/court';
 import type { PanelCourt, RecurringBooking } from '@/lib/types/panel';
 
 export const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -30,16 +30,6 @@ export function nextDates(dayOfWeek: number, from: string, until: string | undef
 /** "21:00 a 22:00" */
 export function timeRange(r: Pick<RecurringBooking, 'startMinute' | 'durationMinutes'>): string {
   return `${toTime(r.startMinute)} a ${toTime(r.startMinute + r.durationMinutes)}`;
-}
-
-/** Agrupados por día como se dice la semana (lunes primero), y por hora dentro de cada día. */
-export function groupByWeekday(list: RecurringBooking[]): { dayOfWeek: number; items: RecurringBooking[] }[] {
-  return WEEK.map(({ day }) => ({
-    dayOfWeek: day,
-    items: list
-      .filter((r) => r.dayOfWeek === day)
-      .sort((a, b) => a.startMinute - b.startMinute || a.courtName.localeCompare(b.courtName)),
-  })).filter((g) => g.items.length > 0);
 }
 
 /**
