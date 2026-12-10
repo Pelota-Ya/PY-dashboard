@@ -1,31 +1,39 @@
 'use client';
 
 import { Eye, EyeOff } from 'lucide-react';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { SupportLink } from '@/components/support-link';
 import { Button } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
+import { lastClub, pickClub } from '@/lib/last-club';
+import { useHydrated } from '@/hooks/use-hydrated';
 import { safeNext } from '@/lib/safe-next';
 import { authService } from '@/lib/services/panel.service';
 
-function LoginForm() {
+export default function LoginPage() {
   const router = useRouter();
-  const next = safeNext(useSearchParams().get('next'));
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const qc = useQueryClient();
+  const hydrated = useHydrated();
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    // Campos no controlados: lo que se escribió (o autocompletó) antes de hidratar no se borra al hidratar.
+    const form = new FormData(e.currentTarget);
     setBusy(true);
     setError(null);
     try {
-      const me = await authService.login(email, password);
-      const first = me.clubs[0];
-      router.replace(next ?? (first ? `/${first.id}/hoy` : '/'));
+      const me = await authService.login(String(form.get('email')), String(form.get('password')));
+      qc.setQueryData(['me'], me);
+      // `next` se lee recién acá y no con useSearchParams: así el formulario viene en el HTML y no queda en blanco
+      // hasta que carga el JS. '/' es lo que pone el middleware por defecto: se resuelve ya, sin pasar por la entrada.
+      const next = safeNext(new URLSearchParams(window.location.search).get('next'));
+      const id = pickClub(me.clubs, lastClub());
+      router.replace(next && next !== '/' ? next : id ? `/${id}/hoy` : me.clubs.length ? '/clubes' : '/');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No pudimos entrar. Probá de nuevo.');
       setBusy(false);
@@ -43,18 +51,10 @@ function LoginForm() {
         <h1 className="relative mt-6 text-[40px] leading-none font-bold">Hola de nuevo</h1>
         <p className="relative mt-1.5 opacity-90">Entrá para ver la agenda de hoy.</p>
       </header>
-      <form onSubmit={submit} className="mx-auto flex max-w-md flex-col gap-4 px-6 pt-8">
+      <form method="post" onSubmit={submit} className="mx-auto flex max-w-md flex-col gap-4 px-6 pt-8">
         <label className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">Email</span>
-          <input
-            id="email"
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={input}
-          />
+          <input id="email" type="email" autoComplete="username" required name="email" className={input} />
         </label>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="password" className="text-sm font-semibold">
@@ -66,8 +66,7 @@ function LoginForm() {
               type={show ? 'text' : 'password'}
               autoComplete="current-password"
               required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              name="password"
               className={`${input} pr-12`}
             />
             <button
@@ -85,7 +84,7 @@ function LoginForm() {
             {error}
           </p>
         )}
-        <Button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy || !hydrated}>
           {busy ? 'Entrando…' : 'Entrar'}
         </Button>
         <p className="text-center text-sm text-muted-foreground">
@@ -95,13 +94,5 @@ function LoginForm() {
         </p>
       </form>
     </main>
-  );
-}
-
-export default function LoginPage() {
-  return (
-    <Suspense>
-      <LoginForm />
-    </Suspense>
   );
 }

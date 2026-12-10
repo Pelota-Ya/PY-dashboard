@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { AgendaPageSkeleton } from '@/components/agenda/agenda-skeleton';
 import { SupportLink } from '@/components/support-link';
 import { lastClub, pickClub } from '@/lib/last-club';
 import { authService } from '@/lib/services/panel.service';
@@ -30,5 +31,6 @@ export default function Home() {
     );
   }
   if (me.error) return <p className="p-6">{me.error.message}</p>;
-  return <p className="p-6 text-muted-foreground">Cargando…</p>;
+  // Entra a la agenda: mientras tanto, su forma.
+  return <AgendaPageSkeleton />;
 }

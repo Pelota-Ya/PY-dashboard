@@ -33,7 +33,7 @@ export default function ClubLayout({
   }
   return (
     <div className="flex min-h-dvh">
-      <PanelNav clubId={clubId} clubName={club.data?.name ?? ' '} />
+      <PanelNav clubId={clubId} clubName={club.error ? '' : club.data?.name} />
       <div className="min-w-0 flex-1 pb-44 md:pb-8">{children}</div>
     </div>
   );
