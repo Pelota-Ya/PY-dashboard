@@ -17,7 +17,7 @@ export function ViewSwitch({ value, onChange }: { value: TodayView; onChange: (v
           aria-pressed={value === v}
           onClick={() => onChange(v)}
           className={cn(
-            'h-11 flex-1 rounded-[10px] text-sm font-bold',
+            'h-11 flex-1 rounded-[10px] text-sm font-bold transition-colors duration-150',
             value === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground',
           )}
         >

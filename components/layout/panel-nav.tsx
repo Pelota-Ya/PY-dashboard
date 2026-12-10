@@ -32,7 +32,7 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
             href={`/${clubId}/${path}`}
             aria-current={isActive(path) ? 'page' : undefined}
             className={cn(
-              'flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold',
+              'flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold transition-colors duration-150',
               isActive(path) && 'bg-primary text-white',
             )}
           >
@@ -51,11 +51,16 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
             href={`/${clubId}/${path}`}
             aria-current={isActive(path) ? 'page' : undefined}
             className={cn(
-              'flex min-w-16 flex-col items-center gap-0.5 text-[11px] font-semibold',
+              'group flex min-w-16 flex-col items-center gap-0.5 text-[11px] font-semibold transition-colors duration-150',
               isActive(path) ? 'text-primary' : 'text-muted-foreground',
             )}
           >
-            <span className={cn('grid h-8 w-14 place-items-center rounded-full', isActive(path) && 'bg-secondary')}>
+            <span
+              className={cn(
+                'grid h-8 w-14 place-items-center rounded-full transition duration-150 group-active:scale-[0.97]',
+                isActive(path) && 'bg-secondary',
+              )}
+            >
               <Icon className="size-5" aria-hidden />
             </span>
             {label}
