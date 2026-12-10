@@ -76,3 +76,30 @@ export function SectionLabel({ className, ...props }: React.ComponentProps<'p'>)
     />
   );
 }
+
+/** Bloque de carga: ocupa el lugar del contenido que va a aparecer (sin animación si el sistema pide menos movimiento). */
+export function Skeleton({ className, ...props }: React.ComponentProps<'div'>) {
+  return <div aria-hidden className={cn('rounded-md bg-skeleton motion-safe:animate-pulse', className)} {...props} />;
+}
+
+/** Renglón de texto en carga: el contenedor tiene el alto del renglón real (`className`: alto y ancho), la barra es más baja. */
+export function SkeletonLine({ className, barClassName }: { className?: string; barClassName?: string }) {
+  return (
+    <div aria-hidden className={cn('flex h-5 items-center', className)}>
+      <Skeleton className={cn('h-3/5 w-full', barClassName)} />
+    </div>
+  );
+}
+
+/** Texto en carga dentro de un renglón que ya tiene su tipografía: hereda el alto y el color del texto que reemplaza. */
+export function SkeletonText({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'inline-block h-[0.75em] w-32 max-w-full rounded-sm bg-current/15 align-middle motion-safe:animate-pulse',
+        className,
+      )}
+    />
+  );
+}

@@ -15,7 +15,7 @@ const ITEMS: { path: string; label: string; icon: LucideIcon }[] = [
 ];
 
 /** Tabs abajo en el celular (zona del pulgar) y sidebar en desktop, como en el diseño Pasto. */
-export function PanelNav({ clubId, clubName }: { clubId: string; clubName: string }) {
+export function PanelNav({ clubId, clubName }: { clubId: string; clubName: string | undefined }) {
   const pathname = usePathname();
   const isActive = (p: string) => pathname.startsWith(`/${clubId}/${p}`);
   return (

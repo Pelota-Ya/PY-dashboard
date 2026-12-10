@@ -155,7 +155,13 @@ export function BookingDetail({
             <p className="text-sm text-muted-foreground">El horario queda libre para reservar online.</p>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Button size="md" variant="danger" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
-                {b.kind === 'block' ? 'Sí, desbloquear' : 'Sí, cancelar'}
+                {cancel.isPending
+                  ? b.kind === 'block'
+                    ? 'Desbloqueando…'
+                    : 'Cancelando…'
+                  : b.kind === 'block'
+                    ? 'Sí, desbloquear'
+                    : 'Sí, cancelar'}
               </Button>
               <Button ref={cancelBox.safe} size="md" variant="ghost" onClick={() => setConfirming(false)}>
                 No, volver

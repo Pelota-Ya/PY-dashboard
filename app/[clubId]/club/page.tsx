@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { use } from 'react';
+import { ClubLinkSkeleton, CourtsSkeleton, WebBookingsSkeleton } from '@/components/club/club-skeleton';
 import { CourtsSection } from '@/components/club/courts-section';
 import { TurnViewSettings } from '@/components/club/turn-view-settings';
 import { WebBookingsSettings } from '@/components/club/web-bookings-settings';
@@ -19,8 +20,9 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
 
   return (
     <main className="mx-auto max-w-3xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
-      <ClubSwitch name={club.data?.name ?? ''} className="text-[13px] text-muted-foreground" />
+      <ClubSwitch name={club.error ? '' : club.data?.name} className="text-[13px] text-muted-foreground" />
       <h1 className="text-[28px] font-bold">Tu club</h1>
+      {club.isLoading && <ClubLinkSkeleton />}
       {club.data && (
         <Card className="mt-3 p-4">
           <p className="text-[13px] text-muted-foreground">Link para WhatsApp</p>
@@ -42,7 +44,20 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
           )}
         </>
       )}
-      {!me.isLoading && <CourtsSection clubId={clubId} role={me.role} />}
+      {(club.isLoading || me.isLoading) && (
+        <>
+          <SectionLabel>Reservas por la web</SectionLabel>
+          <WebBookingsSkeleton />
+        </>
+      )}
+      {me.isLoading ? (
+        <>
+          <SectionLabel>Canchas y precios</SectionLabel>
+          <CourtsSkeleton />
+        </>
+      ) : (
+        <CourtsSection clubId={clubId} role={me.role} />
+      )}
       <SectionLabel>Turnos en juego: cómo ver Hoy</SectionLabel>
       <TurnViewSettings />
       <SectionLabel>Tu cuenta</SectionLabel>
