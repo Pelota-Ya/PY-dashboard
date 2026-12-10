@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useSyncExternalStore } from 'react';
+import { Skeleton } from '@/components/ui-pasto';
 import { lastClub } from '@/lib/last-club';
 import { authService } from '@/lib/services/panel.service';
 
@@ -27,7 +28,15 @@ export default function ChooseClub() {
           </button>
         </p>
       )}
-      {me.isLoading && <p className="mt-5 text-muted-foreground">Cargando…</p>}
+      {me.isLoading && (
+        <div className="mt-5 flex flex-col gap-2">
+          <p role="status" className="sr-only">
+            Cargando tus clubes…
+          </p>
+          <Skeleton className="h-[68px] rounded-[var(--radius)]" />
+          <Skeleton className="h-[68px] rounded-[var(--radius)]" />
+        </div>
+      )}
       <ul className="mt-5 flex flex-col gap-2">
         {me.data?.clubs.map((c) => (
           <li key={c.id}>

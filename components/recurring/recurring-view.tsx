@@ -2,13 +2,14 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Plus } from 'lucide-react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ClubSwitch } from '@/components/layout/club-switch';
 import { RecurringDay } from '@/components/recurring/recurring-day';
 import { RecurringDetail } from '@/components/recurring/recurring-detail';
 import { RecurringRequests } from '@/components/recurring/recurring-requests';
 import { RecurringSheet } from '@/components/recurring/recurring-sheet';
+import { RecurringSkeleton } from '@/components/recurring/recurring-skeleton';
 import { type RecurringViewMode, ViewSwitch } from '@/components/recurring/view-switch';
 import { WeekGrid } from '@/components/recurring/week-grid';
 import { ClubCalendar } from '@/components/recurring/club-calendar';
@@ -36,7 +37,6 @@ export function RecurringView({ clubId }: { clubId: string }) {
   const [jump, setJump] = useState<string | null>(null);
   // Vista, día, cancha y mes en la URL: recargar o compartir no los pierde.
   const params = useSearchParams();
-  const router = useRouter();
   const pathname = usePathname();
   const vista = params.get('vista');
   const view: RecurringViewMode = vista === 'semana' || vista === 'calendario' ? vista : 'lista';
@@ -47,7 +47,9 @@ export function RecurringView({ clubId }: { clubId: string }) {
     if (q.get('vista') !== 'semana') q.delete('cancha');
     if (q.get('vista') !== 'calendario') q.delete('mes');
     if (q.get('vista') === 'lista') q.delete('vista');
-    router.replace(q.size ? `${pathname}?${q}` : pathname, { scroll: false });
+    // Historial nativo, no router.replace: no espera al server (~600 ms con señal mala) y Next mantiene
+    // useSearchParams al día con replaceState.
+    window.history.replaceState(null, '', q.size ? `${pathname}?${q}` : pathname);
   };
   const tz = club.data?.timezone ?? 'America/Argentina/Buenos_Aires';
   const today = localDate(new Date().toISOString(), tz);
@@ -70,11 +72,11 @@ export function RecurringView({ clubId }: { clubId: string }) {
 
   return (
     <main className="mx-auto max-w-3xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-28 md:pb-16">
-      <ClubSwitch name={club.data?.name ?? ''} className="text-[13px] text-muted-foreground md:hidden" />
+      <ClubSwitch name={club.error ? '' : club.data?.name} className="text-[13px] text-muted-foreground md:hidden" />
       <h1 className="text-[28px] font-bold">Turnos fijos</h1>
       <p className="text-sm text-muted-foreground">Se agendan solos las próximas 4 semanas.</p>
 
-      {loading && <p className="mt-6 text-muted-foreground">Cargando turnos fijos…</p>}
+      {loading && <RecurringSkeleton />}
       {error && (
         <div role="alert" className="mt-6 flex flex-col gap-2">
           <p>{error.message}</p>

@@ -29,6 +29,7 @@
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
+  --color-skeleton: var(--skeleton);
   --color-input: var(--input);
   --color-ring: var(--ring);
 
@@ -81,6 +82,7 @@
   --destructive-foreground: #ffffff;
   --border: #e1e5db;
   --input: #e1e5db;
+  --skeleton: #d2d8ca; /* barras de carga: más oscuras que --border para que se vean al sol */
   --ring: #0f7a3d;
   --radius: 0.875rem;
 

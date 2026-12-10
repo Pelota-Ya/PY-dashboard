@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { CourtSheet } from '@/components/club/court-sheet';
+import { CourtsSkeleton } from '@/components/club/club-skeleton';
 import { DeleteCourtSheet } from '@/components/club/delete-court-sheet';
 import { Button, Card, SectionLabel } from '@/components/ui-pasto';
 import type { ClubRole, PanelCourt } from '@/lib/types/panel';
@@ -23,7 +24,7 @@ export function CourtsSection({ clubId, role }: { clubId: string; role: ClubRole
   return (
     <>
       <SectionLabel>Canchas y precios</SectionLabel>
-      {courts.isLoading && <p className="text-muted-foreground">Cargando…</p>}
+      {courts.isLoading && <CourtsSkeleton />}
       {courts.error && (
         <div role="alert" className="flex flex-col gap-2">
           <p>{courts.error.message}</p>

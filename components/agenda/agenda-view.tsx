@@ -3,9 +3,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Plus, XCircle } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AgendaList } from '@/components/agenda/agenda-list';
+import { AgendaSkeleton } from '@/components/agenda/agenda-skeleton';
 import { BookingDetail } from '@/components/agenda/booking-detail';
 import { BurstBanner } from '@/components/agenda/burst-banner';
 import { DayNav } from '@/components/day-nav';
@@ -31,7 +32,6 @@ function todayIn(tz: string) {
 }
 
 export function AgendaView({ clubId }: { clubId: string }) {
-  const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
@@ -72,7 +72,9 @@ export function AgendaView({ clubId }: { clubId: string }) {
 
   const goTo = (d: string) => {
     setShowCancelled(false);
-    router.replace(`${pathname}?fecha=${d}`, { scroll: false });
+    // Historial nativo, no router.replace: no espera al server (~600 ms con señal mala) y Next mantiene
+    // useSearchParams al día con replaceState.
+    window.history.replaceState(null, '', `${pathname}?fecha=${d}`);
   };
   const a = agenda.data;
   // "En vivo": hoy, o ayer mientras queden turnos de la noche con contador.
@@ -117,7 +119,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
     <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <ClubSwitch name={club.data?.name ?? ''} className="text-[13px] text-muted-foreground" />
+          <ClubSwitch name={club.error ? '' : club.data?.name} className="text-[13px] text-muted-foreground" />
           <h1 className="text-[28px] font-bold">
             {date === today ? `Hoy · ${formatDayShort(date)}` : formatDayShort(date)}
           </h1>
@@ -178,7 +180,9 @@ export function AgendaView({ clubId }: { clubId: string }) {
           </button>
         </p>
       )}
-      {(club.isLoading || agenda.isLoading) && <p className="mt-6 text-muted-foreground">Cargando agenda…</p>}
+      {(club.isLoading || agenda.isLoading || (night && lastNight.isLoading)) && (
+        <AgendaSkeleton live={date === today} />
+      )}
       {a && a.recurringConflicts.length > 0 && (
         <div
           role="status"
