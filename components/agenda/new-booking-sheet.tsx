@@ -7,7 +7,7 @@ import { Ban } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
-import { SlotTimePicker } from '@/components/agenda/slot-time-picker';
+import { SlotTimePicker, SlotTimePickerSkeleton } from '@/components/agenda/slot-time-picker';
 import { DraftNotice } from '@/components/draft-notice';
 import { Sheet } from '@/components/sheet';
 import { Button, Chip, inputClass } from '@/components/ui-pasto';
@@ -212,8 +212,20 @@ export function NewBookingSheet({
         </div>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-semibold">Hora</span>
-          {validDate && !day ? (
-            <p className="text-sm text-muted-foreground">Cargando horarios…</p>
+          {/* Mientras reintenta va el skeleton: con el error viejo en pantalla parece que el botón no hizo nada. */}
+          {otherDay.error && !otherDay.isFetching ? (
+            <p role="alert" className="text-sm text-destructive">
+              {otherDay.error.message}{' '}
+              <button
+                type="button"
+                className="inline-flex min-h-11 items-center px-1 font-bold underline"
+                onClick={() => otherDay.refetch()}
+              >
+                Reintentar
+              </button>
+            </p>
+          ) : validDate && !day ? (
+            <SlotTimePickerSkeleton />
           ) : (
             <SlotTimePicker
               key={`${date}-${courtId}`}
