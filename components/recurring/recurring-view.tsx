@@ -13,7 +13,7 @@ import { RecurringSkeleton } from '@/components/recurring/recurring-skeleton';
 import { type RecurringViewMode, ViewSwitch } from '@/components/recurring/view-switch';
 import { WeekGrid } from '@/components/recurring/week-grid';
 import { ClubCalendar } from '@/components/recurring/club-calendar';
-import { Button, Chip } from '@/components/ui-pasto';
+import { Button, Chip, press } from '@/components/ui-pasto';
 import { plural } from '@/lib/agenda';
 import { formatDayShort, localDate } from '@/lib/format';
 import { clampDay, clampMonth, conflictDates } from '@/lib/recurring-calendar';
@@ -129,10 +129,15 @@ export function RecurringView({ clubId }: { clubId: string }) {
         <p className="mt-6 text-muted-foreground">Primero cargá una cancha en Club.</p>
       )}
       {ready && view === 'lista' && activeCourts.length > 0 && rules.length === 0 && (
-        <p className="mt-6 text-muted-foreground">
-          Todavía no hay turnos fijos. Cargá los que ya tenés anotados (&quot;los del martes a las 21&quot;) y se
-          agendan solos.
-        </p>
+        <div className="mt-6">
+          <p className="text-muted-foreground">
+            Todavía no hay turnos fijos. Cargá los que ya tenés anotados (&quot;los del martes a las 21&quot;) y se
+            agendan solos.
+          </p>
+          <Button size="md" className="mt-3" onClick={() => setCreating(true)}>
+            <Plus aria-hidden /> Cargar turno fijo
+          </Button>
+        </div>
       )}
 
       {ready && activeCourts.length > 0 && <ViewSwitch value={view} onChange={(vista) => setParams({ vista })} />}
@@ -184,11 +189,12 @@ export function RecurringView({ clubId }: { clubId: string }) {
         />
       )}
 
-      {ready && activeCourts.length > 0 && (
+      {/* Con la lista vacía la acción ya está en "Cargar turno fijo": no se repite flotando. */}
+      {ready && activeCourts.length > 0 && !(view === 'lista' && rules.length === 0) && (
         <button
           type="button"
           onClick={() => (view === 'lista' ? newOnDay() : setCreating(true))}
-          className="fixed right-5 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-10 flex h-14 items-center gap-2 rounded-2xl bg-primary px-5 font-bold text-primary-foreground shadow-lg md:bottom-8"
+          className={`fixed right-5 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-10 flex h-14 items-center gap-2 rounded-2xl bg-primary px-5 font-bold text-primary-foreground shadow-lg md:bottom-8 ${press}`}
         >
           <Plus className="size-5" aria-hidden /> Nuevo<span className="sr-only"> turno fijo</span>
         </button>
