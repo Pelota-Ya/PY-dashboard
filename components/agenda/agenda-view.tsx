@@ -16,7 +16,7 @@ import { CourtsNowView } from '@/components/turn-timer/courts-now-view';
 import { LiveBar } from '@/components/turn-timer/live-bar';
 import { TurnRow } from '@/components/turn-timer/turn-row';
 import { ViewSwitch } from '@/components/turn-timer/view-switch';
-import { Card, Chip } from '@/components/ui-pasto';
+import { Card, Chip, press } from '@/components/ui-pasto';
 import { useNow } from '@/hooks/use-now';
 import { useStartTurn } from '@/hooks/use-start-turn';
 import { buildEntries, countCancelled, plural, summarize, type AgendaEntry } from '@/lib/agenda';
@@ -245,6 +245,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
           onClick={() => setCreating({ date })}
           className={cn(
             'fixed right-5 z-10 flex h-14 items-center gap-2 rounded-2xl bg-primary px-5 font-bold text-primary-foreground shadow-lg md:bottom-8',
+            press,
             // Con la barra en vivo, "Nuevo" sube para no taparla.
             liveBar
               ? 'bottom-[calc(10rem+env(safe-area-inset-bottom))]'

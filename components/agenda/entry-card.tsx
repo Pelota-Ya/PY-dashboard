@@ -65,7 +65,11 @@ export function EntryCard({
       )}
     >
       {/* El padding va en el botón: toda la tarjeta (salvo el contador) abre el detalle. */}
-      <button type="button" onClick={onOpen} className="block w-full px-3 py-2.5 text-left">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="block w-full rounded-[var(--radius)] px-3 py-2.5 text-left transition-colors duration-150 active:bg-muted"
+      >
         <span className="flex items-center justify-between gap-2">
           <b className="truncate">{b.customer?.name ?? 'Sin nombre'}</b>
           <span

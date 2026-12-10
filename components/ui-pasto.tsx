@@ -2,9 +2,12 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
+/** Respuesta al tocar: se achica apenas y vuelve (150 ms). */
+export const press = 'transition duration-150 active:scale-[0.97]';
+
 /** Botón del design system Pasto (54px de alto el principal). */
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-[var(--radius)] font-bold transition-colors outline-none focus-visible:ring-4 focus-visible:ring-ring/25 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5',
+  'inline-flex items-center justify-center gap-2 rounded-[var(--radius)] font-bold transition duration-150 outline-none active:scale-[0.97] focus-visible:ring-4 focus-visible:ring-ring/25 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-5',
   {
     variants: {
       variant: {
@@ -42,6 +45,7 @@ export function Chip({ active, className, ...props }: React.ComponentProps<'butt
       aria-pressed={active}
       className={cn(
         'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-sm font-semibold whitespace-nowrap',
+        press,
         active ? 'border-foreground bg-foreground text-background' : 'border-border bg-card text-foreground',
         className,
       )}

@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react';
+import { press } from '@/components/ui-pasto';
 import type { AgendaEntry } from '@/lib/agenda';
 import { formatTime } from '@/lib/format';
 import { shortCourtName } from '@/lib/agenda';
@@ -16,7 +17,7 @@ export function FreeRow({ frees, timezone, onPick }: { frees: Free[]; timezone: 
           type="button"
           onClick={() => onPick(f)}
           aria-label={`Cargar turno en ${f.courtName} a las ${formatTime(f.startsAt, timezone)}`}
-          className="inline-flex h-11 items-center gap-1 rounded-full bg-secondary px-3 text-sm font-bold text-secondary-foreground"
+          className={`inline-flex h-11 items-center gap-1 rounded-full bg-secondary px-3 text-sm font-bold text-secondary-foreground ${press}`}
         >
           <Plus className="size-3.5" aria-hidden />
           {shortCourtName(f.courtName)}
