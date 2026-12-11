@@ -6,7 +6,8 @@ export interface Me {
   id: string;
   name: string;
   email: string;
-  clubs: { id: string; name: string; slug: string; role: ClubRole }[];
+  /** `canSeeStats`: ve el Resumen (el dueño siempre; un encargado, si el dueño le dio acceso). */
+  clubs: { id: string; name: string; slug: string; role: ClubRole; canSeeStats: boolean }[];
 }
 
 /** Persona del equipo del club. `invited`: todavía no eligió su contraseña (no puede entrar). */
@@ -18,6 +19,8 @@ export interface ClubMember {
   phone: string | null;
   role: ClubRole;
   status: 'active' | 'invited';
+  /** Ve el Resumen. El dueño siempre. */
+  canSeeStats: boolean;
   lastActiveAt: string | null;
 }
 
@@ -246,4 +249,59 @@ export interface RecurringBookingInput {
   price?: number;
   startsOn?: string;
   endsOn?: string;
+}
+
+/** GET /clubs/:clubId/stats (ver pelota-ya-api/docs/contrato-api.md). */
+export type StatsPeriod = 'last_4_weeks' | 'this_month' | 'last_month';
+
+export interface StatsBySource {
+  web: number;
+  manual: number;
+  recurring: number;
+}
+
+export interface StatsHeatCell extends StatsBySource {
+  /** Día de la jornada: 0 = domingo … 6 = sábado. */
+  dayOfWeek: number;
+  /** Hora de la jornada: 24, 25… = madrugada de una franja nocturna. */
+  hour: number;
+  openSlots: number;
+  bookedSlots: number;
+  /** null si en esa hora no se ofreció ningún turno. */
+  occupancy: number | null;
+  income: number;
+  noShows: number;
+}
+
+export interface PeriodStats {
+  from: string;
+  to: string;
+  openSlots: number;
+  bookedSlots: number;
+  occupancy: number;
+  income: number;
+  lostIncome: number;
+  bookings: number;
+  bySource: StatsBySource;
+  noShows: number;
+  courts: {
+    id: string;
+    name: string;
+    sportCode: string;
+    openSlots: number;
+    bookedSlots: number;
+    occupancy: number;
+    income: number;
+  }[];
+  heatmap: StatsHeatCell[];
+  weeks: ({ from: string; to: string } & StatsBySource)[];
+  topSlots: { dayOfWeek: number; hour: number; occupancy: number }[];
+  noShowCustomers: { customerId: string | null; name: string; count: number }[];
+}
+
+export interface ClubStats {
+  period: StatsPeriod;
+  timezone: string;
+  current: PeriodStats;
+  previous: PeriodStats;
 }

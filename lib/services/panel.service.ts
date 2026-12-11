@@ -3,6 +3,7 @@ import type {
   Agenda,
   ClubAlerts,
   ClubMember,
+  ClubStats,
   CourtDeletion,
   CustomerDetail,
   CustomerSummary,
@@ -18,6 +19,7 @@ import type {
   RecurringBooking,
   RecurringBookingInput,
   StaffInput,
+  StatsPeriod,
   TrustAction,
   WebBookingSettings,
 } from '@/lib/types/panel';
@@ -80,6 +82,12 @@ export const membersService = {
   /** Link nuevo mientras no eligió su contraseña. Anula el anterior. */
   newLink: (clubId: string, memberId: string) =>
     api<PasswordLink>(`${club(clubId)}/members/${encodeURIComponent(memberId)}/link`, { method: 'POST' }),
+  /** Da o quita a un encargado el acceso al Resumen (ingresos y métricas). */
+  update: (clubId: string, memberId: string, input: { canSeeStats: boolean }) =>
+    api<ClubMember>(`${club(clubId)}/members/${encodeURIComponent(memberId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
   /** Pierde el acceso al club en el momento. */
   remove: (clubId: string, memberId: string) =>
     api<void>(`${club(clubId)}/members/${encodeURIComponent(memberId)}`, { method: 'DELETE' }),
@@ -195,4 +203,10 @@ export const recurringRequestService = {
   /** "No": la reserva de ese día sigue en pie. */
   reject: (clubId: string, bookingId: string) =>
     api<PanelBooking>(recurringRequest(clubId, bookingId, 'reject'), { method: 'POST' }),
+};
+
+export const statsService = {
+  /** Resumen del período y del anterior, para comparar. El dueño, o un encargado con acceso (si no, 403 STATS_FORBIDDEN). */
+  get: (clubId: string, period: StatsPeriod, sport?: string) =>
+    api<ClubStats>(`${club(clubId)}/stats?${new URLSearchParams({ period, ...(sport ? { sport } : {}) })}`),
 };

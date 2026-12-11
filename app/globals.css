@@ -103,6 +103,15 @@
   --source-block: #5e6b62;
   --source-block-bg: #eeefea;
 
+  /* Mapa de calor del resumen: un solo verde de vacío a lleno (del 5 en adelante, texto blanco). */
+  --heat-0: #eef0ea;
+  --heat-1: #d6ecdc;
+  --heat-2: #a9d8b7;
+  --heat-3: #6fbb8a;
+  --heat-4: #349a5f;
+  --heat-5: #0f7a3d;
+  --heat-6: #0a4f28;
+
   --success: #0f7a3d;
   --warning: #e8a317;
   /* Texto sobre amarillo / fondo amarillo suave (avisos, "termina"). */
