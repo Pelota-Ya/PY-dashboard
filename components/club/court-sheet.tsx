@@ -133,6 +133,7 @@ export function CourtSheet({
             <select {...register('slotMinutes', { valueAsNumber: true })} className={inputClass}>
               {SLOT_MINUTES.map((m) => (
                 <option key={m} value={m}>
+                  {/* plural-ok: SLOT_MINUTES va de 30 a 120 */}
                   {m} minutos
                 </option>
               ))}
