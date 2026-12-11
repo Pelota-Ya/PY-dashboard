@@ -84,8 +84,21 @@ export function minutesInDay(iso: string, day: string, tz: string): number {
   return h * 60 + m + (localDate(iso, tz) > day ? 1440 : 0);
 }
 
-/** "11 2345-6789" a partir de E.164 argentino (+5491123456789). */
+/** Características de 3 dígitos (ENACOM). 11 es la única de 2; el resto, de 4 (2477 Pergamino, 2954 Santa Rosa…). */
+const AREA_3 = new Set(
+  '220 221 223 230 236 237 249 260 261 263 264 266 280 291 294 297 298 299 336 341 342 343 345 348 351 353 358 362 364 370 376 379 380 381 383 385 387 388'.split(
+    ' ',
+  ),
+);
+
+/**
+ * Celular argentino en E.164 como se escribe acá: "11 2345-6789", "221 512-3456", "2477 12-3456".
+ * Cualquier otro número queda tal cual.
+ */
 export function formatPhone(e164: string): string {
   const local = e164.replace(/^\+549/, '');
-  return local.length === 10 ? `${local.slice(0, 2)} ${local.slice(2, 6)}-${local.slice(6)}` : e164;
+  if (local.length !== 10 || local === e164) return e164;
+  const area = local.startsWith('11') ? 2 : AREA_3.has(local.slice(0, 3)) ? 3 : 4;
+  const rest = local.slice(area);
+  return `${local.slice(0, area)} ${rest.slice(0, rest.length - 4)}-${rest.slice(-4)}`;
 }

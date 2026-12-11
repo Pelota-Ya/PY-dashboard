@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui-pasto';
 import { customersService } from '@/lib/services/panel.service';
-import type { ClubRole, CustomerTier, PanelBooking, TrustAction } from '@/lib/types/panel';
+import type { ClubRole, CustomerTier, TrustAction } from '@/lib/types/panel';
 
 export const TIER_LABEL: Record<CustomerTier, string> = {
   new: 'Cliente nuevo',
@@ -29,27 +29,28 @@ const strikesText = (n: number) => (n === 1 ? '1 faltazo en 90 días' : `${n} fa
  */
 export function CustomerTrustSection({
   clubId,
-  booking: b,
+  customer: c,
+  submittedName,
   role,
 }: {
   clubId: string;
-  booking: PanelBooking;
+  customer: { id: string; name: string; tier: CustomerTier; strikes: number | null };
+  /** Nombre con el que reservó por la web, si no coincide con el que tiene el club para ese número. */
+  submittedName?: string | null;
   role: ClubRole | null;
 }) {
   const qc = useQueryClient();
   const [confirmBlock, setConfirmBlock] = useState(false);
   const act = useMutation({
-    mutationFn: (a: TrustAction) => customersService.trust(clubId, b.customer!.id, a),
+    mutationFn: (a: TrustAction) => customersService.trust(clubId, c.id, a),
     onSuccess: (_, a) => {
-      void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      for (const key of ['agenda', 'customers', 'customer']) void qc.invalidateQueries({ queryKey: [key, clubId] });
       toast.success(DONE[a]);
       setConfirmBlock(false);
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const c = b.customer;
-  if (b.kind !== 'booking' || !c?.tier) return null;
   const owner = role === 'owner';
 
   return (
@@ -58,11 +59,11 @@ export function CustomerTrustSection({
         {TIER_LABEL[c.tier]}
         {c.strikes ? <span className="font-normal text-muted-foreground"> · {strikesText(c.strikes)}</span> : null}
       </p>
-      {b.nameMismatch && (
+      {submittedName && (
         <p className="mt-1.5 flex gap-1.5 text-sm">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
           <span>
-            Reservó como <b>«{b.submittedName}»</b>, pero ese número lo tenés como <b>«{c.name}»</b>. Puede ser otra
+            Reservó como <b>«{submittedName}»</b>, pero ese número lo tenés como <b>«{c.name}»</b>. Puede ser otra
             persona usando ese teléfono.
           </span>
         </p>

@@ -1,16 +1,16 @@
 'use client';
 
-import { CalendarDays, Repeat, Settings, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Repeat, Settings, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ClubSwitch } from '@/components/layout/club-switch';
 import { LogoutButton } from '@/components/layout/logout-button';
 import { cn } from '@/lib/utils';
 
-// "Clientes" vuelve al menú cuando exista la pantalla (PENDIENTES.md): un "Próximamente" en el piloto confunde.
 const ITEMS: { path: string; label: string; icon: LucideIcon }[] = [
   { path: 'hoy', label: 'Agenda', icon: CalendarDays },
   { path: 'turnos-fijos', label: 'Fijos', icon: Repeat },
+  { path: 'clientes', label: 'Clientes', icon: Users },
   { path: 'club', label: 'Club', icon: Settings },
 ];
 

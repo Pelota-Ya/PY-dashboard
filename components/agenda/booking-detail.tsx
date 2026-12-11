@@ -131,7 +131,14 @@ export function BookingDetail({
       ) : (
         <>
           <TurnSection clubId={clubId} booking={b} courtName={courtName} timezone={timezone} />
-          <CustomerTrustSection clubId={clubId} booking={b} role={role} />
+          {b.kind === 'booking' && b.customer?.tier && (
+            <CustomerTrustSection
+              clubId={clubId}
+              customer={{ ...b.customer, tier: b.customer.tier }}
+              submittedName={b.nameMismatch ? b.submittedName : null}
+              role={role}
+            />
+          )}
           <BookingOutcomeActions
             clubId={clubId}
             booking={b}
