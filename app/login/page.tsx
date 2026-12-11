@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { Eye, EyeOff } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -47,7 +48,18 @@ export default function LoginPage() {
     <main className="min-h-dvh">
       <header className="relative overflow-hidden bg-primary px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-10 text-primary-foreground">
         <span aria-hidden className="absolute -top-10 -right-16 size-64 rounded-full border-2 border-white/20" />
-        <p className="relative font-[family-name:var(--font-display)] text-2xl font-extrabold">Pelota Ya · Panel</p>
+        <p className="relative flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-bold">
+          <Image
+            src="/brand/logo-oscuro.svg"
+            alt="Pelota Ya"
+            width={906}
+            height={209}
+            priority
+            unoptimized
+            className="h-7 w-auto"
+          />
+          <span>Panel</span>
+        </p>
         <h1 className="relative mt-6 text-[40px] leading-none font-bold">Hola de nuevo</h1>
         <p className="relative mt-1.5 opacity-90">Entrá para ver la agenda de hoy.</p>
       </header>

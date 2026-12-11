@@ -15,6 +15,7 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
+  // brand/ e íconos: el login los muestra antes de que haya sesión.
   // /clave/<token>: el dueño elige su contraseña con el link de WhatsApp, todavía sin sesión.
-  matcher: ['/((?!login(?:/|$)|clave/|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!login(?:/|$)|clave/|brand/|icon\\.svg|apple-icon\\.png|_next/static|_next/image|favicon.ico).*)'],
 };
