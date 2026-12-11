@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { InviteStaffSheet } from '@/components/club/invite-staff-sheet';
 import { StaffLink } from '@/components/club/staff-link';
+import { BreakableEmail } from '@/components/breakable-email';
 import { Sheet } from '@/components/sheet';
 import { Button, Card, SectionLabel, SkeletonLine } from '@/components/ui-pasto';
 import { formatPhone } from '@/lib/format';
@@ -66,12 +67,12 @@ export function TeamSection({ clubId, clubName }: { clubId: string; clubName: st
               <div className="min-w-0">
                 <p className="font-bold break-words">
                   {m.name}{' '}
-                  <span className="text-[13px] font-normal text-muted-foreground">
+                  <span className="text-[13px] font-normal whitespace-nowrap text-muted-foreground">
                     · {m.role === 'owner' ? 'Todo el club' : 'Agenda y turnos'}
                   </span>
                 </p>
                 <p className="text-[13px] text-muted-foreground">
-                  <span className="break-all">{m.email}</span>
+                  <BreakableEmail email={m.email} />
                   {/* El celular no se corta a la mitad: pasa entero a la línea de abajo. */}
                   {m.phone && <span className="whitespace-nowrap"> · {formatPhone(m.phone)}</span>}
                 </p>

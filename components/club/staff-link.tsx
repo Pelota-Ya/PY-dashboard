@@ -2,6 +2,7 @@
 
 import { Check, Copy, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
+import { BreakableEmail } from '@/components/breakable-email';
 import { buttonVariants, Button, inputClass } from '@/components/ui-pasto';
 import type { ClubMember, PasswordLink } from '@/lib/types/panel';
 import { staffInviteNotice, whatsappUrl } from '@/lib/whatsapp';
@@ -38,17 +39,15 @@ export function StaffLink({
     <div className="flex flex-col gap-3">
       <p>
         Mandale este link a <b>{member.name}</b> para que elija su contraseña. Vence en 3 días y sirve una vez. Después
-        entra con <b className="break-all">{member.email}</b>.
+        entra con{' '}
+        <b>
+          <BreakableEmail email={member.email} />
+        </b>
+        .
       </p>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold">Link</span>
-        <input
-          id="staff-link"
-          readOnly
-          value={url}
-          onFocus={(e) => e.currentTarget.select()}
-          className={inputClass}
-        />
+        <input id="staff-link" readOnly value={url} onFocus={(e) => e.currentTarget.select()} className={inputClass} />
       </label>
       {wa && (
         <a href={wa} target="_blank" rel="noreferrer" className={buttonVariants()}>
