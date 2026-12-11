@@ -8,7 +8,14 @@ import type { ClubRole } from '@/lib/types/panel';
  * Rol del usuario en este club, para ocultar lo que no puede hacer.
  * La UI no es seguridad: la API vuelve a chequear el rol en cada acción.
  */
-export function useClubRole(clubId: string): { role: ClubRole | null; isLoading: boolean; error: Error | null } {
+export function useClubRole(clubId: string): {
+  role: ClubRole | null;
+  /** Ve el Resumen: el dueño siempre, un encargado si el dueño le dio acceso. */
+  canSeeStats: boolean;
+  isLoading: boolean;
+  error: Error | null;
+} {
   const me = useQuery({ queryKey: ['me'], queryFn: authService.me, staleTime: 5 * 60_000 });
-  return { role: me.data?.clubs.find((c) => c.id === clubId)?.role ?? null, isLoading: me.isLoading, error: me.error };
+  const club = me.data?.clubs.find((c) => c.id === clubId);
+  return { role: club?.role ?? null, canSeeStats: !!club?.canSeeStats, isLoading: me.isLoading, error: me.error };
 }

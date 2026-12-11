@@ -6,7 +6,7 @@ Panel del **club** (dueño y encargados). Es lo que el cliente que paga usa todo
 
 **Comandos:** `npm run dev` (http://localhost:3002, necesita la API en 3001 y el seed) · `npm run lint && npm run typecheck && npm test && npm run build` · `npm run e2e` (Playwright contra la API real, celular y compu; skill `e2e-playwright`). Lógica pura de la agenda en `lib/agenda.ts` y esquema del formulario en `lib/schemas/booking.ts`, ambos con tests.
 
-**Rutas reales hoy:** `/login`, `/` (redirige al primer club), `/[clubId]/hoy?fecha=`, `/[clubId]/turnos-fijos`, `/[clubId]/club`. La tabla de abajo es el plan completo.
+**Rutas reales hoy:** `/login`, `/` (redirige al primer club), `/[clubId]/hoy?fecha=`, `/[clubId]/turnos-fijos`, `/[clubId]/resumen?periodo=` (métricas; solo el dueño y los encargados con acceso, propuesta M1 "Tablero" de `pelota-ya-diseno/propuestas/metricas/`; lógica de presentación en `lib/stats.ts`, la API calcula todo), `/[clubId]/clientes`, `/[clubId]/club`. La tabla de abajo es el plan completo.
 
 ## Objetivo de UX
 
