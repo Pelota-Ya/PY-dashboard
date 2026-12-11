@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { toMinutes } from '@/lib/schemas/court';
+import { isArPhone, PERSON_NAME, PERSON_NAME_MESSAGE, PHONE_MESSAGE } from '@/lib/input-rules';
 import { pesosSchema } from '@/lib/schemas/price';
 import type { RecurringBookingInput } from '@/lib/types/panel';
 
@@ -19,11 +20,14 @@ export const recurringSchema = z
       .min(15, 'Mínimo 15 minutos.')
       .max(300, 'Hasta 5 horas.')
       .refine((n) => n % 15 === 0, 'La duración va en múltiplos de 15 minutos.'),
-    customerName: z.string().trim().min(2, 'Cargá el nombre.').max(60, 'Hasta 60 letras.'),
-    customerPhone: z
+    customerName: z
       .string()
       .trim()
-      .refine((v) => v.replace(/\D/g, '').length >= 8, 'Cargá un celular válido.'),
+      .min(1, 'Cargá el nombre.')
+      .min(2, 'Al menos 2 letras.')
+      .max(60, 'Hasta 60 letras.')
+      .regex(PERSON_NAME, PERSON_NAME_MESSAGE),
+    customerPhone: z.string().trim().min(1, 'Cargá el celular.').refine(isArPhone, PHONE_MESSAGE),
     label: z.preprocess(optional, z.string().trim().max(60, 'Hasta 60 letras.').optional()),
     // Vacío = el precio de la franja de cada fecha. "38.000" son $38.000, no $38.
     price: z.preprocess(optional, pesosSchema('Ingresá el precio.').optional()),

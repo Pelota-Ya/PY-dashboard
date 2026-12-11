@@ -5,6 +5,7 @@ import { Controller, useFieldArray, type UseFormReturn, useWatch } from 'react-h
 import { Button, inputClass } from '@/components/ui-pasto';
 import { type CourtForm, type CourtValues, EMPTY_BLOCK, lastSlotEnd, WEEK } from '@/lib/schemas/court';
 import { cn } from '@/lib/utils';
+import { inputRule } from '@/lib/input-rules';
 
 const errorText = 'text-[13px] text-destructive';
 
@@ -68,7 +69,7 @@ export function ScheduleFields({ form }: { form: UseFormReturn<CourtForm, unknow
                 <span className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">$</span>
                 <input
                   {...register(`schedule.${i}.price`)}
-                  inputMode="numeric"
+                  {...inputRule('precio', 15)}
                   placeholder="30.000"
                   aria-invalid={!!errors?.[i]?.price}
                   className={cn(inputClass, 'pl-7 font-bold')}
