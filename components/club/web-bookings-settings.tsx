@@ -40,7 +40,10 @@ function ReadOnly({ s }: { s: WebBookingSettings }) {
             ? 'Los jugadores eligen la cancha.'
             : 'La cancha la asigna el sistema: los jugadores eligen deporte y horario.'}
         </li>
-        <li>Números nuevos: hasta {s.maxActiveNew} reservas web activas.</li>
+        <li>
+          Números nuevos: hasta{' '}
+          {s.maxActiveNew === 1 ? '1 reserva web activa' : `${s.maxActiveNew} reservas web activas`}.
+        </li>
         <li>Clientes conocidos: hasta {s.maxActiveKnown}.</li>
         <li>
           {s.requireApprovalForNew
@@ -48,6 +51,7 @@ function ReadOnly({ s }: { s: WebBookingSettings }) {
             : 'Las reservas web se confirman solas.'}
         </li>
         <li>
+          {/* plural-ok: la alerta pide 2 reservas o más y 5 minutos o más */}
           Aviso si entran {s.burstThreshold} reservas de números nuevos en {s.burstWindowMinutes} minutos.
         </li>
       </ul>

@@ -35,6 +35,7 @@ export function BurstBanner({ clubId, timezone, date }: { clubId: string; timezo
         >
           <p className="flex items-center gap-2 font-bold">
             <ShieldAlert className="size-5 shrink-0 text-destructive" aria-hidden />
+            {/* plural-ok: la alerta salta con 2 o más */}
             Entraron {a.burst.count} reservas de números nuevos desde las {formatTime(a.burst.since, timezone)}
           </p>
           <p className="mt-1 text-muted-foreground">
