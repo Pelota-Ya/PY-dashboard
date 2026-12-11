@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { use } from 'react';
 import { ClubLinkSkeleton, CourtsSkeleton, WebBookingsSkeleton } from '@/components/club/club-skeleton';
 import { CourtsSection } from '@/components/club/courts-section';
+import { TeamSection } from '@/components/club/team-section';
 import { TurnViewSettings } from '@/components/club/turn-view-settings';
 import { WebBookingsSettings } from '@/components/club/web-bookings-settings';
 import { ClubSwitch } from '@/components/layout/club-switch';
@@ -12,7 +13,7 @@ import { Card, SectionLabel } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { clubService } from '@/lib/services/panel.service';
 
-/** Datos del club, freno a reservas falsas, canchas y precios (el dueño los edita), cómo ver Hoy y la cuenta. */
+/** Datos del club, freno a reservas falsas, canchas y precios (el dueño los edita), equipo (solo el dueño), cómo ver Hoy y la cuenta. */
 export default function ClubPage({ params }: { params: Promise<{ clubId: string }> }) {
   const { clubId } = use(params);
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
@@ -58,6 +59,7 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
       ) : (
         <CourtsSection clubId={clubId} role={me.role} />
       )}
+      {club.data && me.role === 'owner' && <TeamSection clubId={clubId} clubName={club.data.name} />}
       <SectionLabel>Turnos en juego: cómo ver Hoy</SectionLabel>
       <TurnViewSettings />
       <SectionLabel>Tu cuenta</SectionLabel>
