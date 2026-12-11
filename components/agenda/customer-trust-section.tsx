@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui-pasto';
 import { customersService } from '@/lib/services/panel.service';
@@ -18,14 +18,19 @@ export const TIER_LABEL: Record<CustomerTier, string> = {
 const DONE: Record<TrustAction, string> = {
   trust: 'Marcado de confianza: reserva por la web sin tope',
   block: 'Bloqueado: ya no puede reservar por la web',
+  untrust: 'Ya no es de confianza: reserva con los topes normales',
   reset: 'Listo: vuelve a reservar con los topes normales',
 };
 
 const strikesText = (n: number) => (n === 1 ? '1 faltazo en 90 días' : `${n} faltazos en 90 días`);
 
+/** Faltazos en 90 días que bloquean para la web (STRIKES_TO_BLOCK de la API). */
+const STRIKES_TO_BLOCK = 2;
+
 /**
  * Nivel de confianza del cliente y acciones del club. Bloquear lo puede hacer cualquier encargado;
- * marcar de confianza o desbloquear, solo el dueño (la API lo vuelve a chequear).
+ * marcar o quitar la confianza y desbloquear, solo el dueño (la API lo vuelve a chequear).
+ * Quitar la confianza conserva los faltazos; desbloquear los borra.
  */
 export function CustomerTrustSection({
   clubId,
@@ -40,18 +45,30 @@ export function CustomerTrustSection({
   role: ClubRole | null;
 }) {
   const qc = useQueryClient();
-  const [confirmBlock, setConfirmBlock] = useState(false);
+  const [confirming, setConfirming] = useState<'block' | 'untrust' | null>(null);
+  // Tras cada acción aparece otro botón en el mismo lugar: una pausa evita que un doble toque lo active.
+  const [cooling, setCooling] = useState(false);
+  useEffect(() => {
+    if (!cooling) return;
+    const t = setTimeout(() => setCooling(false), 700);
+    return () => clearTimeout(t);
+  }, [cooling]);
   const act = useMutation({
     mutationFn: (a: TrustAction) => customersService.trust(clubId, c.id, a),
-    onSuccess: (_, a) => {
+    onSuccess: (res, a) => {
       for (const key of ['agenda', 'customers', 'customer']) void qc.invalidateQueries({ queryKey: [key, clubId] });
-      toast.success(DONE[a]);
-      setConfirmBlock(false);
+      toast.success(
+        a === 'untrust' && res.tier === 'blocked' ? 'Ya no es de confianza: quedó bloqueado para la web' : DONE[a],
+      );
+      setConfirming(null);
+      setCooling(true);
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const owner = role === 'owner';
+  const busy = act.isPending || cooling;
+  const untrustBlocks = (c.strikes ?? 0) >= STRIKES_TO_BLOCK;
 
   return (
     <section className="mt-5 rounded-[var(--radius)] border p-3.5" aria-label="Confianza del cliente">
@@ -69,16 +86,20 @@ export function CustomerTrustSection({
         </p>
       )}
 
-      {confirmBlock ? (
+      {confirming ? (
         <div className="mt-3">
           <p className="text-sm">
-            {c.name} no va a poder reservar más por la web (sí llamándote). Los turnos que ya tiene no se cancelan.
+            {confirming === 'block'
+              ? `${c.name} no va a poder reservar más por la web (sí llamándote).`
+              : // plural-ok: esta confirmación solo aparece con STRIKES_TO_BLOCK (2) o más faltazos
+                `¿Le quitás la confianza? Con ${c.strikes} faltazos queda bloqueado para la web (sí puede reservar llamándote).`}{' '}
+            Los turnos que ya tiene no se cancelan.
           </p>
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <Button size="md" variant="danger" disabled={act.isPending} onClick={() => act.mutate('block')}>
-              Sí, bloquear
+            <Button size="md" variant="danger" disabled={busy} onClick={() => act.mutate(confirming)}>
+              {confirming === 'block' ? 'Sí, bloquear' : 'Sí, quitar'}
             </Button>
-            <Button size="md" variant="ghost" onClick={() => setConfirmBlock(false)}>
+            <Button size="md" variant="ghost" onClick={() => setConfirming(null)}>
               No, volver
             </Button>
           </div>
@@ -87,22 +108,27 @@ export function CustomerTrustSection({
         <div className="mt-3 flex flex-wrap gap-2">
           {c.tier === 'blocked' ? (
             owner && (
-              <Button size="md" variant="ghost" disabled={act.isPending} onClick={() => act.mutate('reset')}>
+              <Button size="md" variant="ghost" disabled={busy} onClick={() => act.mutate('reset')}>
                 Desbloquear
               </Button>
             )
           ) : (
             <>
-              <Button size="md" variant="ghost" onClick={() => setConfirmBlock(true)}>
+              <Button size="md" variant="ghost" disabled={busy} onClick={() => setConfirming('block')}>
                 Bloquear para la web
               </Button>
               {owner &&
                 (c.tier === 'trusted' ? (
-                  <Button size="md" variant="ghost" disabled={act.isPending} onClick={() => act.mutate('reset')}>
+                  <Button
+                    size="md"
+                    variant="ghost"
+                    disabled={busy}
+                    onClick={() => (untrustBlocks ? setConfirming('untrust') : act.mutate('untrust'))}
+                  >
                     Quitar confianza
                   </Button>
                 ) : (
-                  <Button size="md" variant="ghost" disabled={act.isPending} onClick={() => act.mutate('trust')}>
+                  <Button size="md" variant="ghost" disabled={busy} onClick={() => act.mutate('trust')}>
                     Marcar de confianza
                   </Button>
                 ))}
