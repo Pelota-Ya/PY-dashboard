@@ -44,3 +44,119 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  e2e:
+    name: E2E (Playwright, mobile)
+    # Fork PRs get no secrets (the API repo is private): they run lint/tests only.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: pelotaya
+          POSTGRES_PASSWORD: pelotaya_ci
+          POSTGRES_DB: pelotaya
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pelotaya -d pelotaya"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # API (PY-backend, checked out next to this repo, like in the workspace)
+      DATABASE_URL: postgres://pelotaya:pelotaya_ci@localhost:5432/pelotaya
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3002,http://localhost:3003
+      TRUST_PROXY_HOPS: 0
+      # Cloudflare's public Turnstile test keys (always pass). Not secrets.
+      TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+      NEXT_TELEMETRY_DISABLED: 1
+      E2E_API_DIR: ../api
+
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: app
+
+      # Same-named branch in PY-backend if it exists (sibling PRs), else the PR base, else develop.
+      - name: Pick the API branch
+        id: api
+        working-directory: .
+        env:
+          TOKEN: ${{ secrets.API_REPO_TOKEN }}
+          # Via env, never pasted into the script: a branch name could carry shell code.
+          HEAD: ${{ github.head_ref || github.ref_name }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Missing API_REPO_TOKEN secret (read access to Pelota-Ya/PY-backend). See the e2e-playwright skill."
+            exit 1
+          fi
+          auth="Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          for ref in "$HEAD" "$BASE" develop; do
+            if [ -n "$ref" ] && git -c http.extraHeader="$auth" ls-remote --exit-code https://github.com/Pelota-Ya/PY-backend.git "refs/heads/$ref" >/dev/null; then
+              echo "ref=$ref" >> "$GITHUB_OUTPUT"
+              echo "API branch: $ref"
+              exit 0
+            fi
+          done
+          exit 1
+
+      - uses: actions/checkout@v5
+        with:
+          repository: Pelota-Ya/PY-backend
+          ref: ${{ steps.api.outputs.ref }}
+          token: ${{ secrets.API_REPO_TOKEN }}
+          # The token must not stay in api/.git/config while npm ci runs third-party install scripts.
+          persist-credentials: false
+          path: api
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: app/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            api/package-lock.json
+
+      # Throwaway secrets per run, like the API's own CI.
+      - name: Generate API secrets
+        run: |
+          echo "JWT_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+          echo "TOTP_ENCRYPTION_KEY=$(node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))")" >> "$GITHUB_ENV"
+
+      - name: Build the API and migrate
+        working-directory: api
+        run: |
+          npm ci
+          npm run build
+          npm run migration:run
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E
+        run: npm run e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            app/playwright-report
+            app/test-results
+          retention-days: 7
