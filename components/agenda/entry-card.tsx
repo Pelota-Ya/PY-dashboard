@@ -85,8 +85,8 @@ export function EntryCard({
           {entry.courtName} · {time}
           {b.customer && (
             <>
-              {' · '}
-              <span className="whitespace-nowrap">{formatPhone(b.customer.phone)}</span>
+              {/* El "·" va con el celular: si no entra en la línea, bajan juntos (no queda colgando). */}{' '}
+              <span className="whitespace-nowrap">· {formatPhone(b.customer.phone)}</span>
             </>
           )}
         </span>
