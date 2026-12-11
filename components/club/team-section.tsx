@@ -36,6 +36,18 @@ export function TeamSection({ clubId, clubName }: { clubId: string; clubName: st
       setRemoving(null);
     },
   });
+  // Se guarda al tocarlo: es un sí o no por persona, no hace falta un botón Guardar.
+  const statsAccess = useMutation({
+    mutationFn: ({ m, canSeeStats }: { m: ClubMember; canSeeStats: boolean }) =>
+      membersService.update(clubId, m.id, { canSeeStats }),
+    onSuccess: (updated) => {
+      qc.setQueryData<ClubMember[]>(['members', clubId], (old) => old?.map((x) => (x.id === updated.id ? updated : x)));
+      toast.success(
+        updated.canSeeStats ? `${updated.name} ya puede ver el resumen` : `${updated.name} ya no ve el resumen`,
+      );
+    },
+    onError: (e) => toast.error(e.message),
+  });
   const list = members.data ?? [];
   const staffCount = list.filter((m) => m.role === 'staff').length;
 
@@ -43,7 +55,8 @@ export function TeamSection({ clubId, clubName }: { clubId: string; clubName: st
     <>
       <SectionLabel>Equipo</SectionLabel>
       <p className="-mt-1 mb-3 text-[13px] text-muted-foreground">
-        Los encargados manejan la agenda y los turnos. Las canchas, los precios y los ajustes los cambiás solo vos.
+        Los encargados manejan la agenda y los turnos. Las canchas, los precios y los ajustes los cambiás solo vos. El
+        resumen lo ven solo los que vos elijas.
       </p>
       {members.isLoading && (
         <Card className="flex flex-col gap-3 p-4" aria-busy="true">
@@ -84,6 +97,23 @@ export function TeamSection({ clubId, clubName }: { clubId: string; clubName: st
                   </p>
                 )}
               </div>
+              {m.role === 'staff' && (
+                <label className="flex min-h-11 items-start gap-3 py-1">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-5 accent-[var(--primary)]"
+                    checked={m.canSeeStats}
+                    disabled={statsAccess.isPending && statsAccess.variables?.m.id === m.id}
+                    onChange={(e) => statsAccess.mutate({ m, canSeeStats: e.target.checked })}
+                  />
+                  <span>
+                    Puede ver el resumen
+                    <span className="block text-[13px] text-muted-foreground">
+                      Ocupación, ingresos y faltazos del club.
+                    </span>
+                  </span>
+                </label>
+              )}
               {m.role === 'staff' && (
                 <div className="flex flex-wrap gap-2">
                   {m.status === 'invited' && (

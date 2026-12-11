@@ -1,15 +1,17 @@
 'use client';
 
-import { CalendarDays, Repeat, Settings, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarDays, Repeat, Settings, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ClubSwitch } from '@/components/layout/club-switch';
 import { LogoutButton } from '@/components/layout/logout-button';
+import { useClubRole } from '@/hooks/use-club-role';
 import { cn } from '@/lib/utils';
 
 const ITEMS: { path: string; label: string; icon: LucideIcon }[] = [
   { path: 'hoy', label: 'Agenda', icon: CalendarDays },
   { path: 'turnos-fijos', label: 'Fijos', icon: Repeat },
+  { path: 'resumen', label: 'Resumen', icon: BarChart3 },
   { path: 'clientes', label: 'Clientes', icon: Users },
   { path: 'club', label: 'Club', icon: Settings },
 ];
@@ -18,6 +20,9 @@ const ITEMS: { path: string; label: string; icon: LucideIcon }[] = [
 export function PanelNav({ clubId, clubName }: { clubId: string; clubName: string | undefined }) {
   const pathname = usePathname();
   const isActive = (p: string) => pathname.startsWith(`/${clubId}/${p}`);
+  // El Resumen tiene la plata del club: solo aparece para quien puede verlo.
+  const { canSeeStats } = useClubRole(clubId);
+  const items = ITEMS.filter((i) => i.path !== 'resumen' || canSeeStats);
   return (
     <>
       {/* Fija al alto de la pantalla: con una agenda larga, "Cerrar sesión" quedaba al final de la página. */}
@@ -26,7 +31,7 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
           name={clubName}
           className="mb-3 px-2 font-[family-name:var(--font-display)] text-xl leading-tight font-bold text-white"
         />
-        {ITEMS.map(({ path, label, icon: Icon }) => (
+        {items.map(({ path, label, icon: Icon }) => (
           <Link
             key={path}
             href={`/${clubId}/${path}`}
@@ -45,7 +50,7 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
         aria-label="Secciones"
         className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t bg-card pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:hidden"
       >
-        {ITEMS.map(({ path, label, icon: Icon }) => (
+        {items.map(({ path, label, icon: Icon }) => (
           <Link
             key={path}
             href={`/${clubId}/${path}`}
