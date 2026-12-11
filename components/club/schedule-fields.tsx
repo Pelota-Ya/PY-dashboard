@@ -79,6 +79,7 @@ export function ScheduleFields({ form }: { form: UseFormReturn<CourtForm, unknow
           </div>
           {lastEnds[i] && (
             <p className="text-[13px] text-muted-foreground">
+              {/* plural-ok: los turnos duran 30 minutos o más */}
               Con turnos de {slotMinutes} minutos, el último termina a las {lastEnds[i]}.
             </p>
           )}
