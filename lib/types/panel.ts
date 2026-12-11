@@ -62,7 +62,7 @@ export interface WebBookingSettings {
 
 /** Nivel de confianza de un número en el club. blocked = no puede reservar por la web. */
 export type CustomerTier = 'new' | 'known' | 'trusted' | 'blocked';
-export type TrustAction = 'trust' | 'block' | 'reset';
+export type TrustAction = 'trust' | 'block' | 'untrust' | 'reset';
 export type BookingStatus = 'confirmed' | 'pending_approval' | 'cancelled' | 'no_show' | 'completed';
 
 /** Jugador del club en la lista. Jugados y faltazos incluyen los de canchas borradas; `strikes`, los de 90 días. */
