@@ -20,6 +20,7 @@ import { localInstant, manualBookingSchema, toApiInput, type ManualBookingForm }
 import { bookingsService, clubService } from '@/lib/services/panel.service';
 import type { Agenda } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
+import { inputRule } from '@/lib/input-rules';
 
 export interface NewBookingPrefill {
   courtId?: string;
@@ -43,6 +44,7 @@ export function NewBookingSheet({
   const qc = useQueryClient();
   const firstCourt = agenda.courts.find((c) => c.id === prefill.courtId) ?? agenda.courts[0];
   const form = useForm<ManualBookingForm, unknown, z.output<typeof manualBookingSchema>>({
+    mode: 'onTouched',
     resolver: zodResolver(manualBookingSchema),
     defaultValues: {
       kind: 'booking',
@@ -159,9 +161,11 @@ export function NewBookingSheet({
               <span className="text-sm font-semibold">Cliente</span>
               <input
                 {...register('customerName')}
+                {...inputRule('nombre', 60)}
                 autoComplete="off"
                 placeholder="Nombre"
                 aria-invalid={!!formState.errors.customerName}
+                aria-describedby={formState.errors.customerName ? 'customerName-error' : undefined}
                 className={inputClass}
               />
               {err('customerName')}
@@ -170,9 +174,10 @@ export function NewBookingSheet({
               <span className="text-sm font-semibold">Celular</span>
               <input
                 {...register('customerPhone')}
-                inputMode="tel"
+                {...inputRule('telefono', 20)}
                 placeholder="11 2345-6789"
                 aria-invalid={!!formState.errors.customerPhone}
+                aria-describedby={formState.errors.customerPhone ? 'customerPhone-error' : undefined}
                 className={inputClass}
               />
               {err('customerPhone')}
@@ -181,7 +186,14 @@ export function NewBookingSheet({
         ) : (
           <label className="flex flex-col gap-1.5">
             <span className="text-sm font-semibold">Motivo</span>
-            <input {...register('blockReason')} placeholder="Lluvia, mantenimiento, torneo…" className={inputClass} />
+            <input
+              {...register('blockReason')}
+              maxLength={80}
+              placeholder="Lluvia, mantenimiento, torneo…"
+              aria-invalid={!!formState.errors.blockReason}
+              aria-describedby={formState.errors.blockReason ? 'blockReason-error' : undefined}
+              className={inputClass}
+            />
             {err('blockReason')}
           </label>
         )}
@@ -266,7 +278,7 @@ export function NewBookingSheet({
                 <span className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">$</span>
                 <input
                   {...register('price')}
-                  inputMode="numeric"
+                  {...inputRule('precio', 15)}
                   aria-invalid={!!formState.errors.price}
                   aria-describedby={formState.errors.price ? 'price-error' : undefined}
                   className={cn(inputClass, 'pl-7 text-right font-bold')}

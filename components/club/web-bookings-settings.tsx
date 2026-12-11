@@ -10,9 +10,10 @@ import { ApiError } from '@/lib/api-client';
 import { webBookingsSchema, type WebBookingsForm } from '@/lib/schemas/web-bookings';
 import { clubService } from '@/lib/services/panel.service';
 import type { ClubRole, WebBookingSettings } from '@/lib/types/panel';
+import { inputRule } from '@/lib/input-rules';
 
 const field =
-  'h-12 w-20 rounded-[var(--radius)] border-[1.5px] bg-card px-3 text-center text-base tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-primary/15';
+  'h-12 w-20 rounded-[var(--radius)] border-[1.5px] bg-card px-3 text-center text-base tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-[invalid=true]:border-destructive';
 
 /**
  * Freno al acaparamiento de turnos. El dueño lo ajusta; el encargado lo ve en modo lectura
@@ -63,6 +64,7 @@ function ReadOnly({ s }: { s: WebBookingSettings }) {
 function Editor({ clubId, settings }: { clubId: string; settings: WebBookingSettings }) {
   const qc = useQueryClient();
   const form = useForm<WebBookingsForm, unknown, z.output<typeof webBookingsSchema>>({
+    mode: 'onTouched',
     resolver: zodResolver(webBookingsSchema),
     defaultValues: settings,
   });
@@ -79,9 +81,11 @@ function Editor({ clubId, settings }: { clubId: string; settings: WebBookingSett
       else toast.error(e.message);
     },
   });
+  const described = (name: keyof WebBookingsForm) =>
+    formState.errors[name] ? { 'aria-invalid': true, 'aria-describedby': `${name}-error` } : {};
   const err = (name: keyof WebBookingsForm) =>
     formState.errors[name] ? (
-      <p role="alert" className="text-[13px] text-destructive">
+      <p id={`${name}-error`} role="alert" className="text-[13px] text-destructive">
         {formState.errors[name]?.message}
       </p>
     ) : null;
@@ -107,7 +111,12 @@ function Editor({ clubId, settings }: { clubId: string; settings: WebBookingSett
               Número nuevo
               <span className="block text-[13px] text-muted-foreground">Nunca jugó en el club</span>
             </span>
-            <input type="number" inputMode="numeric" min={1} max={20} className={field} {...register('maxActiveNew')} />
+            <input
+              {...inputRule('entero', 2)}
+              className={field}
+              {...register('maxActiveNew')}
+              {...described('maxActiveNew')}
+            />
           </label>
           {err('maxActiveNew')}
           <label className="flex items-center justify-between gap-3">
@@ -116,12 +125,10 @@ function Editor({ clubId, settings }: { clubId: string; settings: WebBookingSett
               <span className="block text-[13px] text-muted-foreground">Ya jugó y no faltó después</span>
             </span>
             <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={50}
+              {...inputRule('entero', 2)}
               className={field}
               {...register('maxActiveKnown')}
+              {...described('maxActiveKnown')}
             />
           </label>
           {err('maxActiveKnown')}
@@ -150,23 +157,19 @@ function Editor({ clubId, settings }: { clubId: string; settings: WebBookingSett
           <div className="flex flex-wrap items-center gap-2">
             <span>Avisame si entran</span>
             <input
-              type="number"
-              inputMode="numeric"
+              {...inputRule('entero', 2)}
               aria-label="Cantidad de reservas de números nuevos"
-              min={2}
-              max={50}
               className={field}
               {...register('burstThreshold')}
+              {...described('burstThreshold')}
             />
             <span>reservas de números nuevos en</span>
             <input
-              type="number"
-              inputMode="numeric"
+              {...inputRule('entero', 3)}
               aria-label="En cuántos minutos"
-              min={5}
-              max={240}
               className={field}
               {...register('burstWindowMinutes')}
+              {...described('burstWindowMinutes')}
             />
             <span>minutos.</span>
           </div>
