@@ -63,6 +63,36 @@ export interface WebBookingSettings {
 /** Nivel de confianza de un número en el club. blocked = no puede reservar por la web. */
 export type CustomerTier = 'new' | 'known' | 'trusted' | 'blocked';
 export type TrustAction = 'trust' | 'block' | 'reset';
+export type BookingStatus = 'confirmed' | 'pending_approval' | 'cancelled' | 'no_show' | 'completed';
+
+/** Jugador del club en la lista. Jugados y faltazos incluyen los de canchas borradas; `strikes`, los de 90 días. */
+export interface CustomerSummary {
+  id: string;
+  name: string;
+  phone: string;
+  tier: CustomerTier;
+  strikes: number;
+  played: number;
+  noShows: number;
+  upcoming: number;
+  lastPlayedAt: string | null;
+  nextAt: string | null;
+}
+
+export interface CustomerBooking {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  courtName: string;
+  status: BookingStatus;
+  source: 'web' | 'manual' | 'recurring';
+}
+
+/** Ficha: próximos turnos (el más cercano primero) y los últimos 20 ya empezados (el más nuevo primero). */
+export interface CustomerDetail extends CustomerSummary {
+  upcomingBookings: CustomerBooking[];
+  history: CustomerBooking[];
+}
 
 export interface PanelCourt {
   id: string;
@@ -97,7 +127,7 @@ export interface PanelBooking {
   courtId: string;
   startsAt: string;
   endsAt: string;
-  status: 'confirmed' | 'pending_approval' | 'cancelled' | 'no_show' | 'completed';
+  status: BookingStatus;
   kind: 'booking' | 'block';
   source: BookingSource;
   code: string | null;
