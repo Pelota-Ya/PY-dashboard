@@ -4,6 +4,8 @@ import type {
   ClubAlerts,
   ClubMember,
   CourtDeletion,
+  CustomerDetail,
+  CustomerSummary,
   CourtInput,
   CustomerTier,
   ManualBookingInput,
@@ -83,7 +85,17 @@ export const membersService = {
     api<void>(`${club(clubId)}/members/${encodeURIComponent(memberId)}`, { method: 'DELETE' }),
 };
 
+/** Página de la lista de jugadores (la API manda hasta 100; el panel pide de a 50). */
+export const CUSTOMERS_PAGE = 50;
+
 export const customersService = {
+  /** Por nombre sin tildes; `q` busca por nombre o celular (completo o en parte). */
+  list: (clubId: string, q: string, offset: number) =>
+    api<{ total: number; items: CustomerSummary[] }>(
+      `${club(clubId)}/customers?${new URLSearchParams({ ...(q && { q }), limit: String(CUSTOMERS_PAGE), offset: String(offset) })}`,
+    ),
+  detail: (clubId: string, customerId: string) =>
+    api<CustomerDetail>(`${club(clubId)}/customers/${encodeURIComponent(customerId)}`),
   /** block: cualquier encargado. trust y reset: solo el dueño. */
   trust: (clubId: string, customerId: string, action: TrustAction) =>
     api<{ tier: CustomerTier; strikes: number }>(`${club(clubId)}/customers/${encodeURIComponent(customerId)}/trust`, {
