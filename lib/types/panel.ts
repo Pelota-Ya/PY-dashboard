@@ -9,6 +9,30 @@ export interface Me {
   clubs: { id: string; name: string; slug: string; role: ClubRole }[];
 }
 
+/** Persona del equipo del club. `invited`: todavía no eligió su contraseña (no puede entrar). */
+export interface ClubMember {
+  id: string;
+  userId: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: ClubRole;
+  status: 'active' | 'invited';
+  lastActiveAt: string | null;
+}
+
+/** Link de un solo uso para elegir la contraseña: `<panel>/clave/<token>`, vence a las 72 h. */
+export interface PasswordLink {
+  token: string;
+  expiresAt: string;
+}
+
+export interface StaffInput {
+  name: string;
+  email: string;
+  phone?: string;
+}
+
 /** A quién saluda la pantalla del link para elegir la contraseña. */
 export interface PasswordLinkPreview {
   name: string;

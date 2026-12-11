@@ -2,6 +2,7 @@ import { api } from '@/lib/api-client';
 import type {
   Agenda,
   ClubAlerts,
+  ClubMember,
   CourtDeletion,
   CourtInput,
   CustomerTier,
@@ -10,9 +11,11 @@ import type {
   PanelBooking,
   PanelClub,
   PanelCourt,
+  PasswordLink,
   PasswordLinkPreview,
   RecurringBooking,
   RecurringBookingInput,
+  StaffInput,
   TrustAction,
   WebBookingSettings,
 } from '@/lib/types/panel';
@@ -61,6 +64,23 @@ export const clubService = {
   /** Solo el dueño. */
   updateWebBookings: (clubId: string, s: WebBookingSettings) =>
     api<WebBookingSettings>(`${club(clubId)}/settings/web-bookings`, { method: 'PATCH', body: JSON.stringify(s) }),
+};
+
+/** Equipo del club (solo el dueño): encargados que manejan la agenda. */
+export const membersService = {
+  list: (clubId: string) => api<ClubMember[]>(`${club(clubId)}/members`),
+  /** Solo emails nuevos: uno que ya tiene cuenta da EMAIL_TAKEN (lo suma el equipo). */
+  invite: (clubId: string, input: StaffInput) =>
+    api<{ member: ClubMember; link: PasswordLink }>(`${club(clubId)}/members`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+  /** Link nuevo mientras no eligió su contraseña. Anula el anterior. */
+  newLink: (clubId: string, memberId: string) =>
+    api<PasswordLink>(`${club(clubId)}/members/${encodeURIComponent(memberId)}/link`, { method: 'POST' }),
+  /** Pierde el acceso al club en el momento. */
+  remove: (clubId: string, memberId: string) =>
+    api<void>(`${club(clubId)}/members/${encodeURIComponent(memberId)}`, { method: 'DELETE' }),
 };
 
 export const customersService = {

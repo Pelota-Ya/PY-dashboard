@@ -53,3 +53,12 @@ export function recurringNotice(kind: 'approved' | 'rejected', t: RecurringNotic
     ? `${hi} ¡Listo! Te dejamos fijo ${slot}, empezando el ${t.day}. Si alguna semana no pueden venir, avisanos.`
     : `${hi} Por ahora no podemos dejarte fijo ${slot}, pero tu turno del ${t.day} sigue en pie. Si querés, vemos otro horario.`;
 }
+
+/** Invitación a un encargado: el link para elegir su contraseña y con qué email entra después. */
+export function staffInviteNotice(t: { name: string; clubName: string; link: string; email: string }): string {
+  return (
+    `Hola ${t.name.trim().split(/\s+/)[0]}, te sumamos al equipo de ${t.clubName} en Pelota Ya. ` +
+    `Elegí tu contraseña en este link (vence en 3 días y sirve una vez): ${t.link} ` +
+    `Después entrás al panel con tu email ${t.email}.`
+  );
+}
