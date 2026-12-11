@@ -46,6 +46,7 @@ export function CourtSheet({
   const [id] = useState(() => crypto.randomUUID());
   const [warning, setWarning] = useState<Warning>(null);
   const form = useForm<CourtForm, unknown, CourtValues>({
+    mode: 'onTouched',
     resolver: zodResolver(courtSchema),
     defaultValues: toCourtForm(court, courts.at(-1), courts.length),
   });
@@ -99,6 +100,7 @@ export function CourtSheet({
           <span className="text-sm font-semibold">Nombre</span>
           <input
             {...register('name')}
+            maxLength={60}
             autoComplete="off"
             aria-invalid={!!formState.errors.name}
             className={inputClass}
@@ -114,8 +116,12 @@ export function CourtSheet({
             autoComplete="off"
             maxLength={100}
             placeholder="Sintético · techada"
+            aria-invalid={!!formState.errors.description}
             className={inputClass}
           />
+          {formState.errors.description && (
+            <span className="text-[13px] text-destructive">{formState.errors.description.message}</span>
+          )}
         </label>
         <div className="grid grid-cols-2 gap-3">
           <label className="flex flex-col gap-1.5">

@@ -1,5 +1,6 @@
 import { TZDate } from '@date-fns/tz';
 import { z } from 'zod';
+import { isArPhone, PERSON_NAME, PERSON_NAME_MESSAGE, PHONE_MESSAGE } from '@/lib/input-rules';
 import { pesosSchema } from '@/lib/schemas/price';
 import type { ManualBookingInput } from '@/lib/types/panel';
 
@@ -24,14 +25,20 @@ export const manualBookingSchema = z
       (v) => (v === '' || v === null || v === undefined ? undefined : String(v)),
       pesosSchema('Ingresá el precio.').optional(),
     ),
-    blockReason: z.string().trim().optional(),
+    blockReason: z.string().trim().max(80, 'Hasta 80 letras.').optional(),
   })
   .superRefine((v, ctx) => {
     if (v.kind === 'booking') {
-      if (!v.customerName || v.customerName.length < 2)
-        ctx.addIssue({ code: 'custom', path: ['customerName'], message: 'Cargá el nombre.' });
-      if (!v.customerPhone || v.customerPhone.replace(/\D/g, '').length < 8)
-        ctx.addIssue({ code: 'custom', path: ['customerPhone'], message: 'Cargá un celular válido.' });
+      if (!v.customerName) ctx.addIssue({ code: 'custom', path: ['customerName'], message: 'Cargá el nombre.' });
+      else if (v.customerName.length < 2)
+        ctx.addIssue({ code: 'custom', path: ['customerName'], message: 'Al menos 2 letras.' });
+      else if (v.customerName.length > 60)
+        ctx.addIssue({ code: 'custom', path: ['customerName'], message: 'Hasta 60 letras.' });
+      else if (!PERSON_NAME.test(v.customerName))
+        ctx.addIssue({ code: 'custom', path: ['customerName'], message: PERSON_NAME_MESSAGE });
+      if (!v.customerPhone) ctx.addIssue({ code: 'custom', path: ['customerPhone'], message: 'Cargá el celular.' });
+      else if (!isArPhone(v.customerPhone))
+        ctx.addIssue({ code: 'custom', path: ['customerPhone'], message: PHONE_MESSAGE });
     } else if (!v.blockReason || v.blockReason.length < 2) {
       ctx.addIssue({ code: 'custom', path: ['blockReason'], message: 'Contá el motivo (ej. lluvia).' });
     }

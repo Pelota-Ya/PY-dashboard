@@ -18,6 +18,7 @@ import { type RecurringForm, recurringSchema, type RecurringValues, toRecurringI
 import { recurringService } from '@/lib/services/panel.service';
 import type { PanelCourt } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
+import { inputRule } from '@/lib/input-rules';
 
 const errorText = 'text-[13px] text-destructive';
 
@@ -50,6 +51,7 @@ export function RecurringSheet({
   const todayDow = new Date(`${today}T12:00:00Z`).getUTCDay();
   const initialCourt = courts.find((c) => c.id === initial?.courtId) ?? courts[0];
   const form = useForm<RecurringForm, unknown, RecurringValues>({
+    mode: 'onTouched',
     resolver: zodResolver(recurringSchema),
     defaultValues: {
       courtId: initialCourt?.id ?? '',
@@ -201,6 +203,7 @@ export function RecurringSheet({
           <span className="text-sm font-semibold">Cliente</span>
           <input
             {...register('customerName')}
+            {...inputRule('nombre', 60)}
             autoComplete="off"
             placeholder="Nombre"
             className={inputClass}
@@ -212,7 +215,7 @@ export function RecurringSheet({
           <span className="text-sm font-semibold">Celular</span>
           <input
             {...register('customerPhone')}
-            inputMode="tel"
+            {...inputRule('telefono', 20)}
             placeholder="11 2345-6789"
             className={inputClass}
             {...invalid('customerPhone')}
@@ -242,7 +245,7 @@ export function RecurringSheet({
               <span className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">$</span>
               <input
                 {...register('price')}
-                inputMode="numeric"
+                {...inputRule('precio', 15)}
                 placeholder="Franja"
                 className={cn(inputClass, 'pl-7 text-right font-bold')}
                 {...invalid('price')}

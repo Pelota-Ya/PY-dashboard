@@ -17,7 +17,11 @@ describe('manualBookingSchema', () => {
   it('acepta un turno completo', () => expect(manualBookingSchema.safeParse(base).success).toBe(true));
   it('un turno sin teléfono pide el celular', () => {
     const r = manualBookingSchema.safeParse({ ...base, customerPhone: '' });
-    expect(r.success ? [] : r.error.issues.map((i) => i.message)).toContain('Cargá un celular válido.');
+    expect(r.success ? [] : r.error.issues.map((i) => i.message)).toContain('Cargá el celular.');
+  });
+  it('rechaza un celular corto y un nombre con números', () => {
+    const r = manualBookingSchema.safeParse({ ...base, customerPhone: '11 2345', customerName: 'Juan 2' });
+    expect(r.success ? [] : r.error.issues.map((i) => i.path[0])).toEqual(['customerName', 'customerPhone']);
   });
   it('un bloqueo no pide cliente pero sí motivo', () => {
     const r = manualBookingSchema.safeParse({
