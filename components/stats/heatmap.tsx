@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { plural } from '@/lib/agenda';
 import { formatPrice } from '@/lib/format';
 import {
@@ -22,28 +22,84 @@ const CLOSED = 'bg-[repeating-linear-gradient(45deg,var(--background)_0_3px,var(
 const describe = (c: StatsHeatCell) =>
   `${WEEKDAY_LONG[c.dayOfWeek]} ${hourLabel(c.hour)}: ${formatPercent(c.occupancy ?? 0)} lleno, ${c.bookedSlots} de ${c.openSlots} ${plural(c.openSlots, 'turno', 'turnos')}, ${formatPrice(c.income)}`;
 
+type Tip = { cell: StatsHeatCell; el: HTMLElement };
+
 /**
  * Mapa de calor día × hora de la ocupación. En el celular va vertical (días en columnas) para que cada cuadrito se
- * pueda tocar; desde tablet, horizontal con el porcentaje adentro. Tocar un cuadrito muestra su detalle abajo.
+ * pueda tocar; desde tablet, horizontal con el porcentaje adentro. El detalle sale en un globito al lado del
+ * cuadrito: al pasar el mouse o llegar con el teclado, y fijo al tocarlo (otro toque o tocar afuera lo cierra).
  */
 export function Heatmap({ cells }: { cells: StatsHeatCell[] }) {
   const { hours, rows } = heatGrid(cells);
-  const [picked, setPicked] = useState<StatsHeatCell | null>(null);
+  const [picked, setPicked] = useState<Tip | null>(null);
+  const [hovered, setHovered] = useState<Tip | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [layoutTick, setLayoutTick] = useState(0);
+  const wrap = useRef<HTMLDivElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  const shown = hovered ?? picked;
+
+  // Arriba del cuadrito y centrado; abajo si no entra en la pantalla, y sin salirse del mapa a los costados.
+  useLayoutEffect(() => {
+    if (!shown || !wrap.current || !tipRef.current) {
+      setPos(null);
+      return;
+    }
+    // Al cruzar el ancho de tablet se cambia de grilla y el cuadrito queda oculto: se cierra el globito.
+    if (!shown.el.offsetParent) {
+      setPicked(null);
+      setHovered(null);
+      return;
+    }
+    const w = wrap.current.getBoundingClientRect();
+    const r = shown.el.getBoundingClientRect();
+    const t = tipRef.current.getBoundingClientRect();
+    const left = Math.max(0, Math.min(r.left - w.left + r.width / 2 - t.width / 2, w.width - t.width));
+    const top = r.top - t.height - 8 < 8 ? r.bottom - w.top + 8 : r.top - w.top - t.height - 8;
+    setPos({ left, top });
+  }, [shown, layoutTick]);
+
+  useEffect(() => {
+    if (!shown) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent) {
+        if (e.key !== 'Escape') return;
+        setPicked(null);
+        setHovered(null);
+      } else if (!(e.target as Element).closest('[data-heat-cell]')) setPicked(null);
+    };
+    // Si cambia el ancho (o el alto, cuando el celular esconde la barra del navegador), se reubica en vez de cerrarse.
+    const relayout = () => setLayoutTick((n) => n + 1);
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    window.addEventListener('resize', relayout);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+      window.removeEventListener('resize', relayout);
+    };
+  }, [shown]);
 
   const cell = (c: StatsHeatCell | null, key: string, withValue: boolean) =>
     c ? (
       <button
         key={key}
         type="button"
+        data-heat-cell
         aria-label={describe(c)}
-        aria-pressed={picked === c}
-        onClick={() => setPicked(picked === c ? null : c)}
+        aria-pressed={picked?.cell === c}
+        onClick={(e) => setPicked(picked?.cell === c ? null : { cell: c, el: e.currentTarget })}
+        onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered({ cell: c, el: e.currentTarget })}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setHovered(null)}
+        // Solo el foco del teclado: un toque también enfoca, y el globito tiene que cerrarse con el segundo toque.
+        onFocus={(e) => e.currentTarget.matches(':focus-visible') && setHovered({ cell: c, el: e.currentTarget })}
+        onBlur={() => setHovered(null)}
         style={{ background: heatColor(c.occupancy ?? 0) }}
         className={cn(
           'min-w-0 rounded-[4px] text-[11px] font-bold tabular-nums outline-none hover:ring-2 hover:ring-foreground focus-visible:ring-2 focus-visible:ring-foreground',
           withValue ? 'h-8' : 'h-7',
           heatIsDark(c.occupancy ?? 0) ? 'text-white' : 'text-foreground',
-          picked === c && 'ring-3 ring-accent ring-offset-1 ring-offset-foreground',
+          picked?.cell === c && 'ring-3 ring-accent ring-offset-1 ring-offset-foreground',
         )}
       >
         {withValue && Math.round((c.occupancy ?? 0) * 100)}
@@ -53,7 +109,7 @@ export function Heatmap({ cells }: { cells: StatsHeatCell[] }) {
     );
 
   return (
-    <div>
+    <div ref={wrap} className="relative">
       {/* Con teclado, el mapa son decenas de cuadritos: se puede saltar al detalle y a lo que sigue. */}
       <a
         href="#heatmap-end"
@@ -106,19 +162,29 @@ export function Heatmap({ cells }: { cells: StatsHeatCell[] }) {
         </span>
       </div>
 
-      <p id="heatmap-end" tabIndex={-1} aria-live="polite" className="mt-3 min-h-6 rounded-xl text-sm outline-none">
-        {picked ? (
-          <span className="block rounded-xl bg-secondary px-3 py-2">
-            <b>
-              {WEEKDAY_SHORT[picked.dayOfWeek]} {hourLabel(picked.hour)}
-            </b>{' '}
-            · {formatPercent(picked.occupancy ?? 0)} lleno · {picked.bookedSlots} de {picked.openSlots}{' '}
-            {plural(picked.openSlots, 'turno', 'turnos')} · {formatPrice(picked.income)}
-            {picked.noShows > 0 && ` · ${picked.noShows} ${picked.noShows === 1 ? 'faltazo' : 'faltazos'}`}
-          </span>
-        ) : (
-          <span className="text-muted-foreground">Tocá un cuadrito para ver el detalle.</span>
-        )}
+      {shown && (
+        <div
+          ref={tipRef}
+          aria-hidden
+          style={pos ?? { left: 0, top: 0, visibility: 'hidden' }}
+          className="pointer-events-none absolute z-20 w-max max-w-60 rounded-xl bg-foreground px-3 py-2 text-[13px] leading-snug text-background shadow-lg"
+        >
+          <b>
+            {WEEKDAY_SHORT[shown.cell.dayOfWeek]} {hourLabel(shown.cell.hour)}
+          </b>
+          <br />
+          {formatPercent(shown.cell.occupancy ?? 0)} lleno · {shown.cell.bookedSlots} de {shown.cell.openSlots}{' '}
+          {plural(shown.cell.openSlots, 'turno', 'turnos')}
+          <br />
+          {formatPrice(shown.cell.income)}
+          {shown.cell.noShows > 0 && ` · ${shown.cell.noShows} ${shown.cell.noShows === 1 ? 'faltazo' : 'faltazos'}`}
+        </div>
+      )}
+
+      {/* El globito es visual: el lector de pantalla lee el detalle de acá. */}
+      <p id="heatmap-end" tabIndex={-1} aria-live="polite" className="mt-3 text-sm text-muted-foreground outline-none">
+        Tocá un cuadrito para ver el detalle.
+        {picked && <span className="sr-only">{describe(picked.cell)}</span>}
       </p>
     </div>
   );
