@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clubDate, newPhone, openAgenda, seed, sheet, uniqueName, webBooking } from './support';
+import { closeSheet, clubDate, newPhone, openAgenda, seed, sheet, uniqueName, webBooking } from './support';
 
 // Solo en el celular: la API permite 5 reservas web por minuto desde una IP, y esta prueba hace 3.
 
@@ -50,7 +50,7 @@ test.describe('freno al acaparamiento', () => {
     await page.getByRole('button', { name: new RegExp(ana.name, 'i') }).click();
     await sheet(page, ana.name).getByRole('button', { name: 'Aprobar' }).click();
     await expect(page.getByText('Reserva aprobada')).toBeVisible();
-    await page.keyboard.press('Escape');
+    await closeSheet(page);
 
     await page.getByRole('button', { name: new RegExp(beto.name, 'i') }).click();
     const detail = sheet(page, beto.name);
