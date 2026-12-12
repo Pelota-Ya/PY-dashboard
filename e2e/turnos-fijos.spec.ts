@@ -4,6 +4,7 @@ import {
   API,
   clubDate,
   clubInstant,
+  closeSheet,
   newPhone,
   openAgenda,
   seed,
@@ -87,7 +88,7 @@ test.describe('turnos fijos', () => {
     // Otro turno fijo en la misma cancha, día y hora: no lo deja.
     const clash = await newRule(page, { court: courts[0].name, weekday, time, customer: uniqueName('Otro Fijo') });
     await expect(clash.getByRole('alert').filter({ hasText: /^Choca con/ })).toBeVisible();
-    await page.keyboard.press('Escape');
+    await closeSheet(page);
 
     await openAgenda(page, start);
     // En la agenda se ve con el nombre del cliente y la marca "Fijo".
@@ -100,10 +101,13 @@ test.describe('turnos fijos', () => {
     const [, m, d] = start.split('-').map(Number);
     if (clubDate(0).slice(0, 7) !== start.slice(0, 7))
       await calendar.getByRole('button', { name: 'Mes siguiente' }).click();
-    await calendar.getByRole('button', { name: new RegExp(`\\b${d} de ${MONTHS[m - 1]}: 1 turno fijo`, 'i') }).click();
+    // Un reintento deja también el turno fijo del intento anterior (a otra hora): ese día puede tener dos.
+    await calendar
+      .getByRole('button', { name: new RegExp(`\\b${d} de ${MONTHS[m - 1]}: \\d+ turnos? fijos?`, 'i') })
+      .click();
     const day = page.getByRole('dialog').getByRole('listitem').filter({ hasText: label });
     await expect(day.getByText('Agendado')).toBeVisible();
-    await page.keyboard.press('Escape');
+    await closeSheet(page);
 
     // Semana de la cancha: el turno fijo en su día y hora; desde ahí se abre.
     await page.getByRole('group', { name: 'Vista' }).getByRole('button', { name: 'Semana' }).click();
