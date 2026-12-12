@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { API, seed, sheet, uniqueEmail, uniqueName } from './support';
+import { API, closeSheet, seed, sheet, uniqueEmail, uniqueName } from './support';
 
 test.describe('equipo del club', () => {
   test('la dueña suma un encargado, él entra con el link, no ve lo que es de la dueña, y al quitarlo queda afuera', async ({
@@ -17,13 +17,13 @@ test.describe('equipo del club', () => {
     await invite.getByLabel(/^Email/).fill(uniqueEmail('encargado'));
     await invite.getByRole('button', { name: 'Sumar encargado' }).click();
     const firstLink = await sheet(page, 'Encargado sumado').getByLabel('Link').inputValue();
-    await page.keyboard.press('Escape');
+    await closeSheet(page);
 
     // El link se perdió: la dueña genera otro y el primero deja de servir.
     await page.getByRole('button', { name: `Link nuevo para ${name}` }).click();
     const link = await sheet(page, 'Link nuevo').getByLabel('Link').inputValue();
     expect(link).not.toBe(firstLink);
-    await page.keyboard.press('Escape');
+    await closeSheet(page);
 
     // El encargado, en su celular (sin la sesión de la dueña).
     const staffContext = await browser.newContext({

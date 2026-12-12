@@ -47,6 +47,16 @@ export const uniqueName = (base: string) =>
 /** La hoja (sheet) abierta: el panel abre los formularios en una, con su título. */
 export const sheet = (page: Page, title: string) => page.getByRole('dialog', { name: title });
 
+/**
+ * Cierra la hoja abierta con Esc y espera a que saque su entrada del historial. La hoja vuelve atrás en un
+ * setTimeout después de cerrarse: si el test navega antes, ese "atrás" lo devuelve a la pantalla anterior.
+ */
+export async function closeSheet(page: Page) {
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForFunction(() => typeof window.history.state?.pySheet !== 'number');
+}
+
 export async function openAgenda(page: Page, date: string) {
   const { club } = seed();
   const url = `/${club.id}/hoy?fecha=${date}`;
