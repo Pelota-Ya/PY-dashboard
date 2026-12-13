@@ -242,7 +242,9 @@ export function RecurringSheet({
               <span className="text-[13px] text-muted-foreground">Vacío: el de la franja de cada día</span>
             </span>
             <span className="relative w-40 shrink-0">
-              <span className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">$</span>
+              <span aria-hidden className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">
+                $
+              </span>
               <input
                 {...register('price')}
                 {...inputRule('precio', 15)}
