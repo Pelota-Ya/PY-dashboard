@@ -119,6 +119,9 @@
   --warning-ink: #3b2a00;
   --warning-soft: #fff6e3;
   --destructive-soft: #fdecea;
+  /* Texto rojo sobre --destructive-soft (6,2:1) y su borde (avisos de error). */
+  --destructive-ink: #a52a21;
+  --destructive-soft-border: #f5c9c4;
   /* Sobre fondo oscuro (barra en vivo, aviso de "Empezó"). */
   --on-dark-muted: #c3d4c8;
   --on-dark-warning: #ffcb52;
@@ -141,6 +144,17 @@
     font-family: var(--font-display);
     letter-spacing: 0.01em;
   }
+}
+
+/* Avisos con los colores de Pasto: los de sonner (richColors) no llegan a AA (éxito 4,26:1, error 4,35:1).
+   Éxito 7,3:1 y error 6,2:1. Con `:root` delante gana por especificidad a la regla de tema de sonner, cargue antes o después. */
+:root [data-sonner-toaster][data-sonner-theme='light'] {
+  --success-bg: var(--secondary);
+  --success-border: var(--slot-free-border);
+  --success-text: var(--secondary-foreground);
+  --error-bg: var(--destructive-soft);
+  --error-border: var(--destructive-soft-border);
+  --error-text: var(--destructive-ink);
 }
 
 /* Con una hoja abierta (pantalla completa en el celular) no se ven la navegación ni la barra en vivo: los avisos de
