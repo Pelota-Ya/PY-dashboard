@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { toast } from 'sonner';
 import { bookingsService } from '@/lib/services/panel.service';
-import type { Agenda, PanelBooking } from '@/lib/types/panel';
+import { type AgendaCache, patchBooking } from '@/lib/agenda-cache';
+import type { PanelBooking } from '@/lib/types/panel';
 
 type StartVars = { booking: PanelBooking; courtName: string };
 
@@ -17,9 +18,8 @@ export function useStartTurn(clubId: string) {
   // Doble toque rápido: el botón se deshabilita recién en el próximo render.
   const busy = useRef(false);
   const patch = (b: PanelBooking) => {
-    qc.setQueriesData<Agenda>({ queryKey: ['agenda', clubId] }, (a) =>
-      a ? { ...a, bookings: a.bookings.map((x) => (x.id === b.id ? b : x)) } : a,
-    );
+    // Bajo ['agenda', clubId] también están la Semana y el Mes: cada uno con su forma.
+    qc.setQueriesData<AgendaCache>({ queryKey: ['agenda', clubId] }, (a) => patchBooking(a, b));
     void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
   };
 

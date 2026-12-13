@@ -184,6 +184,25 @@ export interface Agenda {
   }[];
 }
 
+/** Un día de la Semana: lo mismo que `/agenda?date=` ese día, sin la zona (viene una vez para toda la semana). */
+export type AgendaDay = Omit<Agenda, 'timezone'>;
+
+/** `/agenda/week`: de lunes (`from`) a domingo (`to`). */
+export interface AgendaWeek {
+  from: string;
+  to: string;
+  timezone: string;
+  days: AgendaDay[];
+}
+
+/** `/agenda/month`: cuántos turnos y libres tiene cada día, con el mismo criterio que el resumen del Día. */
+export interface AgendaMonth {
+  month: string;
+  timezone: string;
+  /** `free`: horarios libres que todavía no empezaron (un día pasado da 0). `open`: alguna cancha abre ese día. */
+  days: { date: string; bookings: number; free: number; open: boolean }[];
+}
+
 export interface ManualBookingInput {
   kind: 'booking' | 'block';
   courtId: string;
