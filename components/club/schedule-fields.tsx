@@ -103,7 +103,9 @@ export function ScheduleFields({ form }: { form: UseFormReturn<CourtForm, unknow
               <label className="flex flex-col gap-1.5">
                 <span className="text-sm font-semibold">Precio del turno</span>
                 <span className="relative">
-                  <span className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">$</span>
+                  <span aria-hidden className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">
+                    $
+                  </span>
                   <input
                     {...register(`schedule.${i}.price`)}
                     {...inputRule('precio', 15)}

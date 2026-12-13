@@ -173,10 +173,9 @@
 body:has([aria-modal='true']) [data-sonner-toaster] {
   --mobile-offset-bottom: calc(1rem + env(safe-area-inset-bottom)) !important;
 }
-/* Y los de arriba ("Turno guardado"), donde no tapen el título ni la X de la hoja (lo calcula components/sheet.tsx). */
-@media (max-width: 767px) {
-  body:has([aria-modal='true']) [data-sonner-toaster] {
-    --mobile-offset-top: calc(var(--sheet-toast-top, 4.75rem) + env(safe-area-inset-top)) !important;
-    --offset-top: calc(var(--sheet-toast-top, 4.75rem) + env(safe-area-inset-top)) !important;
-  }
+/* Y los de arriba ("Turno guardado"), donde no tapen el título ni la X de la hoja (lo calcula components/sheet.tsx).
+   En todos los anchos: en la tablet la hoja ya es un modal centrado, pero tan alto que el aviso le tapaba el título. */
+body:has([aria-modal='true']) [data-sonner-toaster] {
+  --mobile-offset-top: calc(var(--sheet-toast-top, 4.75rem) + env(safe-area-inset-top)) !important;
+  --offset-top: calc(var(--sheet-toast-top, 4.75rem) + env(safe-area-inset-top)) !important;
 }
