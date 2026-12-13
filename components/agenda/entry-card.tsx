@@ -61,7 +61,8 @@ export function EntryCard({
         'w-full rounded-[var(--radius)] border border-l-[5px] bg-card',
         b.status === 'cancelled' ? CANCELLED : BORDER[b.source],
         b.status === 'pending_approval' && 'border-dashed border-warning bg-warning-soft',
-        b.status === 'no_show' && 'opacity-70',
+        // Atenuada con el fondo y no con opacidad: con opacity-70 el texto no llegaba a AA.
+        b.status === 'no_show' && 'bg-muted',
       )}
     >
       {/* El padding va en el botón: toda la tarjeta (salvo el contador) abre el detalle. */}
@@ -124,7 +125,8 @@ function StatusMarks({ b }: { b: Extract<AgendaEntry, { type: 'booking' }>['book
         </span>
       )}
       {noShow && (
-        <span className={cn(MARK, 'bg-destructive/10 text-destructive')}>
+        // Fondo blanco, como "Cancelado": sobre la tarjeta gris, el rojo al 10 % daba 4,02:1.
+        <span className={cn(MARK, 'border border-destructive/40 bg-card text-destructive')}>
           <UserX className="size-3" aria-hidden /> No vino
         </span>
       )}
