@@ -31,7 +31,8 @@ function todayIn(tz: string) {
   return localDate(new Date().toISOString(), tz);
 }
 
-export function AgendaView({ clubId }: { clubId: string }) {
+/** La vista Día. `switcher`: Día | Semana | Mes, debajo del título. */
+export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: React.ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
@@ -126,6 +127,7 @@ export function AgendaView({ clubId }: { clubId: string }) {
         </div>
         <DayNav date={date} today={today} onChange={goTo} />
       </header>
+      {switcher}
 
       {live && a && <ViewSwitch value={view} onChange={setView} />}
 

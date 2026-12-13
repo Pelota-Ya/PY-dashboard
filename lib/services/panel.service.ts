@@ -1,6 +1,8 @@
 import { api } from '@/lib/api-client';
 import type {
   Agenda,
+  AgendaMonth,
+  AgendaWeek,
   ClubAlerts,
   ClubMember,
   ClubStats,
@@ -63,6 +65,12 @@ export const clubService = {
   deleteCourt: (clubId: string, courtId: string) =>
     api<CourtDeletion>(`${club(clubId)}/courts/${encodeURIComponent(courtId)}`, { method: 'DELETE' }),
   agenda: (clubId: string, date: string) => api<Agenda>(`${club(clubId)}/agenda?date=${encodeURIComponent(date)}`),
+  /** Semana de lunes a domingo que contiene `date`: cada día, igual que `agenda`. */
+  agendaWeek: (clubId: string, date: string) =>
+    api<AgendaWeek>(`${club(clubId)}/agenda/week?date=${encodeURIComponent(date)}`),
+  /** Turnos y libres de cada día de `month` (YYYY-MM). */
+  agendaMonth: (clubId: string, month: string) =>
+    api<AgendaMonth>(`${club(clubId)}/agenda/month?month=${encodeURIComponent(month)}`),
   alerts: (clubId: string) => api<ClubAlerts>(`${club(clubId)}/alerts`),
   ackBurst: (clubId: string) => api<void>(`${club(clubId)}/alerts/burst/ack`, { method: 'POST' }),
   /** Solo el dueño. */

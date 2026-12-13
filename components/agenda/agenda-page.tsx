@@ -1,0 +1,92 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { AgendaMonth } from '@/components/agenda/agenda-month';
+import { AgendaView } from '@/components/agenda/agenda-view';
+import { AgendaWeek } from '@/components/agenda/agenda-week';
+import { LoadError } from '@/components/agenda/load-error';
+import { RangeNav } from '@/components/agenda/range-nav';
+import { RangeSwitch } from '@/components/agenda/range-switch';
+import { ClubSwitch } from '@/components/layout/club-switch';
+import { monthTitle } from '@/lib/agenda-month';
+import { type AgendaRange, agendaHref, mondayOf, readRange, readRangeDate, stepRange } from '@/lib/agenda-url';
+import { weekTitle } from '@/lib/agenda-week';
+import { addDays, localDate } from '@/lib/format';
+import { monthOf } from '@/lib/recurring-calendar';
+import { clubService } from '@/lib/services/panel.service';
+
+/**
+ * La Agenda: Día (lo de siempre), Semana o Mes. La vista y la fecha van en la URL (`?vista=semana&fecha=…`), así se
+ * puede recargar o compartir el link sin perder nada.
+ */
+export function AgendaPage({ clubId }: { clubId: string }) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
+  const today = localDate(new Date().toISOString(), club.data?.timezone ?? 'America/Argentina/Buenos_Aires');
+  const range = readRange(params.get('vista'));
+
+  // Historial nativo, como las flechas del Día: no espera al server y Next mantiene useSearchParams al día. Cambiar de
+  // vista suma una entrada (el "Atrás" del celular vuelve a la anterior); moverse con las flechas, no.
+  // La cancha de la Semana viaja en la URL (también por el Mes), como en Turnos fijos.
+  const court = params.get('cancha');
+  const go = (r: AgendaRange, d: string, mode: 'push' | 'replace', c = court) =>
+    window.history[mode === 'push' ? 'pushState' : 'replaceState'](null, '', agendaHref(pathname, r, d, today, c));
+  const fecha = params.get('fecha');
+  const switchTo = (r: AgendaRange) => {
+    if (r === range) return;
+    // Las flechas del Mes dejan el día 1: si es el mes de hoy, la otra vista abre hoy.
+    const from = range === 'mes' && fecha && monthOf(fecha) === monthOf(today) ? today : (fecha ?? today);
+    go(r, from, 'push');
+  };
+  const switcher = <RangeSwitch value={range} onChange={switchTo} />;
+
+  if (range === 'dia') return <AgendaView clubId={clubId} switcher={switcher} />;
+
+  const date = readRangeDate(fecha, today, range);
+  const monday = mondayOf(date);
+  const isCurrent = range === 'semana' ? monday === mondayOf(today) : monthOf(date) === monthOf(today);
+
+  return (
+    <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
+      <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="min-w-0">
+          <ClubSwitch name={club.error ? '' : club.data?.name} className="text-[13px] text-muted-foreground" />
+          <h1 className="text-[28px] font-bold">
+            {range === 'semana' ? weekTitle(monday, addDays(monday, 6), today) : monthTitle(monthOf(date))}
+          </h1>
+        </div>
+        <RangeNav
+          range={range}
+          prev={stepRange(range, date, -1, today)}
+          next={stepRange(range, date, 1, today)}
+          isCurrent={isCurrent}
+          onChange={(d) => go(range, d, 'replace')}
+          onToday={() => go(range, today, 'replace')}
+        />
+      </header>
+      {switcher}
+      {club.error ? (
+        <LoadError message={club.error.message} onRetry={() => club.refetch()} />
+      ) : range === 'semana' ? (
+        <AgendaWeek
+          clubId={clubId}
+          date={date}
+          today={today}
+          enabled={club.isSuccess}
+          courtId={court}
+          onCourt={(c) => go('semana', date, 'replace', c)}
+        />
+      ) : (
+        <AgendaMonth
+          clubId={clubId}
+          date={date}
+          today={today}
+          enabled={club.isSuccess}
+          onDay={(d) => go('dia', d, 'push')}
+        />
+      )}
+    </main>
+  );
+}
