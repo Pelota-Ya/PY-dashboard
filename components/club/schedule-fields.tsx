@@ -1,6 +1,7 @@
 'use client';
 
 import { Plus, Trash2 } from 'lucide-react';
+import { useId } from 'react';
 import { Controller, useFieldArray, type UseFormReturn, useWatch } from 'react-hook-form';
 import { Button, inputClass } from '@/components/ui-pasto';
 import { type CourtForm, type CourtValues, EMPTY_BLOCK, lastSlotEnd, WEEK } from '@/lib/schemas/court';
@@ -16,6 +17,11 @@ export function ScheduleFields({ form }: { form: UseFormReturn<CourtForm, unknow
   const errors = formState.errors.schedule;
   const [schedule, slotMinutes] = useWatch({ control: form.control, name: ['schedule', 'slotMinutes'] });
   const lastEnds = schedule.map((b) => lastSlotEnd(b.from, b.to, slotMinutes));
+  // Cada error tiene id y su campo lo nombra en aria-describedby: el lector de pantalla lo lee al enfocar el campo.
+  const uid = useId();
+  const errorId = (i: number, field: 'days' | 'from' | 'to' | 'price') => `${uid}-${i}-${field}-error`;
+  const describedBy = (i: number, field: 'days' | 'from' | 'to' | 'price') =>
+    errors?.[i]?.[field] ? errorId(i, field) : undefined;
 
   return (
     <fieldset className="flex flex-col gap-3">
@@ -26,7 +32,12 @@ export function ScheduleFields({ form }: { form: UseFormReturn<CourtForm, unknow
             control={form.control}
             name={`schedule.${i}.days`}
             render={({ field }) => (
-              <div className="grid grid-cols-7 gap-1" role="group" aria-label="Días">
+              <div
+                className="grid grid-cols-7 gap-1"
+                role="group"
+                aria-label="Días"
+                aria-describedby={describedBy(i, 'days')}
+              >
                 {WEEK.map(({ day, label }) => {
                   const on = field.value.includes(day);
                   return (
@@ -48,35 +59,67 @@ export function ScheduleFields({ form }: { form: UseFormReturn<CourtForm, unknow
             )}
           />
           {errors?.[i]?.days && (
-            <p role="alert" className={errorText}>
+            <p id={errorId(i, 'days')} role="alert" className={errorText}>
               {errors[i].days.message}
             </p>
           )}
+          {/* El error va fuera del <label>: adentro entraba en el nombre del campo y el lector lo leía dos veces. */}
           <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">Desde</span>
-              <input {...register(`schedule.${i}.from`)} type="time" className={inputClass} />
-              {errors?.[i]?.from && <span className={errorText}>{errors[i].from.message}</span>}
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">Hasta</span>
-              <input {...register(`schedule.${i}.to`)} type="time" className={inputClass} />
-              {errors?.[i]?.to && <span className={errorText}>{errors[i].to.message}</span>}
-            </label>
-            <label className="col-span-2 flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">Precio del turno</span>
-              <span className="relative">
-                <span className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">$</span>
+            <div className="flex flex-col gap-1.5">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold">Desde</span>
                 <input
-                  {...register(`schedule.${i}.price`)}
-                  {...inputRule('precio', 15)}
-                  placeholder="30.000"
-                  aria-invalid={!!errors?.[i]?.price}
-                  className={cn(inputClass, 'pl-7 font-bold')}
+                  {...register(`schedule.${i}.from`)}
+                  type="time"
+                  aria-invalid={!!errors?.[i]?.from}
+                  aria-describedby={describedBy(i, 'from')}
+                  className={inputClass}
                 />
-              </span>
-              {errors?.[i]?.price && <span className={errorText}>{errors[i].price.message}</span>}
-            </label>
+              </label>
+              {errors?.[i]?.from && (
+                <span id={errorId(i, 'from')} className={errorText}>
+                  {errors[i].from.message}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold">Hasta</span>
+                <input
+                  {...register(`schedule.${i}.to`)}
+                  type="time"
+                  aria-invalid={!!errors?.[i]?.to}
+                  aria-describedby={describedBy(i, 'to')}
+                  className={inputClass}
+                />
+              </label>
+              {errors?.[i]?.to && (
+                <span id={errorId(i, 'to')} className={errorText}>
+                  {errors[i].to.message}
+                </span>
+              )}
+            </div>
+            <div className="col-span-2 flex flex-col gap-1.5">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-semibold">Precio del turno</span>
+                <span className="relative">
+                  <span className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">$</span>
+                  <input
+                    {...register(`schedule.${i}.price`)}
+                    {...inputRule('precio', 15)}
+                    placeholder="30.000"
+                    aria-invalid={!!errors?.[i]?.price}
+                    aria-describedby={describedBy(i, 'price')}
+                    className={cn(inputClass, 'pl-7 font-bold')}
+                  />
+                </span>
+              </label>
+              {errors?.[i]?.price && (
+                <span id={errorId(i, 'price')} className={errorText}>
+                  {errors[i].price.message}
+                </span>
+              )}
+            </div>
           </div>
           {lastEnds[i] && (
             <p className="text-[13px] text-muted-foreground">
