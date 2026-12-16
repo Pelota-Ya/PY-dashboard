@@ -1,4 +1,6 @@
 import { formatDayShort } from '@/lib/format';
+import { timeRange } from '@/lib/recurring';
+import type { CoveredRecurring } from '@/lib/types/panel';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -26,6 +28,13 @@ export function blockSummary(v: {
 /** Texto del botón que confirma: deja claro que también se cancelan turnos. */
 export function confirmLabel(affected: number): string {
   return affected === 0 ? 'Bloquear' : `Bloquear y cancelar ${plural(affected, 'turno', 'turnos')}`;
+}
+
+/** "Los del laburo · 21:00 a 22:00 · Cancha 1 · mar 2/2" o "… · 3 fechas desde el mar 2/2". */
+export function coveredLine(r: CoveredRecurring, courtName: string): string {
+  const first = formatDayShort(r.dates[0]);
+  const when = r.dates.length === 1 ? first : `${r.dates.length} fechas desde el ${first}`;
+  return [r.label ?? r.customerName, timeRange(r), courtName, when].join(' · ');
 }
 
 /** Alterna una cancha en la selección. "Todas" se arma con todas las ids. */

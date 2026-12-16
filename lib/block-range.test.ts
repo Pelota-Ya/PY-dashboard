@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockSummary, confirmLabel, dayRange, toggleCourt } from '@/lib/block-range';
+import { blockSummary, confirmLabel, coveredLine, dayRange, toggleCourt } from '@/lib/block-range';
 import { blockRangeSchema, toBlockRangeInput } from '@/lib/schemas/block-range';
 
 describe('dayRange y blockSummary', () => {
@@ -73,4 +73,20 @@ describe('blockRangeSchema', () => {
     expect(issues(night)).toEqual([]);
     expect(toBlockRangeInput(blockRangeSchema.parse({ ...base, ...night }))).toMatchObject(night);
   });
+});
+
+it('coveredLine: nombre del turno fijo (o del cliente), hora, cancha y fechas tapadas', () => {
+  const r = {
+    recurringBookingId: 'r1',
+    courtId: 'c1',
+    label: 'Los del laburo',
+    customerName: 'Juan Pérez',
+    startMinute: 21 * 60,
+    durationMinutes: 60,
+    dates: ['2026-12-19'],
+  };
+  expect(coveredLine(r, 'Cancha 1')).toBe('Los del laburo · 21:00 a 22:00 · Cancha 1 · sáb 19/12');
+  expect(coveredLine({ ...r, label: null, dates: ['2026-12-19', '2026-12-26'] }, 'Cancha 1')).toBe(
+    'Juan Pérez · 21:00 a 22:00 · Cancha 1 · 2 fechas desde el sáb 19/12',
+  );
 });

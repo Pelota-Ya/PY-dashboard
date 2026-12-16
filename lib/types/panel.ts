@@ -390,6 +390,19 @@ export interface BlockRangePreview {
   fromDate: string;
   toDate: string;
   affected: PanelBooking[];
+  /** Turnos fijos que quedan tapados en fechas todavía sin agendar. Falta si la API es anterior a este aviso. */
+  recurring?: CoveredRecurring[];
+}
+
+export interface CoveredRecurring {
+  recurringBookingId: string;
+  courtId: string;
+  label: string | null;
+  customerName: string;
+  startMinute: number;
+  durationMinutes: number;
+  /** Fechas tapadas (YYYY-MM-DD), en orden. */
+  dates: string[];
 }
 
 export interface BlockRangeResult {
