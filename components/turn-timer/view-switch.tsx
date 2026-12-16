@@ -1,7 +1,8 @@
-import type { TodayView } from '@/lib/view-preference';
 import { cn } from '@/lib/utils';
 
-/** "Agenda | Canchas": cambia la vista de hoy en el momento (Configuración fija con cuál abre). */
+export type TodayView = 'agenda' | 'canchas';
+
+/** "Agenda | Canchas": cambia la vista de hoy en el momento. Hoy abre siempre en Agenda. */
 export function ViewSwitch({ value, onChange }: { value: TodayView; onChange: (v: TodayView) => void }) {
   return (
     <div role="group" aria-label="Cómo ver hoy" className="mt-3 flex rounded-xl bg-muted p-1">
