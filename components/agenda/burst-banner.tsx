@@ -131,6 +131,7 @@ function BurstReview({
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['alerts', clubId] });
     void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+    void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
   };
   const cancel = useMutation({
     mutationFn: () => bookingsService.cancelBatch(clubId, selected),

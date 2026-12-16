@@ -4,7 +4,6 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Ban, Banknote, LayoutGrid, Lock, Smartphone, type LucideIcon } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { PageClub } from '@/components/layout/club-switch';
 import { CourtsPanel } from '@/components/stats/courts-panel';
 import { Delta } from '@/components/stats/delta';
 import { Heatmap } from '@/components/stats/heatmap';
@@ -142,7 +141,7 @@ export function StatsView({ clubId }: { clubId: string }) {
   // Hasta saber si puede verlo, solo el esqueleto: si no, un encargado sin acceso ve un instante el selector.
   if (access.isLoading) {
     return (
-      <main className="mx-auto max-w-6xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
+      <main className="mx-auto max-w-6xl px-5 pt-3 md:pt-[max(1.25rem,env(safe-area-inset-top))]">
         <StatsSkeleton />
       </main>
     );
@@ -166,8 +165,7 @@ export function StatsView({ clubId }: { clubId: string }) {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-28 md:pb-16">
-      <PageClub name={club.error ? '' : club.data?.name} />
+    <main className="mx-auto max-w-6xl px-5 pt-3 md:pt-[max(1.25rem,env(safe-area-inset-top))] pb-28 md:pb-16">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-bold md:text-[34px]">Resumen</h1>
@@ -175,7 +173,7 @@ export function StatsView({ clubId }: { clubId: string }) {
             {cur && !empty ? `${shownLabel} contra ${vs}` : 'Cómo le va a tu club'}
           </p>
         </div>
-        <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row md:items-center">
+        <div className="flex w-full min-w-0 flex-col gap-2 md:w-auto md:max-w-full md:flex-row md:items-center">
           <div role="group" aria-label="Período" className="flex rounded-xl bg-muted p-1">
             {PERIODS.map((p) => (
               <button
@@ -193,7 +191,11 @@ export function StatsView({ clubId }: { clubId: string }) {
             ))}
           </div>
           {sports.length > 1 && (
-            <div role="group" aria-label="Deporte" className="-mx-5 flex gap-2 overflow-x-auto px-5 md:mx-0 md:px-0">
+            <div
+              role="group"
+              aria-label="Deporte"
+              className="-mx-5 flex min-w-0 gap-2 overflow-x-auto px-5 md:mx-0 md:px-0"
+            >
               <Chip active={!sport} onClick={() => setSport(undefined)}>
                 Todo
               </Chip>

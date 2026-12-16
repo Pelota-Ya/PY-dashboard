@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Plus } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { PageClub } from '@/components/layout/club-switch';
 import { MoveDateSheet } from '@/components/recurring/move-date-sheet';
 import { RecurringDay } from '@/components/recurring/recurring-day';
 import { RecurringDetail } from '@/components/recurring/recurring-detail';
@@ -81,8 +80,7 @@ export function RecurringView({ clubId }: { clubId: string }) {
   const ready = club.isSuccess && courts.isSuccess && list.isSuccess;
 
   return (
-    <main className="mx-auto max-w-3xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-28 md:pb-16">
-      <PageClub name={club.error ? '' : club.data?.name} />
+    <main className="mx-auto max-w-3xl px-5 pt-3 md:pt-[max(1.25rem,env(safe-area-inset-top))] pb-28 md:pb-16">
       <h1 className="text-[28px] font-bold">Turnos fijos</h1>
       <p className="text-sm text-muted-foreground">Se agendan solos las próximas 4 semanas.</p>
 

@@ -43,7 +43,7 @@ export function DeleteCourtSheet({
       sent.current = false;
     },
     onSuccess: (d) => {
-      for (const key of ['courts', 'agenda', 'recurring', 'recurring-requests', 'alerts'])
+      for (const key of ['courts', 'agenda', 'recurring', 'recurring-requests', 'alerts', 'notifications'])
         void qc.invalidateQueries({ queryKey: [key, clubId] });
       toast.success(`Borraste ${d.courtName}`);
       if (toNotify(d).length) setDeleted(d);

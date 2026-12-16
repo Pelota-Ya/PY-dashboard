@@ -49,6 +49,7 @@ export function BookingDetail({
     mutationFn: () => bookingsService.cancel(clubId, b.id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
       void qc.invalidateQueries({ queryKey: ['alerts', clubId] });
       toast.success(b.kind === 'block' ? 'Horario desbloqueado' : 'Turno cancelado');
       if (canNotify) setNotify('cancelled');

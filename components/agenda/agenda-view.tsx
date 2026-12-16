@@ -10,7 +10,6 @@ import { AgendaSkeleton } from '@/components/agenda/agenda-skeleton';
 import { BookingDetail } from '@/components/agenda/booking-detail';
 import { BurstBanner } from '@/components/agenda/burst-banner';
 import { DayNav } from '@/components/day-nav';
-import { PageClub } from '@/components/layout/club-switch';
 import { NewBookingSheet, type NewBookingPrefill } from '@/components/agenda/new-booking-sheet';
 import { LiveBar } from '@/components/turn-timer/live-bar';
 import { TurnRow } from '@/components/turn-timer/turn-row';
@@ -81,10 +80,9 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
   };
 
   return (
-    <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
+    <main className="mx-auto max-w-5xl px-5 pt-3 md:pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <PageClub name={club.error ? '' : club.data?.name} />
           <h1 className="text-[28px] font-bold">
             {date === today ? `Hoy · ${formatDayShort(date)}` : formatDayShort(date)}
           </h1>

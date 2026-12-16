@@ -145,6 +145,10 @@
   }
   html {
     @apply font-sans;
+    /* En el celular la barra del club queda fija arriba: que no tape lo que se trae a la vista ni lo que toma el foco. */
+    @media (width < 48rem) {
+      scroll-padding-top: calc(3.5rem + env(safe-area-inset-top));
+    }
   }
   body {
     @apply bg-background text-foreground;
