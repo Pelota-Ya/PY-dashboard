@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { BookingOutcomeActions } from '@/components/agenda/booking-outcome-actions';
 import { NotifyCancelled } from '@/components/agenda/notify-cancelled';
 import { CustomerTrustSection } from '@/components/agenda/customer-trust-section';
+import { MoveBookingSheet } from '@/components/agenda/move-booking-sheet';
 import { MoveDateSheet } from '@/components/recurring/move-date-sheet';
 import { Sheet } from '@/components/sheet';
 import { UnblockGroup } from '@/components/agenda/unblock-group';
@@ -16,6 +17,7 @@ import { TurnSection } from '@/components/turn-timer/turn-section';
 import { Button } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { SOURCE_LABEL } from '@/lib/agenda';
+import { isMovableBooking } from '@/lib/booking-move';
 import { formatDayShort, formatPhone, formatPrice, formatTime, localDate } from '@/lib/format';
 import { type MoveTarget, moveTargetOfBooking } from '@/lib/recurring-move';
 import { bookingsService, clubService } from '@/lib/services/panel.service';
@@ -57,8 +59,14 @@ export function BookingDetail({
 
   // Una fecha de un turno fijo: se puede cambiar sin tocar las demás.
   const [moving, setMoving] = useState<MoveTarget | null>(null);
+  // Un turno suelto: se le cambia el día, la hora o la cancha sin cancelarlo.
+  const [editing, setEditing] = useState(false);
   const movable = moveTargetOfBooking(b, new Date());
   if (moving) return <MoveDateSheet clubId={clubId} target={moving} onClose={onClose} />;
+  if (editing && b.customer)
+    return (
+      <MoveBookingSheet clubId={clubId} booking={{ ...b, customer: b.customer }} timezone={timezone} onClose={onClose} />
+    );
 
   const when = `${formatDayShort(localDate(b.startsAt, timezone))} · ${formatTime(b.startsAt, timezone)}–${formatTime(b.endsAt, timezone)}`;
   const waText = `Hola ${b.customer?.name.split(' ')[0] ?? ''}, te escribimos del club por tu turno del ${when}.`;
@@ -161,6 +169,11 @@ export function BookingDetail({
       {!notify && movable && !confirming && (
         <Button variant="ghost" className="mt-5" onClick={() => setMoving(movable)}>
           <CalendarClock aria-hidden /> Cambiar solo esta fecha
+        </Button>
+      )}
+      {!notify && !confirming && isMovableBooking(b, new Date()) && (
+        <Button variant="ghost" className="mt-5" onClick={() => setEditing(true)}>
+          <CalendarClock aria-hidden /> Cambiar día, hora o cancha
         </Button>
       )}
       {!notify &&

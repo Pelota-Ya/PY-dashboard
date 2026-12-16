@@ -134,6 +134,12 @@ export const bookingsService = {
     api<PanelBooking>(`${club(clubId)}/bookings`, { method: 'POST', body: JSON.stringify(input) }),
   cancel: (clubId: string, bookingId: string) =>
     api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' }),
+  /** Cambia el día, la hora, la duración o la cancha sin cancelarlo (misma reserva, mismo código). */
+  move: (clubId: string, bookingId: string, input: { courtId: string; startsAt: string; endsAt: string }) =>
+    api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/move`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
   noShow: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'no-show'),
   attended: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'attended'),
   /** "Empezó" ahora. Cuenta como "vino". */
