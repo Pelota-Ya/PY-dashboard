@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AgendaList } from '@/components/agenda/agenda-list';
 import { AgendaSkeleton } from '@/components/agenda/agenda-skeleton';
 import { BookingDetail } from '@/components/agenda/booking-detail';
@@ -15,7 +15,7 @@ import { NewBookingSheet, type NewBookingPrefill } from '@/components/agenda/new
 import { CourtsNowView } from '@/components/turn-timer/courts-now-view';
 import { LiveBar } from '@/components/turn-timer/live-bar';
 import { TurnRow } from '@/components/turn-timer/turn-row';
-import { ViewSwitch } from '@/components/turn-timer/view-switch';
+import { ViewSwitch, type TodayView } from '@/components/turn-timer/view-switch';
 import { Card, Chip, press } from '@/components/ui-pasto';
 import { useNow } from '@/hooks/use-now';
 import { useStartTurn } from '@/hooks/use-start-turn';
@@ -25,7 +25,6 @@ import { clubService } from '@/lib/services/panel.service';
 import { hasLiveTurns, inPlay, nextOnCourt, occupiedUntil, turnState } from '@/lib/turn-timer';
 import type { PanelBooking } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
-import { readTodayView, type TodayView } from '@/lib/view-preference';
 
 function todayIn(tz: string) {
   return localDate(new Date().toISOString(), tz);
@@ -57,9 +56,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
   // Solo el id: el turno se lee de la agenda, así el detalle muestra el estado nuevo después de cada acción.
   const [detailId, setDetailId] = useState<string | null>(null);
   const [creating, setCreating] = useState<NewBookingPrefill | null>(null);
-  // La vista con la que abre la eligió cada encargado en Configuración (se lee después de montar: está en el celular).
   const [view, setView] = useState<TodayView>('agenda');
-  useEffect(() => setView(readTodayView()), []);
   // Los contadores de los turnos en juego se re-dibujan solos.
   const now = useNow(15_000);
   const turn = useStartTurn(clubId);
