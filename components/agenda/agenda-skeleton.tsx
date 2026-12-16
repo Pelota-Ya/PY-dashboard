@@ -27,17 +27,13 @@ function HourRow({ free }: { free: boolean }) {
   );
 }
 
-/**
- * La agenda del día mientras carga: el resumen, las canchas y las horas con la misma forma que la agenda real.
- * `live`: es hoy, y arriba va el selector Agenda | Canchas.
- */
-export function AgendaSkeleton({ live }: { live: boolean }) {
+/** La agenda del día mientras carga: el resumen, las canchas y las horas con la misma forma que la agenda real. */
+export function AgendaSkeleton() {
   return (
     <div>
       <p role="status" className="sr-only">
         Cargando la agenda…
       </p>
-      {live && <Skeleton className="mt-3 h-[52px] rounded-xl" />}
       <div className="mt-4 grid grid-cols-[1fr_1fr_1.5fr] gap-2">
         {[0, 1, 2].map((i) => (
           <Card key={i} className="min-w-0 px-3 py-2.5">
@@ -74,7 +70,7 @@ export function AgendaPageSkeleton() {
           <Skeleton className="size-11 rounded-xl" />
         </div>
       </header>
-      <AgendaSkeleton live />
+      <AgendaSkeleton />
     </main>
   );
 }

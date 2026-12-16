@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, CalendarDays, Repeat, Settings, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarDays, Repeat, Settings, Timer, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -10,9 +10,11 @@ import { LogoutButton } from '@/components/layout/logout-button';
 import { useClubRole } from '@/hooks/use-club-role';
 import { cn } from '@/lib/utils';
 
-const ITEMS: { path: string; label: string; icon: LucideIcon }[] = [
+// `short`: el nombre en las tabs del celular, donde el largo no entra.
+const ITEMS: { path: string; label: string; short?: string; icon: LucideIcon }[] = [
   { path: 'hoy', label: 'Agenda', icon: CalendarDays },
-  { path: 'turnos-fijos', label: 'Fijos', icon: Repeat },
+  { path: 'cronometros', label: 'Cronómetros', short: 'Crono', icon: Timer },
+  { path: 'turnos-fijos', label: 'Turnos fijos', short: 'Fijos', icon: Repeat },
   { path: 'resumen', label: 'Resumen', icon: BarChart3 },
   { path: 'clientes', label: 'Clientes', icon: Users },
   { path: 'club', label: 'Club', icon: Settings },
@@ -46,7 +48,7 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
               isActive(path) && 'bg-primary text-white',
             )}
           >
-            <Icon className="size-5" aria-hidden /> {label === 'Fijos' ? 'Turnos fijos' : label}
+            <Icon className="size-5" aria-hidden /> {label}
             <LinkPending id={path} setPending={setPendingPath} />
           </Link>
         ))}
@@ -56,25 +58,25 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
         aria-label="Secciones"
         className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t bg-card pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:hidden"
       >
-        {items.map(({ path, label, icon: Icon }) => (
+        {items.map(({ path, label, short, icon: Icon }) => (
           <Link
             key={path}
             href={`/${clubId}/${path}`}
             aria-current={isCurrent(path) ? 'page' : undefined}
             className={cn(
-              'group flex min-w-16 flex-col items-center gap-0.5 text-[11px] font-semibold transition-colors duration-150',
+              'group flex min-w-0 flex-1 flex-col items-center gap-0.5 text-[11px] font-semibold transition-colors duration-150',
               isActive(path) ? 'text-primary' : 'text-muted-foreground',
             )}
           >
             <span
               className={cn(
-                'grid h-8 w-14 place-items-center rounded-full transition duration-150 group-active:scale-[0.97]',
+                'grid h-8 w-full max-w-14 place-items-center rounded-full transition duration-150 group-active:scale-[0.97]',
                 isActive(path) && 'bg-secondary',
               )}
             >
               <Icon className="size-5" aria-hidden />
             </span>
-            {label}
+            {short ?? label}
             <LinkPending id={path} setPending={setPendingPath} />
           </Link>
         ))}

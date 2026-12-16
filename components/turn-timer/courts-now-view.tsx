@@ -9,7 +9,7 @@ import type { Agenda, PanelBooking } from '@/lib/types/panel';
 
 type Filter = 'all' | 'playing' | 'waiting';
 
-/** Vista "Canchas": una tarjeta por cancha, la más urgente primero, y un aviso arriba cuando una se pasó de hora. */
+/** Las tarjetas de Cronómetros: una tarjeta por cancha, la más urgente primero, y un aviso arriba cuando una se pasó de hora. */
 export function CourtsNowView({
   agenda,
   now,
