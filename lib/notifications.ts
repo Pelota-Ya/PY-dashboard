@@ -16,6 +16,12 @@ export function withoutNotification(list: ClubNotifications, key: string): ClubN
   return { unread: items.filter((n) => n.unread).length, items };
 }
 
+/** "Eliminar todas" borra las novedades: lo que hay que resolver queda hasta que se resuelve. */
+export function onlyToSolve(list: ClubNotifications): ClubNotifications {
+  const items = list.items.filter(needsAction);
+  return { unread: items.filter((n) => n.unread).length, items };
+}
+
 const WEEKDAYS = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
 
 /** "hoy, 21:30" o "sáb 19/12, 21:30", en la hora del club. */

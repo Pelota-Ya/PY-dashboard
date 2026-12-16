@@ -2,41 +2,36 @@
 
 import { useKeptBooking } from '@/hooks/use-kept-booking';
 import { Plus, XCircle } from 'lucide-react';
-import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { AgendaList } from '@/components/agenda/agenda-list';
 import { AgendaSkeleton } from '@/components/agenda/agenda-skeleton';
 import { BookingDetail } from '@/components/agenda/booking-detail';
-import { BurstBanner } from '@/components/agenda/burst-banner';
+import { CourtFilter } from '@/components/agenda/court-filter';
 import { DayNav } from '@/components/day-nav';
 import { NewBookingSheet, type NewBookingPrefill } from '@/components/agenda/new-booking-sheet';
-import { LiveBar } from '@/components/turn-timer/live-bar';
-import { TurnRow } from '@/components/turn-timer/turn-row';
 import { Card, Chip, press } from '@/components/ui-pasto';
 import { useDayAgenda } from '@/hooks/use-day-agenda';
 import { useNow } from '@/hooks/use-now';
-import { useStartTurn } from '@/hooks/use-start-turn';
 import { buildEntries, countCancelled, fullHours, plural, summarize, type AgendaEntry } from '@/lib/agenda';
 import { formatDayShort, formatPrice, formatTime, localDate } from '@/lib/format';
-import { canStart, hasLiveTurns, inPlay, occupiedUntil } from '@/lib/turn-timer';
-import type { PanelBooking } from '@/lib/types/panel';
-import { cn } from '@/lib/utils';
 
-/** La vista Día. `switcher`: Día | Semana | Mes, debajo del título. */
+/**
+ * La vista Día: los turnos y los huecos libres. `switcher`: Día | Semana | Mes, debajo del título.
+ * Lo del turno en juego está en Cronómetros y los avisos en la campana: acá solo la agenda.
+ */
 export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: React.ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
-  const { club, agenda, tz, today, date, loading, loadError, retry } = useDayAgenda(clubId, params.get('fecha'));
+  const { agenda, tz, today, date, loading, loadError, retry } = useDayAgenda(clubId, params.get('fecha'));
   const [courtFilter, setCourtFilter] = useState<string | null>(null);
   // Ocultas por defecto: el encargado mira lo que se juega. Se muestran para responder "¿me cancelaron?".
   const [showCancelled, setShowCancelled] = useState(false);
   // Solo el id: el turno se lee de la agenda, así el detalle muestra el estado nuevo después de cada acción.
   const [detailId, setDetailId] = useState<string | null>(null);
   const [creating, setCreating] = useState<NewBookingPrefill | null>(null);
-  // La barra en vivo y "Cancha ocupada hasta" se re-dibujan solas.
+  // Lo que ya pasó deja de contar como libre sin recargar.
   const now = useNow(15_000);
-  const turn = useStartTurn(clubId);
 
   const goTo = (d: string) => {
     setShowCancelled(false);
@@ -45,25 +40,10 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
     window.history.replaceState(null, '', `${pathname}?fecha=${d}`);
   };
   const a = agenda.data;
-  // "En vivo": hoy, o ayer mientras queden turnos de la noche con contador.
-  const live = date === today || (!!a && hasLiveTurns(a, now));
   const detail = useKeptBooking(detailId, a?.bookings.find((b) => b.id === detailId) ?? null);
   const entries = a ? buildEntries(a, { courtId: courtFilter, showCancelled, now }) : [];
   const cancelledCount = a ? countCancelled(a, courtFilter) : 0;
   const summary = a ? summarize(a, now) : null;
-  const liveBar = !!a && live && inPlay(a, now).length > 0;
-  const renderTurn = (b: PanelBooking, name: string) => {
-    if (!a) return null;
-    return (
-      <TurnRow
-        startable={canStart(b, now)}
-        occupiedUntil={occupiedUntil(a.bookings, b, now)}
-        timezone={tz}
-        disabled={turn.pending}
-        onStart={() => turn.start({ booking: b, courtName: name })}
-      />
-    );
-  };
 
   const open = (e: AgendaEntry) => {
     if (e.type === 'booking') setDetailId(e.booking.id);
@@ -105,20 +85,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
         </div>
       )}
 
-      {club.isSuccess && <BurstBanner clubId={clubId} timezone={tz} date={date} />}
-
-      {a && a.courts.length > 1 && (
-        <div className="mt-3 flex gap-2 overflow-x-auto pr-10 pb-1 max-lg:[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]">
-          <Chip active={courtFilter === null} onClick={() => setCourtFilter(null)}>
-            Todas
-          </Chip>
-          {a.courts.map((c) => (
-            <Chip key={c.id} active={courtFilter === c.id} onClick={() => setCourtFilter(c.id)}>
-              {c.name}
-            </Chip>
-          ))}
-        </div>
-      )}
+      {a && a.courts.length > 1 && <CourtFilter courts={a.courts} value={courtFilter} onChange={setCourtFilter} />}
 
       {cancelledCount > 0 && (
         <Chip active={showCancelled} className="mt-3" onClick={() => setShowCancelled((v) => !v)}>
@@ -136,30 +103,6 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
         </p>
       )}
       {loading && <AgendaSkeleton />}
-      {a && a.recurringConflicts.length > 0 && (
-        <div
-          role="status"
-          className="mt-4 rounded-[var(--radius)] border border-warning/50 bg-warning-soft p-3.5 text-sm"
-        >
-          <b>
-            {a.recurringConflicts.length === 1
-              ? '1 turno fijo no se pudo agendar'
-              : `${a.recurringConflicts.length} turnos fijos no se pudieron agendar`}
-          </b>{' '}
-          porque {plural(a.recurringConflicts.length, 'choca', 'chocan')} con otra reserva o un bloqueo:{' '}
-          {[...a.recurringConflicts]
-            .sort((x, y) => x.startsAt.localeCompare(y.startsAt))
-            .map((c) => `${c.label ?? c.customerName} (${formatTime(c.startsAt, tz)})`)
-            .join(', ')}
-          . {a.recurringConflicts.length === 1 ? 'Avisale o buscale otra cancha.' : 'Avisales o buscales otra cancha.'}
-          <Link
-            href={`/${clubId}/turnos-fijos`}
-            className="mt-1 flex min-h-11 items-center font-semibold text-primary underline underline-offset-2"
-          >
-            Resolver en Turnos fijos
-          </Link>
-        </div>
-      )}
       {a && entries.length === 0 && (
         <p className="mt-6 text-muted-foreground">
           {a.courts.length === 0
@@ -173,27 +116,14 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
         date={date}
         timezone={tz}
         onOpen={open}
-        renderTurn={live ? renderTurn : undefined}
         // Con una cancha filtrada no se sabe si quedan otras: el aviso es del club entero.
         full={a && !courtFilter ? fullHours(a, now) : undefined}
       />
-      {/* Montada siempre en vivo (se oculta sola si no hay nada en juego): así la hoja no se cierra si el último termina. */}
-      {a && live && <LiveBar agenda={a} now={now} onOpen={(b) => setDetailId(b.id)} />}
-      {/* Lugar para que la barra en vivo y "Nuevo" no tapen el último turno. */}
-      {liveBar && <div aria-hidden className="h-16 md:hidden" />}
-
       {a && (
         <button
           type="button"
           onClick={() => setCreating({ date })}
-          className={cn(
-            'fixed right-5 z-10 flex h-14 items-center gap-2 rounded-2xl bg-primary px-5 font-bold text-primary-foreground shadow-lg md:bottom-8',
-            press,
-            // Con la barra en vivo, "Nuevo" sube para no taparla.
-            liveBar
-              ? 'bottom-[calc(10rem+env(safe-area-inset-bottom))]'
-              : 'bottom-[calc(6rem+env(safe-area-inset-bottom))]',
-          )}
+          className={`fixed right-5 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-10 flex h-14 items-center gap-2 rounded-2xl bg-primary px-5 font-bold text-primary-foreground shadow-lg md:bottom-8 ${press}`}
         >
           <Plus className="size-5" aria-hidden /> Nuevo
         </button>

@@ -13,7 +13,7 @@ import type { PanelBooking } from '@/lib/types/panel';
 
 /** Sección Cronómetros: el contador del turno de cada cancha, ahora. */
 export function TimersView({ clubId }: { clubId: string }) {
-  const { agenda, tz, loading, loadError, retry } = useDayAgenda(clubId, null);
+  const { agenda, tz, loading, loadError, retry } = useDayAgenda(clubId, null, { followLastNight: true });
   // Solo el id: el turno se lee de la agenda, así el detalle muestra el estado nuevo después de cada acción.
   const [detailId, setDetailId] = useState<string | null>(null);
   const now = useNow(15_000);

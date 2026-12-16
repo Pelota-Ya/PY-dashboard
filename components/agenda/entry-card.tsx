@@ -16,13 +16,10 @@ export function EntryCard({
   entry,
   timezone,
   onOpen,
-  children,
 }: {
   entry: Extract<AgendaEntry, { type: 'booking' }>;
   timezone: string;
   onOpen: () => void;
-  /** Debajo de los datos ("Deslizá: empezaron"): fuera del botón que abre el detalle. */
-  children?: React.ReactNode;
 }) {
   const b = entry.booking;
   const time = `${formatTime(b.startsAt, timezone)}–${formatTime(b.endsAt, timezone)}`;
@@ -56,7 +53,7 @@ export function EntryCard({
         b.status === 'no_show' && 'bg-muted',
       )}
     >
-      {/* El padding va en el botón: toda la tarjeta (salvo "Deslizá: empezaron") abre el detalle. */}
+      {/* El padding va en el botón: toda la tarjeta abre el detalle. */}
       <button
         type="button"
         onClick={onOpen}
@@ -80,7 +77,6 @@ export function EntryCard({
         <CourtAndTime court={entry.courtName} time={time} />
         <StatusMarks b={b} />
       </button>
-      {children && <div className="-mt-1 px-3 pb-2.5 empty:hidden">{children}</div>}
     </div>
   );
 }

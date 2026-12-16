@@ -5,11 +5,21 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
+import { BurstNotice } from '@/components/layout/burst-notice';
+import { BurstReview } from '@/components/layout/burst-review';
 import { Button, SectionLabel, Skeleton } from '@/components/ui-pasto';
 import { localDate } from '@/lib/format';
-import { describeNotification, latestAt, needsAction, receivedAt, withoutNotification } from '@/lib/notifications';
-import { notificationService } from '@/lib/services/panel.service';
+import {
+  describeNotification,
+  latestAt,
+  needsAction,
+  onlyToSolve,
+  receivedAt,
+  withoutNotification,
+} from '@/lib/notifications';
+import { clubService, notificationService } from '@/lib/services/panel.service';
 import type { ClubNotification, ClubNotifications } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
 
@@ -36,8 +46,19 @@ export function NotificationBell({
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
+  // La alerta de reservas falsas se calcula aparte: dura hasta que alguien la revisa, no se marca como vista.
+  const alerts = useQuery({
+    queryKey: ['alerts', clubId],
+    queryFn: () => clubService.alerts(clubId),
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
+  });
+  const burst = alerts.data?.burst ?? null;
+  const [reviewing, setReviewing] = useState(false);
   const data = list.data;
-  const unread = data?.unread ?? 0;
+  // La ráfaga cuenta cuando se puede mostrar: sin la hora del club el aviso no se dibuja.
+  const unread = (data?.unread ?? 0) + (burst && timezone ? 1 : 0);
+  const news = data?.items.filter((n) => !needsAction(n)) ?? [];
 
   /** Cambia la lista ya mismo. Primero corta la consulta en vuelo, que traería de vuelta lo de antes. */
   const change = async (fn: (d: ClubNotifications) => ClubNotifications) => {
@@ -68,7 +89,7 @@ export function NotificationBell({
   const clear = useMutation({
     mutationKey: queryKey,
     mutationFn: (until: string) => notificationService.clear(clubId, until),
-    onMutate: () => change(() => ({ unread: 0, items: [] })),
+    onMutate: () => change(onlyToSolve),
     onError,
     onSettled: refreshAfterLast,
   });
@@ -138,13 +159,13 @@ export function NotificationBell({
           >
             <div className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-2 border-b pr-2 pl-4">
               <Popover.Title className="text-lg font-bold">Notificaciones</Popover.Title>
-              {!!data?.items.length && (
+              {news.length > 0 && (
                 <button
                   type="button"
                   disabled={clear.isPending}
                   className="min-h-11 rounded-xl px-2 text-sm font-semibold text-primary hover:bg-muted"
                   onClick={() => {
-                    clear.mutate(latestAt(data.items));
+                    clear.mutate(latestAt(news));
                     popup.current?.focus();
                   }}
                 >
@@ -153,11 +174,23 @@ export function NotificationBell({
               )}
             </div>
             <div className="min-h-0 overflow-y-auto overscroll-contain">
+              {burst && timezone && (
+                <BurstNotice
+                  burst={burst}
+                  timezone={timezone}
+                  onReview={() => {
+                    onOpenChange(false);
+                    setReviewing(true);
+                  }}
+                />
+              )}
               {data && timezone ? (
                 data.items.length === 0 ? (
-                  <p className="px-4 py-8 text-center text-sm">
-                    No tenés notificaciones. Acá te avisamos cuando entre o se cancele una reserva.
-                  </p>
+                  !burst && (
+                    <p className="px-4 py-8 text-center text-sm">
+                      No tenés notificaciones. Acá te avisamos cuando entre o se cancele una reserva.
+                    </p>
+                  )
                 ) : (
                   groups.map(
                     ([label, items]) =>
@@ -175,10 +208,15 @@ export function NotificationBell({
                                 text={describeNotification(n, clubId, timezone, today)}
                                 received={receivedAt(n, timezone, today)}
                                 onGo={() => onOpenChange(false)}
-                                onDismiss={(button) => {
-                                  dismiss.mutate(n.key);
-                                  focusNext(button);
-                                }}
+                                // Lo que hay que resolver se va solo al resolverlo.
+                                onDismiss={
+                                  needsAction(n)
+                                    ? undefined
+                                    : (button) => {
+                                        dismiss.mutate(n.key);
+                                        focusNext(button);
+                                      }
+                                }
                               />
                             ))}
                           </ul>
@@ -204,6 +242,19 @@ export function NotificationBell({
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
+      {/* Fuera de la barra fija del layout: adentro quedaría atrapada en su capa (z-20). */}
+      {reviewing &&
+        burst &&
+        timezone &&
+        createPortal(
+          <BurstReview
+            clubId={clubId}
+            timezone={timezone}
+            bookings={burst.bookings}
+            onClose={() => setReviewing(false)}
+          />,
+          document.body,
+        )}
     </Popover.Root>
   );
 }
@@ -221,11 +272,15 @@ function Item({
   received: string;
   isNew: boolean;
   onGo: () => void;
-  onDismiss: (button: HTMLElement) => void;
+  onDismiss?: (button: HTMLElement) => void;
 }) {
   return (
     <li className={cn('flex items-start', isNew && (needsAction(notification) ? 'bg-warning-soft' : 'bg-primary/15'))}>
-      <Link href={text.href} onClick={onGo} className="flex min-w-0 flex-1 gap-2.5 py-3 pl-4">
+      <Link
+        href={text.href}
+        onClick={onGo}
+        className={cn('flex min-w-0 flex-1 gap-2.5 py-3 pl-4', !onDismiss && 'pr-4')}
+      >
         <span
           aria-hidden
           className={cn('mt-1.5 size-2 shrink-0 rounded-full', needsAction(notification) ? 'bg-warning' : 'bg-primary')}
@@ -239,17 +294,19 @@ function Item({
           <span className="block text-[13px]">{received}</span>
         </span>
       </Link>
-      <button
-        type="button"
-        data-dismiss
-        aria-label={`Quitar: ${text.title}`}
-        onClick={(e) => onDismiss(e.currentTarget)}
-        // El foco salta al siguiente: con Enter apretado se irían quitando todas.
-        onKeyDown={(e) => e.repeat && e.preventDefault()}
-        className="m-1 grid size-11 shrink-0 place-items-center rounded-xl hover:bg-muted"
-      >
-        <X className="size-4.5" aria-hidden />
-      </button>
+      {onDismiss && (
+        <button
+          type="button"
+          data-dismiss
+          aria-label={`Quitar: ${text.title}`}
+          onClick={(e) => onDismiss(e.currentTarget)}
+          // El foco salta al siguiente: con Enter apretado se irían quitando todas.
+          onKeyDown={(e) => e.repeat && e.preventDefault()}
+          className="m-1 grid size-11 shrink-0 place-items-center rounded-xl hover:bg-muted"
+        >
+          <X className="size-4.5" aria-hidden />
+        </button>
+      )}
     </li>
   );
 }
