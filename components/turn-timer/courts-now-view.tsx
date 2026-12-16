@@ -42,7 +42,7 @@ export function CourtsNowView({
   const playing = rows.filter((r) => r.current && r.current.state.kind !== 'waiting');
   const waiting = rows.filter((r) => r.current?.state.kind === 'waiting');
   const shown = filter === 'playing' ? playing : filter === 'waiting' ? waiting : rows;
-  // El que terminó hace más (las filas vienen ordenadas por urgencia), igual que la barra en vivo.
+  // El que terminó hace más (las filas vienen ordenadas por urgencia).
   const finished = rows.find((r) => r.current?.state.kind === 'over');
 
   return (

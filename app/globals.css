@@ -129,7 +129,7 @@
   --destructive-ink: #a52a21;
   --destructive-soft-border: #f5c9c4;
   /* Sobre fondo oscuro (barra en vivo, aviso de "Empezó"). */
-  --surface-dark: #14231a; /* menú lateral y barra en vivo: oscuros en los dos modos */
+  --surface-dark: #14231a; /* menú lateral: oscuro en los dos modos */
   --on-dark-muted: #c3d4c8;
   --on-dark-warning: #ffcb52;
   --on-dark-destructive: #ff8a80;

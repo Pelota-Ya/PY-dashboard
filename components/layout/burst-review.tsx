@@ -1,8 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Hourglass, ShieldAlert } from 'lucide-react';
-import Link from 'next/link';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Sheet } from '@/components/sheet';
@@ -12,105 +10,10 @@ import { bookingsService, clubService } from '@/lib/services/panel.service';
 import type { PanelBooking } from '@/lib/types/panel';
 
 /**
- * Freno al acaparamiento: avisa si entraron muchas reservas web de números nuevos en poco tiempo
- * (alguien puede estar llenando las canchas con reservas falsas) y cuántas esperan aprobación.
+ * Freno al acaparamiento: la hoja para revisar las reservas web de números nuevos que entraron de golpe. Se cancelan
+ * las tildadas, o "Está todo bien" oculta el aviso. La abre el aviso de la campana.
  */
-export function BurstBanner({ clubId, timezone, date }: { clubId: string; timezone: string; date: string }) {
-  const [reviewing, setReviewing] = useState(false);
-  const alerts = useQuery({
-    queryKey: ['alerts', clubId],
-    queryFn: () => clubService.alerts(clubId),
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
-  });
-  const a = alerts.data;
-  if (!a || (!a.burst && !a.pendingApprovals)) return null;
-
-  return (
-    <div className="mt-4 flex flex-col gap-2">
-      {a.burst && (
-        <div
-          role="alert"
-          className="rounded-[var(--radius)] border border-destructive/40 bg-destructive/5 p-3.5 text-sm"
-        >
-          <p className="flex items-center gap-2 font-bold">
-            <ShieldAlert className="size-5 shrink-0 text-destructive" aria-hidden />
-            {/* plural-ok: la alerta salta con 2 o más */}
-            Entraron {a.burst.count} reservas de números nuevos desde las {formatTime(a.burst.since, timezone)}
-          </p>
-          <p className="mt-1 text-muted-foreground">
-            Puede ser alguien llenando las canchas con reservas falsas. Revisalas y cancelá las que no reconozcas.
-          </p>
-          <Button size="md" className="mt-3" onClick={() => setReviewing(true)}>
-            Revisar reservas
-          </Button>
-        </div>
-      )}
-      {a.pendingApprovals > 0 && (
-        <PendingNotice
-          clubId={clubId}
-          timezone={timezone}
-          date={date}
-          count={a.pendingApprovals}
-          nextAt={a.nextPendingAt}
-        />
-      )}
-      {reviewing && a.burst && (
-        <BurstReview
-          clubId={clubId}
-          timezone={timezone}
-          bookings={a.burst.bookings}
-          onClose={() => setReviewing(false)}
-        />
-      )}
-    </div>
-  );
-}
-
-/** Cuántas esperan aprobación y cuándo es la próxima, con un atajo a ese día si no es el que se está mirando. */
-function PendingNotice({
-  clubId,
-  timezone,
-  date,
-  count,
-  nextAt,
-}: {
-  clubId: string;
-  timezone: string;
-  date: string;
-  count: number;
-  nextAt: string | null;
-}) {
-  const nextDate = nextAt ? localDate(nextAt, timezone) : null;
-  return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius)] border border-warning bg-warning-soft p-3 text-sm"
-    >
-      <p className="flex min-w-0 flex-1 items-start gap-2">
-        <Hourglass className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <span>
-          <b>{count === 1 ? '1 reserva espera tu aprobación.' : `${count} reservas esperan tu aprobación.`}</b>{' '}
-          {nextDate && nextAt
-            ? nextDate === date
-              ? `La próxima es a las ${formatTime(nextAt, timezone)}: tocala abajo para aprobarla o rechazarla.`
-              : `La próxima es el ${formatDayShort(nextDate)} a las ${formatTime(nextAt, timezone)}.`
-            : 'Tocalas en la agenda para aprobarlas o rechazarlas.'}
-        </span>
-      </p>
-      {nextDate && nextDate !== date && (
-        <Link
-          href={`/${clubId}/hoy?fecha=${nextDate}`}
-          className="inline-flex min-h-11 items-center font-bold whitespace-nowrap underline"
-        >
-          Ir al {formatDayShort(nextDate)}
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function BurstReview({
+export function BurstReview({
   clubId,
   timezone,
   bookings,

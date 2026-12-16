@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { describeNotification, latestAt, needsAction, receivedAt, withoutNotification } from './notifications';
+import {
+  describeNotification,
+  latestAt,
+  needsAction,
+  onlyToSolve,
+  receivedAt,
+  withoutNotification,
+} from './notifications';
 import type { ClubNotification } from './types/panel';
 
 const TZ = 'America/Argentina/Buenos_Aires';
@@ -71,5 +78,14 @@ describe('notificaciones', () => {
     const list = { unread: 1, items: [n(), n({ key: 'b:created', unread: false })] };
     expect(withoutNotification(list, 'b:created').unread).toBe(1);
     expect(withoutNotification(list, 'a:created')).toEqual({ unread: 0, items: [list.items[1]] });
+  });
+});
+
+describe('onlyToSolve', () => {
+  it('"Eliminar todas" deja lo que hay que resolver, con su cuenta de nuevas', () => {
+    const pending = n({ key: 'p:created', type: 'pending_approval', unread: true });
+    const conflict = n({ key: 'c:conflict', type: 'recurring_conflict', unread: false });
+    const list = { unread: 3, items: [pending, conflict, n({ key: 'a:created' })] };
+    expect(onlyToSolve(list)).toEqual({ unread: 1, items: [pending, conflict] });
   });
 });
