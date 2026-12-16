@@ -19,7 +19,7 @@ import { ViewSwitch, type TodayView } from '@/components/turn-timer/view-switch'
 import { Card, Chip, press } from '@/components/ui-pasto';
 import { useNow } from '@/hooks/use-now';
 import { useStartTurn } from '@/hooks/use-start-turn';
-import { buildEntries, countCancelled, plural, summarize, type AgendaEntry } from '@/lib/agenda';
+import { buildEntries, countCancelled, fullHours, plural, summarize, type AgendaEntry } from '@/lib/agenda';
 import { addDays, formatDayShort, formatPrice, formatTime, localDate } from '@/lib/format';
 import { clubService } from '@/lib/services/panel.service';
 import { hasLiveTurns, inPlay, nextOnCourt, occupiedUntil, turnState } from '@/lib/turn-timer';
@@ -237,6 +237,8 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
           timezone={tz}
           onOpen={open}
           renderTurn={live ? renderTurn : undefined}
+          // Con una cancha filtrada no se sabe si quedan otras: el aviso es del club entero.
+          full={a && !courtFilter ? fullHours(a, now) : undefined}
         />
       )}
       {/* Montada siempre en vivo (se oculta sola si no hay nada en juego): así la hoja no se cierra si el último termina. */}
