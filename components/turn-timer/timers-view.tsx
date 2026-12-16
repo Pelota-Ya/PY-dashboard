@@ -1,0 +1,66 @@
+'use client';
+
+import { useState } from 'react';
+import { BookingDetail } from '@/components/agenda/booking-detail';
+import { LoadError } from '@/components/agenda/load-error';
+import { ClubSwitch } from '@/components/layout/club-switch';
+import { CourtsNowView } from '@/components/turn-timer/courts-now-view';
+import { Skeleton } from '@/components/ui-pasto';
+import { useDayAgenda } from '@/hooks/use-day-agenda';
+import { useNow } from '@/hooks/use-now';
+import { useStartTurn } from '@/hooks/use-start-turn';
+import type { PanelBooking } from '@/lib/types/panel';
+
+/** Sección Cronómetros: el contador del turno de cada cancha, ahora. */
+export function TimersView({ clubId }: { clubId: string }) {
+  const { club, agenda, tz, loading, loadError, retry } = useDayAgenda(clubId, null);
+  // Solo el id: el turno se lee de la agenda, así el detalle muestra el estado nuevo después de cada acción.
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const now = useNow(15_000);
+  const turn = useStartTurn(clubId);
+  const a = agenda.data;
+  const detail = a?.bookings.find((b) => b.id === detailId);
+  const courtName = (b: PanelBooking) => a?.courts.find((c) => c.id === b.courtId)?.name ?? '';
+
+  return (
+    <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
+      <header>
+        <ClubSwitch name={club.error ? '' : club.data?.name} className="text-[13px] text-muted-foreground" />
+        <h1 className="text-[28px] font-bold">Cronómetros</h1>
+      </header>
+      {loadError && <LoadError message={loadError.message} onRetry={retry} />}
+      {loading && (
+        <div className="mt-4">
+          <p role="status" className="sr-only">
+            Cargando los cronómetros…
+          </p>
+          <Skeleton className="h-11 w-64 rounded-full" />
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-56 rounded-2xl" />
+            ))}
+          </div>
+        </div>
+      )}
+      {a && (
+        <CourtsNowView
+          agenda={a}
+          now={now}
+          onOpen={(b) => setDetailId(b.id)}
+          onStart={(b) => turn.start({ booking: b, courtName: courtName(b) })}
+          onEnd={(b) => turn.end({ booking: b, courtName: courtName(b) })}
+          disabled={turn.pending}
+        />
+      )}
+      {detail && (
+        <BookingDetail
+          clubId={clubId}
+          booking={detail}
+          courtName={courtName(detail)}
+          timezone={tz}
+          onClose={() => setDetailId(null)}
+        />
+      )}
+    </main>
+  );
+}

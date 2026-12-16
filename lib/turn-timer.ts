@@ -100,7 +100,7 @@ export interface CourtNow {
   nextStartable: boolean;
 }
 
-/** Una fila por cancha para la vista "Canchas", ordenadas por urgencia (las libres al final, en el orden del club). */
+/** Una fila por cancha para Cronómetros, ordenadas por urgencia (las libres al final, en el orden del club). */
 export function courtsNow(agenda: Agenda, now: Date): CourtNow[] {
   const rows = agenda.courts.map((court, i): CourtNow & { i: number } => {
     const own = agenda.bookings

@@ -25,7 +25,7 @@ const lookOf = (s: TurnState) => (s.kind === 'waiting' && s.late > 0 ? STATE.lat
 const who = (b: PanelBooking | null) =>
   b ? (b.kind === 'block' ? `Bloqueo · ${b.blockReason}` : (b.customer?.name ?? 'Sin nombre')) : '';
 
-/** Una cancha en la vista "Canchas": estado escrito, anillo con los minutos, "Empezó" y lo que sigue. */
+/** Una cancha en Cronómetros: estado escrito, anillo con los minutos, "Empezó" y lo que sigue. */
 export function CourtTile({
   row,
   timezone,

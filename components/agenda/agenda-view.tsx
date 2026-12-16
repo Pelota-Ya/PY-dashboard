@@ -1,6 +1,5 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { Plus, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -12,63 +11,32 @@ import { BurstBanner } from '@/components/agenda/burst-banner';
 import { DayNav } from '@/components/day-nav';
 import { ClubSwitch } from '@/components/layout/club-switch';
 import { NewBookingSheet, type NewBookingPrefill } from '@/components/agenda/new-booking-sheet';
-import { CourtsNowView } from '@/components/turn-timer/courts-now-view';
 import { LiveBar } from '@/components/turn-timer/live-bar';
 import { TurnRow } from '@/components/turn-timer/turn-row';
-import { ViewSwitch, type TodayView } from '@/components/turn-timer/view-switch';
 import { Card, Chip, press } from '@/components/ui-pasto';
+import { useDayAgenda } from '@/hooks/use-day-agenda';
 import { useNow } from '@/hooks/use-now';
 import { useStartTurn } from '@/hooks/use-start-turn';
 import { buildEntries, countCancelled, fullHours, plural, summarize, type AgendaEntry } from '@/lib/agenda';
-import { addDays, formatDayShort, formatPrice, formatTime, localDate } from '@/lib/format';
-import { clubService } from '@/lib/services/panel.service';
+import { formatDayShort, formatPrice, formatTime, localDate } from '@/lib/format';
 import { hasLiveTurns, inPlay, nextOnCourt, occupiedUntil, turnState } from '@/lib/turn-timer';
 import type { PanelBooking } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
-
-function todayIn(tz: string) {
-  return localDate(new Date().toISOString(), tz);
-}
 
 /** La vista Día. `switcher`: Día | Semana | Mes, debajo del título. */
 export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: React.ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
-  const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
-  // La agenda no espera al club: con señal mala sería un viaje más. Hasta tenerlo, "hoy" sale de la zona por defecto
-  // (la de casi todos los clubes); si el club usa otra y cambia el día, se pide el que corresponde.
-  const tz = club.data?.timezone ?? 'America/Argentina/Buenos_Aires';
-  const today = todayIn(tz);
-  const yesterday = addDays(today, -1);
-  // Turnos que cruzan la medianoche (23:30–00:30): de madrugada, si ayer todavía hay contadores, Hoy abre en ayer.
-  const night = !params.get('fecha') && Number(formatTime(new Date().toISOString(), tz).slice(0, 2)) < 6;
-  const lastNight = useQuery({
-    queryKey: ['agenda', clubId, yesterday],
-    queryFn: () => clubService.agenda(clubId, yesterday),
-    enabled: night,
-    refetchInterval: 30_000,
-  });
-  const date =
-    params.get('fecha') ?? (night && lastNight.data && hasLiveTurns(lastNight.data, new Date()) ? yesterday : today);
+  const { club, agenda, tz, today, date, loading, loadError, retry } = useDayAgenda(clubId, params.get('fecha'));
   const [courtFilter, setCourtFilter] = useState<string | null>(null);
   // Ocultas por defecto: el encargado mira lo que se juega. Se muestran para responder "¿me cancelaron?".
   const [showCancelled, setShowCancelled] = useState(false);
   // Solo el id: el turno se lee de la agenda, así el detalle muestra el estado nuevo después de cada acción.
   const [detailId, setDetailId] = useState<string | null>(null);
   const [creating, setCreating] = useState<NewBookingPrefill | null>(null);
-  const [view, setView] = useState<TodayView>('agenda');
   // Los contadores de los turnos en juego se re-dibujan solos.
   const now = useNow(15_000);
   const turn = useStartTurn(clubId);
-
-  // Se refresca sola para ver las reservas online que van entrando.
-  const agenda = useQuery({
-    queryKey: ['agenda', clubId, date],
-    queryFn: () => clubService.agenda(clubId, date),
-    enabled: !(night && lastNight.isLoading),
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
-  });
 
   const goTo = (d: string) => {
     setShowCancelled(false);
@@ -77,20 +45,13 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
     window.history.replaceState(null, '', `${pathname}?fecha=${d}`);
   };
   const a = agenda.data;
-  // La agenda sale sin esperar al club, pero su error se muestra recién con el club: con un club ajeno el 403 lo explica
-  // el layout ("No tenés acceso a este club"), no un "Reintentar" que no va a andar.
-  const loadError = club.error ?? (club.isSuccess ? agenda.error : null);
   // "En vivo": hoy, o ayer mientras queden turnos de la noche con contador.
   const live = date === today || (!!a && hasLiveTurns(a, now));
-  const courtsView = live && view === 'canchas';
   const detail = a?.bookings.find((b) => b.id === detailId) ?? null;
   const entries = a ? buildEntries(a, { courtId: courtFilter, showCancelled, now }) : [];
   const cancelledCount = a ? countCancelled(a, courtFilter) : 0;
   const summary = a ? summarize(a, now) : null;
-  const liveBar = !!a && live && !courtsView && inPlay(a, now).length > 0;
-  const courtName = (b: PanelBooking) => a?.courts.find((c) => c.id === b.courtId)?.name ?? '';
-  const startTurn = (b: PanelBooking) => turn.start({ booking: b, courtName: courtName(b) });
-  const endTurn = (b: PanelBooking) => turn.end({ booking: b, courtName: courtName(b) });
+  const liveBar = !!a && live && inPlay(a, now).length > 0;
   const renderTurn = (b: PanelBooking, name: string) => {
     if (!a) return null;
     const next = nextOnCourt(a.bookings, b);
@@ -131,9 +92,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
       </header>
       {switcher}
 
-      {live && a && <ViewSwitch value={view} onChange={setView} />}
-
-      {summary && !courtsView && (
+      {summary && (
         <div className="mt-4 grid grid-cols-[1fr_1fr_1.5fr] gap-2">
           {[
             [String(summary.bookings), plural(summary.bookings, 'turno', 'turnos')],
@@ -152,7 +111,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
 
       {club.isSuccess && <BurstBanner clubId={clubId} timezone={tz} date={date} />}
 
-      {a && !courtsView && a.courts.length > 1 && (
+      {a && a.courts.length > 1 && (
         <div className="mt-3 flex gap-2 overflow-x-auto pr-10 pb-1 max-lg:[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]">
           <Chip active={courtFilter === null} onClick={() => setCourtFilter(null)}>
             Todas
@@ -165,7 +124,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
         </div>
       )}
 
-      {cancelledCount > 0 && !courtsView && (
+      {cancelledCount > 0 && (
         <Chip active={showCancelled} className="mt-3" onClick={() => setShowCancelled((v) => !v)}>
           <XCircle className="size-4" aria-hidden />
           {showCancelled ? 'Ocultar canceladas' : `Ver canceladas (${cancelledCount})`}
@@ -175,19 +134,12 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
       {loadError && (
         <p role="alert" className="mt-5 text-sm">
           {loadError.message}{' '}
-          <button
-            type="button"
-            className="font-bold underline"
-            onClick={() => (club.error ? club.refetch() : agenda.refetch())}
-          >
+          <button type="button" className="font-bold underline" onClick={retry}>
             Reintentar
           </button>
         </p>
       )}
-      {/* El club solo cuenta mientras no hay agenda: ahora pueden llegar en cualquier orden. */}
-      {((club.isLoading && !a) || agenda.isLoading || (night && lastNight.isLoading)) && (
-        <AgendaSkeleton live={date === today} />
-      )}
+      {loading && <AgendaSkeleton />}
       {a && a.recurringConflicts.length > 0 && (
         <div
           role="status"
@@ -212,7 +164,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
           </Link>
         </div>
       )}
-      {a && !courtsView && entries.length === 0 && (
+      {a && entries.length === 0 && (
         <p className="mt-6 text-muted-foreground">
           {a.courts.length === 0
             ? 'No hay canchas abiertas este día. Revisá los horarios en Club.'
@@ -220,29 +172,17 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
         </p>
       )}
 
-      {a && courtsView && (
-        <CourtsNowView
-          agenda={a}
-          now={now}
-          onOpen={(b) => setDetailId(b.id)}
-          onStart={startTurn}
-          onEnd={endTurn}
-          disabled={turn.pending}
-        />
-      )}
-      {!courtsView && (
-        <AgendaList
-          entries={entries}
-          date={date}
-          timezone={tz}
-          onOpen={open}
-          renderTurn={live ? renderTurn : undefined}
-          // Con una cancha filtrada no se sabe si quedan otras: el aviso es del club entero.
-          full={a && !courtFilter ? fullHours(a, now) : undefined}
-        />
-      )}
+      <AgendaList
+        entries={entries}
+        date={date}
+        timezone={tz}
+        onOpen={open}
+        renderTurn={live ? renderTurn : undefined}
+        // Con una cancha filtrada no se sabe si quedan otras: el aviso es del club entero.
+        full={a && !courtFilter ? fullHours(a, now) : undefined}
+      />
       {/* Montada siempre en vivo (se oculta sola si no hay nada en juego): así la hoja no se cierra si el último termina. */}
-      {a && live && !courtsView && <LiveBar agenda={a} now={now} onOpen={(b) => setDetailId(b.id)} />}
+      {a && live && <LiveBar agenda={a} now={now} onOpen={(b) => setDetailId(b.id)} />}
       {/* Lugar para que la barra en vivo y "Nuevo" no tapen el último turno. */}
       {liveBar && <div aria-hidden className="h-16 md:hidden" />}
 
