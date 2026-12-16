@@ -7,6 +7,7 @@ import { Button } from '@/components/ui-pasto';
 import { plural } from '@/lib/agenda';
 import { formatDayLong } from '@/lib/format';
 import { addMonths, type CalendarDay, clubMonth, isLastMonth, monthLabel, monthOf } from '@/lib/recurring-calendar';
+import type { MoveTarget } from '@/lib/recurring-move';
 import { WEEK } from '@/lib/schemas/court';
 import type { RecurringBooking } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
@@ -33,6 +34,7 @@ export function ClubCalendar({
   today,
   timezone,
   onMonth,
+  onMove,
 }: {
   clubId: string;
   rules: RecurringBooking[];
@@ -40,6 +42,7 @@ export function ClubCalendar({
   today: string;
   timezone: string;
   onMonth: (month: string) => void;
+  onMove: (target: MoveTarget) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const weeks = clubMonth(rules, month, today, timezone);
@@ -95,7 +98,20 @@ export function ClubCalendar({
         </tbody>
       </table>
 
-      {openDay && <DaySheet clubId={clubId} day={openDay} today={today} onClose={() => setOpen(null)} />}
+      {openDay && (
+        <DaySheet
+          clubId={clubId}
+          day={openDay}
+          today={today}
+          timezone={timezone}
+          // De a una hoja por vez: la del día se cierra y se abre la de cambiar la fecha.
+          onMove={(target) => {
+            setOpen(null);
+            onMove(target);
+          }}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </section>
   );
 }

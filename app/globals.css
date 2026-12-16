@@ -145,6 +145,10 @@
   }
   html {
     @apply font-sans;
+    /* En el celular la barra del club queda fija arriba: que no tape lo que se trae a la vista ni lo que toma el foco. */
+    @media (width < 48rem) {
+      scroll-padding-top: calc(3.5rem + env(safe-area-inset-top));
+    }
   }
   body {
     @apply bg-background text-foreground;
@@ -154,6 +158,41 @@
   h3 {
     font-family: var(--font-display);
     letter-spacing: 0.01em;
+  }
+}
+
+/* Scrolls finos y redondeados. Solo con mouse: en el celular el scroll del sistema flota y estilarlo lo haría ocupar lugar.
+   Usan el color del texto de cada contenedor: oscuros sobre claro y claros en el menú oscuro, sin reglas aparte. */
+@media (hover: hover) and (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    min-height: 40px;
+    min-width: 40px;
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 45%, transparent) content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background-color: color-mix(in srgb, currentColor 70%, transparent);
+  }
+  /* Que el scroll de las hojas no toque las esquinas redondeadas. */
+  [aria-modal='true']::-webkit-scrollbar-track {
+    margin-block: 20px;
+  }
+  /* Firefox no tiene ::-webkit-scrollbar. En Chrome estas propiedades anularían lo de arriba. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, currentColor 45%, transparent) transparent;
+    }
   }
 }
 

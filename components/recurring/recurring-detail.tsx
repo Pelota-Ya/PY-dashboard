@@ -1,15 +1,16 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Phone } from 'lucide-react';
+import { Pencil, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmBox } from '@/components/recurring/confirm-box';
 import { UpcomingDates } from '@/components/recurring/upcoming-dates';
 import { Sheet } from '@/components/sheet';
 import { Button } from '@/components/ui-pasto';
-import { formatDayShort, formatPhone, formatPrice } from '@/lib/format';
-import { DAY_NAMES, timeRange } from '@/lib/recurring';
+import { formatDayShort, formatPhone, formatPrice, localDate } from '@/lib/format';
+import { datesRange, repeatSummary, timeRange } from '@/lib/recurring';
+import { type MoveTarget, moveTargetOf } from '@/lib/recurring-move';
 import { recurringService } from '@/lib/services/panel.service';
 import type { RecurringBooking } from '@/lib/types/panel';
 
@@ -18,11 +19,15 @@ export function RecurringDetail({
   clubId,
   rule: r,
   timezone,
+  onEdit,
+  onMove,
   onClose,
 }: {
   clubId: string;
   rule: RecurringBooking;
   timezone: string;
+  onEdit: () => void;
+  onMove: (target: MoveTarget) => void;
   onClose: () => void;
 }) {
   const qc = useQueryClient();
@@ -32,6 +37,7 @@ export function RecurringDetail({
     onSuccess: ({ cancelledCount: n }) => {
       void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
       toast.success(
         n === 0
           ? 'Turno fijo dado de baja'
@@ -41,6 +47,7 @@ export function RecurringDetail({
     },
     onError: (e) => toast.error(e.message),
   });
+  const range = datesRange(r);
   const title = r.label ?? r.customer.name;
   const booked = r.upcoming.filter((u) => u.status === 'booked').length;
 
@@ -49,12 +56,13 @@ export function RecurringDetail({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[13px] font-semibold text-muted-foreground tabular-nums">
-            {DAY_NAMES[r.dayOfWeek]} · {timeRange(r)} · {r.courtName}
+            {repeatSummary(r.dayOfWeek, r.weeksOfMonth)} · {timeRange(r)} · {r.courtName}
           </p>
           <p className="text-sm text-muted-foreground">
             {r.label && `${r.customer.name} · `}
             {r.price === null ? 'Precio de la franja' : formatPrice(r.price)}
-            {r.endsOn && ` · hasta el ${formatDayShort(r.endsOn)}`}
+            {r.startsOn > localDate(new Date().toISOString(), timezone) && ` · desde el ${formatDayShort(range.first)}`}
+            {range.last && ` · hasta el ${formatDayShort(range.last)}`}
           </p>
         </div>
         <a
@@ -66,7 +74,11 @@ export function RecurringDetail({
         </a>
       </div>
 
-      <UpcomingDates clubId={clubId} rule={r} timezone={timezone} />
+      <Button size="md" variant="ghost" className="mt-3 w-full" onClick={onEdit}>
+        <Pencil aria-hidden /> Editar día, hora, cliente o precio
+      </Button>
+
+      <UpcomingDates clubId={clubId} rule={r} timezone={timezone} onMove={(u) => onMove(moveTargetOf(r, u))} />
 
       {ending ? (
         <ConfirmBox

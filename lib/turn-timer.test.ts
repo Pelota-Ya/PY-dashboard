@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canStart, courtsNow, hasLiveTurns, inPlay, occupiedUntil, turnState } from './turn-timer';
+import { canStart, courtsNow, hasLiveTurns, turnState } from './turn-timer';
 import type { Agenda, PanelBooking } from './types/panel';
 
 // Martes 2/12/2026, hora argentina (-03:00).
@@ -18,6 +18,9 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   blockReason: null,
   blockGroupId: null,
   recurringBookingId: null,
+  occurrenceDate: null,
+  moved: false,
+  lastMove: null,
   recurringRequest: null,
   customerTier: 'known',
   approvedAt: null,
@@ -134,19 +137,6 @@ describe('courtsNow', () => {
   it('con el anterior pasado, el siguiente se puede empezar desde 15 min antes', () => {
     const c3 = courtsNow(agenda, at('21:50')).find((r) => r.court.id === 'c3')!;
     expect(c3).toMatchObject({ current: { booking: { id: 'juan' } }, nextStartable: true });
-  });
-
-  it('la barra en vivo muestra primero el pasado', () => {
-    expect(inPlay(agenda, at('21:35')).map((r) => r.current.booking.id)).toEqual(['juan', 'martin']);
-  });
-});
-
-describe('occupiedUntil', () => {
-  it('el turno siguiente sabe que la cancha está ocupada hasta el fin real del anterior', () => {
-    const prev = booking({ id: 'p', startedAt: iso('21:12') });
-    const next = booking({ id: 'n', startsAt: iso('22:00'), endsAt: iso('23:00') });
-    expect(occupiedUntil([prev, next], next, at('21:35'))).toEqual(at('22:12'));
-    expect(occupiedUntil([booking({ id: 'p', startedAt: iso('21:00') }), next], next, at('21:35'))).toBeNull();
   });
 });
 

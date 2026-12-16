@@ -4,28 +4,82 @@ import type { PanelCourt, RecurringBooking } from '@/lib/types/panel';
 
 export const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
+/** Todas las semanas del mes (1º a 5º; el 5º existe solo algunos meses). Es el valor por defecto de un turno fijo. */
+export const EVERY_WEEK = [1, 2, 3, 4, 5];
+export const isEveryWeek = (weeks: number[]) => EVERY_WEEK.every((w) => weeks.includes(w));
+
+/** Qué vez de su día de la semana es esa fecha en el mes: del 1 al 7 es la 1ª, del 8 al 14 la 2ª… */
+export const weekOfMonth = (date: string) => Math.ceil(Number(date.slice(8, 10)) / 7);
+
+const ordinals = (weeks: number[]) => {
+  const list = [...weeks].sort((a, b) => a - b).map((w) => `${w}º`);
+  return list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} y ${list.at(-1)}`;
+};
+
+/** "1º y 2º" (para la etiqueta de la vista Semana); null si va todas las semanas. */
+export function weeksShort(weeks: number[]): string | null {
+  return isEveryWeek(weeks) ? null : ordinals(weeks);
+}
+
+/** "Todos los lunes", "Todos los sábados" o "1º y 2º lunes de cada mes". */
+export function repeatSummary(dayOfWeek: number, weeks: number[]): string {
+  const day = DAY_NAMES[dayOfWeek].toLowerCase();
+  if (isEveryWeek(weeks)) return `Todos los ${day.endsWith('s') ? day : `${day}s`}`;
+  return `${ordinals(weeks)} ${day} de cada mes`;
+}
+
 /**
  * Horarios en que puede empezar un turno de esa cancha ese día de la semana: los turnos de cada franja, uno atrás del
- * otro desde que abre. Solo los que empiezan antes de la medianoche (los de la madrugada son del día siguiente).
+ * otro desde que abre. Solo los que empiezan antes de la medianoche (los de la madrugada son del día siguiente), salvo
+ * con `overnight`: ahí suma los de la madrugada de una franja nocturna (1440 = las 00:00 del día siguiente).
  */
-export function startTimes(court: Pick<PanelCourt, 'slotMinutes' | 'priceRules'>, dayOfWeek: number): number[] {
+export function startTimes(
+  court: Pick<PanelCourt, 'slotMinutes' | 'priceRules'>,
+  dayOfWeek: number,
+  { overnight = false } = {},
+): number[] {
   const out = new Set<number>();
   for (const r of court.priceRules.filter((p) => p.dayOfWeek === dayOfWeek)) {
     const end = r.endMinute <= r.startMinute ? r.endMinute + 1440 : r.endMinute;
-    for (let m = r.startMinute; m + court.slotMinutes <= end && m < 1440; m += court.slotMinutes) out.add(m);
+    for (let m = r.startMinute; m + court.slotMinutes <= end && (overnight || m < 1440); m += court.slotMinutes)
+      out.add(m);
   }
   return [...out].sort((a, b) => a - b);
 }
 
-/** Próximas `n` fechas (YYYY-MM-DD) de ese día de la semana desde `from` (incluida), sin pasar de `until`. */
-export function nextDates(dayOfWeek: number, from: string, until: string | undefined, n = 4): string[] {
+/**
+ * Próximas `n` fechas (YYYY-MM-DD) de ese día de la semana desde `from` (incluida), sin pasar de `until`, solo en las
+ * semanas del mes elegidas. Mira hasta un año: un "5º lunes" puede estar a varios meses.
+ */
+export function nextDates(
+  dayOfWeek: number,
+  from: string,
+  until: string | undefined,
+  n = 4,
+  weeks: number[] = EVERY_WEEK,
+): string[] {
   const [y, m, d] = from.split('-').map(Number);
   const offset = (dayOfWeek - new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 7) % 7;
+  const last = until ?? addDays(from, 372);
   const out: string[] = [];
-  for (let date = addDays(from, offset); out.length < n && (!until || date <= until); date = addDays(date, 7))
-    out.push(date);
+  for (let date = addDays(from, offset); out.length < n && date <= last; date = addDays(date, 7))
+    if (weeks.includes(weekOfMonth(date))) out.push(date);
   return out;
 }
+
+/**
+ * Primera y última fecha reales de un turno fijo. `startsOn` y `endsOn` son el período en que rige: uno de los miércoles
+ * que termina un martes tuvo su última fecha el miércoles anterior, y es lo que entiende el encargado.
+ */
+export function datesRange(r: Pick<RecurringBooking, 'dayOfWeek' | 'weeksOfMonth' | 'startsOn' | 'endsOn'>) {
+  const [first] = nextDates(r.dayOfWeek, r.startsOn, r.endsOn ?? undefined, 1, r.weeksOfMonth);
+  let last = r.endsOn;
+  while (last && last > r.startsOn && !isOccurrence(r, last)) last = addDays(last, -1);
+  return { first: first ?? r.startsOn, last };
+}
+
+const isOccurrence = (r: Pick<RecurringBooking, 'dayOfWeek' | 'weeksOfMonth'>, date: string) =>
+  new Date(`${date}T12:00:00Z`).getUTCDay() === r.dayOfWeek && r.weeksOfMonth.includes(weekOfMonth(date));
 
 /** "21:00 a 22:00" */
 export function timeRange(r: Pick<RecurringBooking, 'startMinute' | 'durationMinutes'>): string {

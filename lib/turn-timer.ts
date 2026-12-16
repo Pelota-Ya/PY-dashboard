@@ -100,7 +100,7 @@ export interface CourtNow {
   nextStartable: boolean;
 }
 
-/** Una fila por cancha para la vista "Canchas", ordenadas por urgencia (las libres al final, en el orden del club). */
+/** Una fila por cancha para Cronómetros, ordenadas por urgencia (las libres al final, en el orden del club). */
 export function courtsNow(agenda: Agenda, now: Date): CourtNow[] {
   const rows = agenda.courts.map((court, i): CourtNow & { i: number } => {
     const own = agenda.bookings
@@ -121,27 +121,4 @@ export function courtsNow(agenda: Agenda, now: Date): CourtNow[] {
     if (a.current || b.current) return a.current ? -1 : 1;
     return a.i - b.i;
   });
-}
-
-/** Los que están en juego o pasados (no esperando), del más urgente al menos: la barra en vivo muestra el primero. */
-export function inPlay(agenda: Agenda, now: Date) {
-  return courtsNow(agenda, now).filter(
-    (r): r is CourtNow & { current: NonNullable<CourtNow['current']> } =>
-      !!r.current && r.current.state.kind !== 'waiting',
-  );
-}
-
-/**
- * Para un turno que todavía no empezó: si el anterior de la cancha empezó tarde y su fin real lo pisa, hasta qué hora
- * está ocupada la cancha ("Cancha ocupada hasta 22:12"). null si no se pisa.
- */
-export function occupiedUntil(bookings: PanelBooking[], b: PanelBooking, now: Date): Date | null {
-  if (b.startedAt || b.kind !== 'booking') return null;
-  for (const prev of bookings) {
-    if (prev.courtId !== b.courtId || prev.id === b.id || !prev.startedAt) continue;
-    if (nextOnCourt(bookings, prev)?.id !== b.id) continue;
-    const s = turnState(prev, now, b);
-    if (s && s.kind !== 'waiting' && s.overlap > 0) return s.endsAt;
-  }
-  return null;
 }

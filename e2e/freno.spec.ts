@@ -1,15 +1,33 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { closeSheet, clubDate, newPhone, openAgenda, seed, sheet, uniqueName, webBooking } from './support';
+
+const bell = (page: Page) => page.getByRole('button', { name: /^Notificaciones/ });
+const popup = (page: Page) => page.getByRole('dialog', { name: 'Notificaciones' });
+
+/** Los ajustes del freno como los deja el seed, para no cambiarles el club a las pruebas que siguen. */
+async function saveBrake(page: Page, s: { newCap: string; approve: boolean; burst: string }) {
+  await page.goto(`/${seed().club.id}/club`);
+  await page.getByLabel(/^Número nuevo/).fill(s.newCap);
+  await page.getByLabel(/^Aprobar a mano/).setChecked(s.approve);
+  await page.getByLabel('Cantidad de reservas de números nuevos').fill(s.burst);
+  await page.getByRole('button', { name: 'Guardar ajustes' }).click();
+  await expect(page.getByText('Ajustes guardados')).toBeVisible();
+}
 
 // Solo en el celular: la API permite 5 reservas web por minuto desde una IP, y esta prueba hace 3.
 
 test.describe('freno al acaparamiento', () => {
+  // Aunque falle a mitad de camino: con el tope en 1 y aprobación a mano se romperían las pruebas que siguen.
+  test.afterEach(async ({ page }, info) => {
+    if (info.project.name === 'mobile') await saveBrake(page, { newCap: '2', approve: false, burst: '4' });
+  });
+
   test('con aprobación y tope, el club revisa la ráfaga, aprueba una y rechaza otra', async ({ page }, info) => {
     test.skip(
       info.project.name !== 'mobile',
       'Una vez por corrida: la API permite 5 reservas web por minuto desde una IP.',
     );
-    const { club, courts } = seed();
+    const { courts } = seed();
     // Un día que no usa ninguna otra prueba; en un reintento, otros horarios y otros números.
     const date = clubDate(6);
     const hour = (h: number) => `${h + 3 * info.retry}:00`;
@@ -17,12 +35,7 @@ test.describe('freno al acaparamiento', () => {
     const beto = { name: uniqueName('Beto Web'), phone: newPhone() };
 
     // El dueño ajusta el freno: 1 reserva por número nuevo, aprobación a mano, aviso con 2.
-    await page.goto(`/${club.id}/club`);
-    await page.getByLabel(/^Número nuevo/).fill('1');
-    await page.getByLabel(/^Aprobar a mano/).check();
-    await page.getByLabel('Cantidad de reservas de números nuevos').fill('2');
-    await page.getByRole('button', { name: 'Guardar ajustes' }).click();
-    await expect(page.getByText('Ajustes guardados')).toBeVisible();
+    await saveBrake(page, { newCap: '1', approve: true, burst: '2' });
 
     // Dos números nuevos reservan por la web: quedan pendientes. Ana pide otra y la frena el tope.
     for (const [who, time] of [
@@ -37,15 +50,21 @@ test.describe('freno al acaparamiento', () => {
     expect(extra.status).toBe(422);
     expect(extra.body.code).toBe('TOO_MANY_BOOKINGS');
 
+    // Los avisos están en la campana, no en la agenda.
     await openAgenda(page, date);
-    await expect(page.getByRole('alert').filter({ hasText: /Entraron 2 reservas de números nuevos/ })).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: '2 reservas esperan tu aprobación.' })).toBeVisible();
+    await bell(page).click();
+    await expect(popup(page).getByText(/^Entraron 2 reservas de números nuevos/)).toBeVisible();
+    for (const who of [ana, beto])
+      await expect(popup(page).getByText(`${who.name} espera tu aprobación`)).toBeVisible();
 
     // Las revisa y son reales: el aviso de ráfaga se va, las pendientes siguen.
-    await page.getByRole('button', { name: 'Revisar reservas' }).click();
+    await popup(page).getByRole('button', { name: 'Revisar reservas' }).click();
     await sheet(page, 'Reservas de números nuevos').getByRole('button', { name: 'Está todo bien, son reales' }).click();
     await expect(page.getByText('Listo, ocultamos el aviso')).toBeVisible();
-    await expect(page.getByRole('alert').filter({ hasText: /Entraron \d+ reservas/ })).toHaveCount(0);
+    await bell(page).click();
+    await expect(popup(page).getByText(`${ana.name} espera tu aprobación`)).toBeVisible();
+    await expect(popup(page).getByText(/^Entraron \d+ reservas/)).toHaveCount(0);
+    await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: new RegExp(ana.name, 'i') }).click();
     await sheet(page, ana.name).getByRole('button', { name: 'Aprobar' }).click();
@@ -57,6 +76,9 @@ test.describe('freno al acaparamiento', () => {
     await detail.getByRole('button', { name: 'Rechazar' }).click();
     await detail.getByRole('button', { name: 'Sí, rechazar' }).click();
     await expect(page.getByText('Reserva rechazada: el horario quedó libre')).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: /esperan? tu aprobación/ })).toHaveCount(0);
+    await closeSheet(page);
+    await bell(page).click();
+    await expect(popup(page).getByText(/espera tu aprobación/)).toHaveCount(0);
+    await page.keyboard.press('Escape');
   });
 });

@@ -12,7 +12,7 @@ import { Sheet } from '@/components/sheet';
 import { Button } from '@/components/ui-pasto';
 import { useReveal } from '@/hooks/use-reveal';
 import { ApiError } from '@/lib/api-client';
-import { blockSummary, confirmLabel } from '@/lib/block-range';
+import { blockSummary, confirmLabel, coveredLine } from '@/lib/block-range';
 import { formatDayShort, formatTime, localDate } from '@/lib/format';
 import type { PlayerToNotify } from '@/lib/notify-players';
 import { blockRangeSchema, toBlockRangeInput, type BlockRangeForm } from '@/lib/schemas/block-range';
@@ -101,7 +101,8 @@ export function BlockRangeSheet({
       sent.current = false;
     },
     onSuccess: (r) => {
-      for (const key of ['agenda', 'alerts', 'recurring']) void qc.invalidateQueries({ queryKey: [key, clubId] });
+      for (const key of ['agenda', 'alerts', 'recurring', 'notifications'])
+        void qc.invalidateQueries({ queryKey: [key, clubId] });
       toast.success(r.created === 1 ? 'Listo: 1 bloqueo cargado' : `Listo: ${r.created} bloqueos cargados`);
       const withPhone = r.cancelled.filter((b) => b.customer);
       if (withPhone.length) setCancelled(withPhone);
@@ -132,6 +133,7 @@ export function BlockRangeSheet({
   if (review) {
     const { input, preview: p } = review;
     const affected = p.affected;
+    const covered = p.recurring ?? [];
     return (
       // "Atrás" (o la X) en la revisión vuelve al formulario, como "Cambiar algo": no se pierde lo cargado.
       <Sheet title="Revisá el bloqueo" onClose={backToForm}>
@@ -173,6 +175,22 @@ export function BlockRangeSheet({
                 ))}
               </ul>
               <p className="mt-2">Después te dejamos avisarles por WhatsApp.</p>
+            </div>
+          )}
+
+          {covered.length > 0 && (
+            <div className="rounded-[var(--radius)] border border-warning/50 bg-warning-soft p-3 text-sm">
+              <p className="font-semibold">
+                {covered.length === 1 ? 'Choca con 1 turno fijo:' : `Choca con ${covered.length} turnos fijos:`}
+              </p>
+              <ul className="mt-1 flex flex-col gap-1.5 tabular-nums">
+                {covered.map((r) => (
+                  <li key={`${r.recurringBookingId}-${r.courtId}`}>{coveredLine(r, courtName(r.courtId))}</li>
+                ))}
+              </ul>
+              <p className="mt-2">
+                Esas fechas todavía no están en la agenda. Si bloqueás, no se van a agendar: avisales vos.
+              </p>
             </div>
           )}
 

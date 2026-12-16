@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { countConflicts, nextDates, startTimes, timeRange, visibleUpcoming, weekdayPlural } from '@/lib/recurring';
-import { recurringSchema, toRecurringInput } from '@/lib/schemas/recurring';
+import {
+  datesRange,
+  countConflicts,
+  nextDates,
+  repeatSummary,
+  startTimes,
+  timeRange,
+  visibleUpcoming,
+  weekdayPlural,
+  weeksShort,
+} from '@/lib/recurring';
+import { recurringSchema, recurringToForm, toRecurringInput } from '@/lib/schemas/recurring';
 import type { RecurringBooking } from '@/lib/types/panel';
 
 const rule = (dayOfWeek: number, startMinute: number, endMinute: number) => ({
@@ -36,6 +46,34 @@ describe('nextDates', () => {
   it('si "desde" es ese día, lo incluye; no pasa de "hasta"', () => {
     expect(nextDates(6, '2026-12-05', '2026-12-12')).toEqual(['2026-12-05', '2026-12-12']);
   });
+
+  it('solo las semanas del mes elegidas: 1º y 2º lunes', () => {
+    expect(nextDates(1, '2026-12-01', undefined, 4, [1, 2])).toEqual([
+      '2026-12-07',
+      '2026-12-14',
+      '2027-01-04',
+      '2027-01-11',
+    ]);
+  });
+
+  it('el 5º lunes puede estar a varios meses (diciembre a febrero no tienen)', () => {
+    expect(nextDates(1, '2026-12-01', undefined, 1, [5])).toEqual(['2027-03-29']);
+  });
+});
+
+describe('repeatSummary / weeksShort', () => {
+  it('todas las semanas: "Todos los …", en plural', () => {
+    expect(repeatSummary(1, [1, 2, 3, 4, 5])).toBe('Todos los lunes');
+    expect(repeatSummary(6, [5, 4, 3, 2, 1])).toBe('Todos los sábados');
+    expect(weeksShort([1, 2, 3, 4, 5])).toBeNull();
+  });
+
+  it('algunas semanas: "1º y 2º lunes de cada mes", en orden', () => {
+    expect(repeatSummary(1, [2, 1])).toBe('1º y 2º lunes de cada mes');
+    expect(repeatSummary(4, [1, 3, 5])).toBe('1º, 3º y 5º jueves de cada mes');
+    expect(repeatSummary(0, [4])).toBe('4º domingo de cada mes');
+    expect(weeksShort([3, 1])).toBe('1º y 3º');
+  });
 });
 
 it('timeRange cruza la medianoche', () => {
@@ -49,6 +87,7 @@ const fixed = (id: string, dayOfWeek: number, startMinute: number, conflicts = 0
   dayOfWeek,
   startMinute,
   durationMinutes: 60,
+  weeksOfMonth: [1, 2, 3, 4, 5],
   label: null,
   price: null,
   startsOn: '2026-12-01',
@@ -56,7 +95,11 @@ const fixed = (id: string, dayOfWeek: number, startMinute: number, conflicts = 0
   active: true,
   customer: { id: 'x', name: 'Juan', phone: '+5491155551234' },
   upcoming: Array.from({ length: conflicts }, (_, i) => ({
+    date: `2026-12-0${i}`,
     startsAt: `2026-12-1${i}T00:00:00.000Z`,
+    endsAt: `2026-12-1${i}T01:00:00.000Z`,
+    courtId: 'c1',
+    moved: false,
     status: 'conflict' as const,
     bookingId: null,
     conflictId: `k${i}`,
@@ -73,6 +116,7 @@ describe('recurringSchema', () => {
     dayOfWeek: '2',
     time: '21:00',
     durationMinutes: '60',
+    weeksOfMonth: [1, 2, 3, 4, 5],
     customerName: 'Los del laburo',
     customerPhone: '11 5555-1234',
     label: '',
@@ -96,6 +140,18 @@ describe('recurringSchema', () => {
     expect(toRecurringInput(recurringSchema.parse({ ...base, price: '0' })).price).toBe(0);
   });
 
+  it('semanas: todas no se mandan (es lo de siempre); algunas van ordenadas; ninguna da error', () => {
+    expect(toRecurringInput(recurringSchema.parse({ ...base, weeksOfMonth: [2, 1] })).weeksOfMonth).toEqual([1, 2]);
+    const r = recurringSchema.safeParse({ ...base, weeksOfMonth: [] });
+    expect(r.error?.issues[0]).toMatchObject({ path: ['weeksOfMonth'], message: 'Elegí al menos una semana.' });
+  });
+
+  it('la edición arranca con los datos del turno fijo, el celular como se escribe acá, y es válida sin tocar nada', () => {
+    const f = recurringToForm({ ...fixed('a', 1, 1260), weeksOfMonth: [1, 2], price: 38000 }, '2026-12-05');
+    expect(f).toMatchObject({ time: '21:00', customerPhone: '11 5555-1234', price: '38000', label: '' });
+    expect(recurringSchema.safeParse(f).success).toBe(true);
+  });
+
   it('"hasta" antes de "desde" da error en ese campo', () => {
     const r = recurringSchema.safeParse({ ...base, endsOn: '2026-12-01' });
     expect(r.success).toBe(false);
@@ -110,7 +166,11 @@ describe('recurringSchema', () => {
 
 it('visibleUpcoming muestra las primeras 4 y además los choques posteriores', () => {
   const u = (i: number, status: 'booked' | 'conflict') => ({
+    date: `2026-12-${String(9 + i).padStart(2, '0')}`,
     startsAt: `2026-12-${String(10 + i).padStart(2, '0')}T00:00:00.000Z`,
+    endsAt: `2026-12-${String(10 + i).padStart(2, '0')}T01:00:00.000Z`,
+    courtId: 'c1',
+    moved: false,
     status,
     bookingId: null,
     conflictId: null,
@@ -124,5 +184,15 @@ describe('weekdayPlural', () => {
     const tz = 'America/Argentina/Buenos_Aires';
     expect(weekdayPlural('2026-12-09T00:00:00.000Z', tz)).toBe('martes');
     expect(weekdayPlural('2026-12-12T15:00:00.000Z', tz)).toBe('sábados');
+  });
+});
+
+describe('datesRange', () => {
+  it('la primera y la última fecha que de verdad le tocan, no los bordes del período', () => {
+    // Miércoles, del lunes 14/12 al martes 29/12.
+    const r = { dayOfWeek: 3, weeksOfMonth: [1, 2, 3, 4, 5], startsOn: '2026-12-14', endsOn: '2026-12-29' };
+    expect(datesRange(r)).toEqual({ first: '2026-12-16', last: '2026-12-23' });
+    expect(datesRange({ ...r, weeksOfMonth: [3] }).last).toBe('2026-12-16');
+    expect(datesRange({ ...r, endsOn: null }).last).toBeNull();
   });
 });

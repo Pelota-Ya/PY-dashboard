@@ -10,7 +10,7 @@ type Free = Extract<AgendaEntry, { type: 'free' }>;
 export function FreeRow({ frees, timezone, onPick }: { frees: Free[]; timezone: string; onPick: (f: Free) => void }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius)] border-[1.5px] border-dashed border-slot-free-border px-2.5 py-2">
-      <span className="mr-1 text-[13px] font-semibold text-muted-foreground">Libre</span>
+      <span className="mr-1 text-[13px] font-semibold text-foreground/80">Libre</span>
       {frees.map((f) => (
         <button
           key={`${f.courtId}-${f.startsAt}`}

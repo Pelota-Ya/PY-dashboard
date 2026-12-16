@@ -13,9 +13,11 @@ export function useClubRole(clubId: string): {
   /** Ve el Resumen: el dueño siempre, un encargado si el dueño le dio acceso. */
   canSeeStats: boolean;
   isLoading: boolean;
+  /** Todavía no hay datos del usuario (cargando o en pausa sin red). */
+  isPending: boolean;
   error: Error | null;
 } {
   const me = useQuery({ queryKey: ['me'], queryFn: authService.me, staleTime: 5 * 60_000 });
   const club = me.data?.clubs.find((c) => c.id === clubId);
-  return { role: club?.role ?? null, canSeeStats: !!club?.canSeeStats, isLoading: me.isLoading, error: me.error };
+  return { role: club?.role ?? null, canSeeStats: !!club?.canSeeStats, isLoading: me.isLoading, isPending: me.isPending, error: me.error };
 }

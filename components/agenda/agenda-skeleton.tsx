@@ -1,4 +1,3 @@
-import { ClubSwitch } from '@/components/layout/club-switch';
 import { Card, Skeleton, SkeletonLine } from '@/components/ui-pasto';
 
 /** Una hora de la agenda: el rótulo a la izquierda y un turno (o la fila de libres) a la derecha. */
@@ -27,17 +26,13 @@ function HourRow({ free }: { free: boolean }) {
   );
 }
 
-/**
- * La agenda del día mientras carga: el resumen, las canchas y las horas con la misma forma que la agenda real.
- * `live`: es hoy, y arriba va el selector Agenda | Canchas.
- */
-export function AgendaSkeleton({ live }: { live: boolean }) {
+/** La agenda del día mientras carga: el resumen, las canchas y las horas con la misma forma que la agenda real. */
+export function AgendaSkeleton() {
   return (
     <div>
       <p role="status" className="sr-only">
         Cargando la agenda…
       </p>
-      {live && <Skeleton className="mt-3 h-[52px] rounded-xl" />}
       <div className="mt-4 grid grid-cols-[1fr_1fr_1.5fr] gap-2">
         {[0, 1, 2].map((i) => (
           <Card key={i} className="min-w-0 px-3 py-2.5">
@@ -63,10 +58,9 @@ export function AgendaSkeleton({ live }: { live: boolean }) {
 /** La pantalla Agenda entera (encabezado incluido), para antes de que exista la pantalla real. */
 export function AgendaPageSkeleton() {
   return (
-    <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
+    <main className="mx-auto max-w-5xl px-5 pt-3 md:pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <ClubSwitch className="text-[13px] text-muted-foreground" />
           <SkeletonLine className="h-[42px] w-40" barClassName="h-3/5" />
         </div>
         <div className="flex shrink-0 gap-1.5 sm:gap-2">
@@ -74,7 +68,7 @@ export function AgendaPageSkeleton() {
           <Skeleton className="size-11 rounded-xl" />
         </div>
       </header>
-      <AgendaSkeleton live />
+      <AgendaSkeleton />
     </main>
   );
 }

@@ -82,3 +82,34 @@ export function staffInviteNotice(t: { name: string; clubName: string; link: str
     `Después entrás al panel con tu email ${t.email}.`
   );
 }
+
+/** Cambió el horario de un turno fijo: desde cuándo y cómo queda ("todos los lunes a las 22:00"). */
+export function recurringChangeNotice(t: {
+  customerName: string;
+  clubName: string;
+  from: string;
+  repeat: string;
+  time: string;
+  courtName: string;
+}): string {
+  return (
+    `Hola ${t.customerName.trim().split(/\s+/)[0]}, te escribimos de ${t.clubName}. ` +
+    `Desde el ${t.from}, tu turno fijo pasa a ser ${t.repeat} a las ${t.time} en ${t.courtName}. Cualquier cosa, avisanos.`
+  );
+}
+
+/** Se cambió el día, la hora o la cancha de un turno suelto. */
+export function bookingChangeNotice(t: CancelNoticeInput): string {
+  return (
+    `${greeting(t.customerName, t.clubName)} ` +
+    `Cambiamos tu turno: ahora es el ${t.day} a las ${t.time} en ${t.courtName}.`
+  );
+}
+
+/** Cambió una sola fecha de un turno fijo. */
+export function dateChangeNotice(t: CancelNoticeInput): string {
+  return (
+    `Hola ${t.customerName.trim().split(/\s+/)[0]}, te escribimos de ${t.clubName}. ` +
+    `Solo por esta vez, tu turno del ${t.day} va a las ${t.time} en ${t.courtName}. Los demás siguen igual.`
+  );
+}

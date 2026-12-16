@@ -9,6 +9,7 @@ import type {
   BlockRangeResult,
   ClubAlerts,
   ClubMember,
+  ClubNotifications,
   ClubStats,
   CourtDeletion,
   CustomerDetail,
@@ -24,6 +25,8 @@ import type {
   PasswordLinkPreview,
   RecurringBooking,
   RecurringBookingInput,
+  RecurringBookingPatch,
+  RecurringPreview,
   StaffInput,
   StatsPeriod,
   TrustAction,
@@ -132,6 +135,12 @@ export const bookingsService = {
     api<PanelBooking>(`${club(clubId)}/bookings`, { method: 'POST', body: JSON.stringify(input) }),
   cancel: (clubId: string, bookingId: string) =>
     api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' }),
+  /** Cambia el día, la hora, la duración o la cancha sin cancelarlo (misma reserva, mismo código). */
+  move: (clubId: string, bookingId: string, input: { courtId: string; startsAt: string; endsAt: string }) =>
+    api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/move`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
   noShow: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'no-show'),
   attended: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'attended'),
   /** "Empezó" ahora. Cuenta como "vino". */
@@ -199,6 +208,30 @@ export const recurringService = {
    */
   create: (clubId: string, input: RecurringBookingInput & { id: string }) =>
     api<RecurringBooking>(recurring(clubId), { method: 'POST', body: JSON.stringify(input) }),
+  /**
+   * Edición sin dar de baja. Si cambia el horario (día, hora, duración, semanas o cancha) reagenda sus fechas futuras
+   * (`cancelledCount` = las del horario viejo que se cancelaron); si alguna nueva choca, no guarda nada. Con
+   * `fromDate` más adelante, el turno fijo se parte en dos y devuelve el nuevo (otro id).
+   */
+  update: (clubId: string, id: string, input: RecurringBookingPatch) =>
+    api<{ recurringBooking: RecurringBooking; cancelledCount: number }>(recurring(clubId, id), {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+  /** Cómo quedarían las próximas fechas con ese cambio, y si se puede guardar. No guarda nada. */
+  preview: (clubId: string, id: string, input: RecurringBookingPatch) =>
+    api<RecurringPreview>(`${recurring(clubId, id)}/preview`, { method: 'POST', body: JSON.stringify(input) }),
+  /** "Este lunes vienen a las 22": cambia una sola fecha. Si la hora está ocupada, RECURRING_CLASH dice con qué. */
+  moveDate: (
+    clubId: string,
+    id: string,
+    date: string,
+    input: { courtId: string; startMinute: number; durationMinutes: number },
+  ) =>
+    api<RecurringBooking>(`${recurring(clubId, id)}/dates/${encodeURIComponent(date)}/move`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
   /** Baja: cancela sus fechas futuras. */
   end: (clubId: string, id: string) =>
     api<{ recurringBooking: RecurringBooking; cancelledCount: number }>(`${recurring(clubId, id)}/end`, {
@@ -244,4 +277,15 @@ export const statsService = {
   /** Resumen del período y del anterior, para comparar. El dueño, o un encargado con acceso (si no, 403 STATS_FORBIDDEN). */
   get: (clubId: string, period: StatsPeriod, sport?: string) =>
     api<ClubStats>(`${club(clubId)}/stats?${new URLSearchParams({ period, ...(sport ? { sport } : {}) })}`),
+};
+
+export const notificationService = {
+  list: (clubId: string) => api<ClubNotifications>(`${club(clubId)}/notifications`),
+  /** `until`: la más nueva que se vio en pantalla, así no se da por vista una que entró en el medio. */
+  seen: (clubId: string, until: string) =>
+    api<void>(`${club(clubId)}/notifications/seen`, { method: 'POST', body: JSON.stringify({ until }) }),
+  dismiss: (clubId: string, key: string) =>
+    api<void>(`${club(clubId)}/notifications/dismiss`, { method: 'POST', body: JSON.stringify({ key }) }),
+  clear: (clubId: string, until: string) =>
+    api<void>(`${club(clubId)}/notifications/clear`, { method: 'POST', body: JSON.stringify({ until }) }),
 };

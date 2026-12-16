@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelNotice, recurringNotice, whatsappUrl } from './whatsapp';
+import { cancelNotice, dateChangeNotice, recurringChangeNotice, recurringNotice, whatsappUrl } from './whatsapp';
 
 describe('whatsappUrl', () => {
   it('arma el link de WhatsApp con el mensaje ya escrito', () => {
@@ -55,6 +55,22 @@ describe('recurringNotice', () => {
   it('no aprobado: aclara que el turno de ese día sigue en pie', () => {
     expect(recurringNotice('rejected', ask)).toBe(
       'Hola Juan, te escribimos de Club Los Aromos. Por ahora no podemos dejarte fijo los martes a las 21:00, pero tu turno del mar 8/12 sigue en pie. Si querés, vemos otro horario.',
+    );
+  });
+});
+
+describe('cambios de un turno fijo', () => {
+  const who = { customerName: 'Juan Pérez', clubName: 'Club Los Aromos', time: '22:00', courtName: 'Cancha 2' };
+
+  it('todo el turno fijo: desde cuándo y cómo queda', () => {
+    expect(recurringChangeNotice({ ...who, from: 'lun 4/1', repeat: '1º y 2º lunes de cada mes' })).toBe(
+      'Hola Juan, te escribimos de Club Los Aromos. Desde el lun 4/1, tu turno fijo pasa a ser 1º y 2º lunes de cada mes a las 22:00 en Cancha 2. Cualquier cosa, avisanos.',
+    );
+  });
+
+  it('una sola fecha: aclara que las demás siguen igual', () => {
+    expect(dateChangeNotice({ ...who, day: 'lun 21/12' })).toBe(
+      'Hola Juan, te escribimos de Club Los Aromos. Solo por esta vez, tu turno del lun 21/12 va a las 22:00 en Cancha 2. Los demás siguen igual.',
     );
   });
 });

@@ -1,14 +1,14 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CalendarCheck, CalendarX } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmBox } from '@/components/recurring/confirm-box';
 import { Button } from '@/components/ui-pasto';
-import { formatDayShort, localDate } from '@/lib/format';
+import { formatDayShort, formatTime, localDate } from '@/lib/format';
 import { visibleUpcoming } from '@/lib/recurring';
-import { recurringService } from '@/lib/services/panel.service';
+import { clubService, recurringService } from '@/lib/services/panel.service';
 import type { RecurringBooking, RecurringUpcoming } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
 
@@ -27,16 +27,21 @@ export function UpcomingDates({
   clubId,
   rule,
   timezone,
+  onMove,
 }: {
   clubId: string;
   rule: RecurringBooking;
   timezone: string;
+  /** Cambiar solo esa fecha (hora, duración o cancha). */
+  onMove: (u: RecurringUpcoming) => void;
 }) {
   const qc = useQueryClient();
+  const courts = useQuery({ queryKey: ['courts', clubId], queryFn: () => clubService.courts(clubId) });
   const [confirming, setConfirming] = useState<string | null>(null);
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
     void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+    void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
   };
   const skip = useMutation({
     mutationFn: (date: string) => recurringService.skip(clubId, rule.id, date),
@@ -79,7 +84,10 @@ export function UpcomingDates({
                 <Icon className="size-5 shrink-0" aria-hidden />
                 <span>
                   <b className={cn('text-foreground tabular-nums', u.status === 'skipped' && 'line-through')}>{day}</b>{' '}
-                  · {text}
+                  · {u.moved && u.status === 'booked' ? `Cambiado: va a las ${formatTime(u.startsAt, timezone)}` : text}
+                  {u.moved &&
+                    u.courtId !== rule.courtId &&
+                    ` en ${courts.data?.find((c) => c.id === u.courtId)?.name ?? 'otra cancha'}`}
                 </span>
               </p>
               {u.status === 'skipped' && (
@@ -88,7 +96,7 @@ export function UpcomingDates({
                 </Button>
               )}
               {u.status !== 'skipped' && confirming !== u.startsAt && (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {u.status === 'conflict' && u.conflictId && (
                     <Button
                       size="md"
@@ -99,6 +107,9 @@ export function UpcomingDates({
                       Ya lo resolví
                     </Button>
                   )}
+                  <Button size="md" variant="ghost" onClick={() => onMove(u)}>
+                    Cambiar<span className="sr-only"> solo el {day}</span>
+                  </Button>
                   <Button size="md" variant="ghost" onClick={() => setConfirming(u.startsAt)}>
                     Saltear<span className="sr-only"> el {day}</span>
                   </Button>

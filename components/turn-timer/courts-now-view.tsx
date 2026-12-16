@@ -9,7 +9,7 @@ import type { Agenda, PanelBooking } from '@/lib/types/panel';
 
 type Filter = 'all' | 'playing' | 'waiting';
 
-/** Vista "Canchas": una tarjeta por cancha, la más urgente primero, y un aviso arriba cuando una se pasó de hora. */
+/** Las tarjetas de Cronómetros: una tarjeta por cancha, la más urgente primero, y un aviso arriba cuando una se pasó de hora. */
 export function CourtsNowView({
   agenda,
   now,
@@ -42,7 +42,7 @@ export function CourtsNowView({
   const playing = rows.filter((r) => r.current && r.current.state.kind !== 'waiting');
   const waiting = rows.filter((r) => r.current?.state.kind === 'waiting');
   const shown = filter === 'playing' ? playing : filter === 'waiting' ? waiting : rows;
-  // El que terminó hace más (las filas vienen ordenadas por urgencia), igual que la barra en vivo.
+  // El que terminó hace más (las filas vienen ordenadas por urgencia).
   const finished = rows.find((r) => r.current?.state.kind === 'over');
 
   return (
