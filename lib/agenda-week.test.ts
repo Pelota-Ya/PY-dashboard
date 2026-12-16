@@ -25,6 +25,7 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   code: null,
   price: 30000,
   blockReason: null,
+  blockGroupId: null,
   recurringBookingId: null,
   recurringRequest: null,
   customerTier: null,
