@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isMovableBooking } from '@/lib/booking-move';
+import { isMovableBooking, movedBy } from '@/lib/booking-move';
 import { freeTimes, jornadaOf } from '@/lib/move-times';
 import type { Agenda, PanelBooking } from '@/lib/types/panel';
 
@@ -90,5 +90,14 @@ describe('franja nocturna (viernes de 20 a 02)', () => {
       overnight: true,
     }).map((t) => `${t.minute / 60}${t.busy ? ' ocupada' : ''}`);
     expect(list).toEqual(['20', '21', '22', '23', '24', '24.5 ocupada', '25 ocupada']);
+  });
+});
+
+describe('movedBy', () => {
+  it('dice quién lo cambió y cuándo, en la hora del club', () => {
+    expect(movedBy({ at: '2026-12-16T17:30:00Z', byName: 'Lucía' }, TZ)).toBe('Lucía, el mié 16/12 a las 14:30');
+  });
+  it('si se borró el usuario, no inventa un nombre', () => {
+    expect(movedBy({ at: '2026-12-16T17:30:00Z', byName: null }, TZ)).toMatch(/^Un encargado que ya no está, el /);
   });
 });

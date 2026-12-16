@@ -143,6 +143,8 @@ export interface PanelBooking {
   occurrenceDate: string | null;
   /** El encargado cambió solo esta fecha del turno fijo (hora, duración o cancha). */
   moved: boolean;
+  /** Último cambio de día, hora o cancha desde el panel: cuándo y qué encargado (null si se borró el usuario). */
+  lastMove: { at: string; byName: string | null } | null;
   /** Pidió desde la web este horario todas las semanas: pendiente, aprobado (ya es turno fijo) o no aprobado. */
   recurringRequest: RecurringRequestStatus | null;
   /** Nivel del cliente CUANDO reservó por la web (marca "Nuevo"). null en manuales y fijos. */
