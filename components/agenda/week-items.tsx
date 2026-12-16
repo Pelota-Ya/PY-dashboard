@@ -4,13 +4,13 @@ import type { AgendaWeekDay, WeekBlock, WeekFree } from '@/lib/agenda-week';
 import { formatDayLong, formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const SOURCE = {
+export const SOURCE = {
   web: { Icon: Globe, label: 'turno web', className: 'border-l-source-web bg-source-web-bg' },
   manual: { Icon: Phone, label: 'turno manual', className: 'border-l-source-manual bg-source-manual-bg' },
   recurring: { Icon: Repeat, label: 'turno fijo', className: 'border-l-source-recurring bg-source-recurring-bg' },
 } as const;
 /** Mismo rayado que el bloqueo en la lista del Día. */
-const BLOCK = 'border-l-source-block bg-[repeating-linear-gradient(135deg,#f1f2ed_0_8px,#e8eae3_8px_16px)]';
+export const BLOCK = 'border-l-source-block bg-[repeating-linear-gradient(135deg,var(--muted)_0_8px,var(--border)_8px_16px)]';
 
 /** Lo más chico que se dibuja un turno: 44 px tocables, aunque dure menos que una fila. */
 const MIN_BLOCK_PX = 44;

@@ -159,7 +159,7 @@ export interface PanelBooking {
   submittedName: string | null;
   /** Reservó con un nombre distinto al que el club tiene para ese teléfono. */
   nameMismatch: boolean;
-  /** tier y strikes: nivel y "no vino" vigentes HOY (null en la lista de la alerta de ráfaga). */
+  /** tier y strikes: nivel y "no vino" vigentes HOY. */
   customer: { id: string; name: string; phone: string; tier: CustomerTier | null; strikes: number | null } | null;
 }
 
@@ -187,9 +187,6 @@ export interface ClubNotifications {
 
 export interface ClubAlerts {
   burst: { count: number; since: string; bookings: PanelBooking[] } | null;
-  pendingApprovals: number;
-  /** La pendiente más próxima: el aviso lleva a ese día. */
-  nextPendingAt: string | null;
 }
 
 export interface Agenda {

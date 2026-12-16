@@ -26,14 +26,15 @@ function HourRow({ free }: { free: boolean }) {
   );
 }
 
-/** La agenda del día mientras carga: el resumen, las canchas y las horas con la misma forma que la agenda real. */
+/** La agenda del día mientras carga, con la forma de la real: en la compu, la grilla; en el celular, resumen y horas. */
 export function AgendaSkeleton() {
   return (
     <div>
       <p role="status" className="sr-only">
         Cargando la agenda…
       </p>
-      <div className="mt-4 grid grid-cols-[1fr_1fr_1.5fr] gap-2">
+      <Skeleton className="mt-2 h-[calc(100dvh-7.5rem)] rounded-[var(--radius)] max-md:hidden" />
+      <div className="mt-4 grid grid-cols-[1fr_1fr_1.5fr] gap-2 md:hidden">
         {[0, 1, 2].map((i) => (
           <Card key={i} className="min-w-0 px-3 py-2.5">
             <SkeletonLine className="h-7 w-10 sm:h-8" />
@@ -41,12 +42,12 @@ export function AgendaSkeleton() {
           </Card>
         ))}
       </div>
-      <div className="mt-3 flex gap-2 overflow-hidden pb-1">
+      <div className="mt-3 flex gap-2 overflow-hidden pb-1 md:hidden">
         {['w-20', 'w-24', 'w-24', 'w-24'].map((w, i) => (
           <Skeleton key={i} className={`h-11 shrink-0 rounded-full ${w}`} />
         ))}
       </div>
-      <div className="mt-4 grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3">
+      <div className="mt-4 grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 md:hidden">
         {[false, true, false, false, true, false].map((free, i) => (
           <HourRow key={i} free={free} />
         ))}
@@ -58,7 +59,7 @@ export function AgendaSkeleton() {
 /** La pantalla Agenda entera (encabezado incluido), para antes de que exista la pantalla real. */
 export function AgendaPageSkeleton() {
   return (
-    <main className="mx-auto max-w-5xl px-5 pt-3 md:pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
+    <main className="mx-auto max-w-5xl px-5 pt-3 md:max-w-none md:pt-[max(1.25rem,env(safe-area-inset-top))]">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
           <SkeletonLine className="h-[42px] w-40" barClassName="h-3/5" />

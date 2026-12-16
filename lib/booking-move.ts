@@ -1,4 +1,4 @@
-import { formatDayShort, formatTime, localDate } from '@/lib/format';
+import { addDays, formatDayShort, formatTime, localDate } from '@/lib/format';
 import type { PanelBooking } from '@/lib/types/panel';
 
 /**
@@ -16,7 +16,10 @@ export function isMovableBooking(b: PanelBooking, now: Date): boolean {
   );
 }
 
-/** "Lucía, el mar 16/12 a las 14:30": quién cambió el turno de día, hora o cancha, y cuándo. */
-export function movedBy(m: NonNullable<PanelBooking['lastMove']>, timezone: string): string {
-  return `${m.byName ?? 'Un encargado que ya no está'}, el ${formatDayShort(localDate(m.at, timezone))} a las ${formatTime(m.at, timezone)}`;
+/** "Lucía, hoy a las 14:30" (o "ayer", o "el mar 15/12"): quién cambió el turno de día, hora o cancha, y cuándo. */
+export function movedBy(m: NonNullable<PanelBooking['lastMove']>, timezone: string, now: Date): string {
+  const date = localDate(m.at, timezone);
+  const today = localDate(now.toISOString(), timezone);
+  const day = date === today ? 'hoy' : date === addDays(today, -1) ? 'ayer' : `el ${formatDayShort(date)}`;
+  return `${m.byName ?? 'Un encargado que ya no está'}, ${day} a las ${formatTime(m.at, timezone)}`;
 }

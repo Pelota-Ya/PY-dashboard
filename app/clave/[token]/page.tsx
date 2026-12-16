@@ -85,7 +85,7 @@ export default function SetPasswordPage() {
 function Screen({ title, lead, children }: { title: string; lead: string; children: React.ReactNode }) {
   return (
     <main className="min-h-dvh">
-      <header className="relative overflow-hidden bg-primary px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-10 text-primary-foreground">
+      <header className="relative overflow-hidden bg-primary px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-10 text-primary-foreground dark:bg-secondary dark:text-foreground">
         <span aria-hidden className="absolute -top-10 -right-16 size-64 rounded-full border-2 border-white/20" />
         <p className="relative flex items-center gap-2.5 font-[family-name:var(--font-display)] text-lg font-bold">
           <Image

@@ -64,7 +64,7 @@ export function CourtsNowView({
             type="button"
             disabled={disabled}
             onClick={() => end(finished.current!.booking)}
-            className="h-11 shrink-0 rounded-full border-[1.5px] border-white/60 px-3.5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60"
+            className="h-11 shrink-0 rounded-full border-[1.5px] border-current/60 px-3.5 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current disabled:opacity-60"
           >
             Terminó
           </button>

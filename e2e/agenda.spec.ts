@@ -63,4 +63,55 @@ test.describe('agenda del club', () => {
     await detail.getByRole('button', { name: 'Sí, desbloquear' }).click();
     await expect(page.getByRole('button', { name: new RegExp(reason, 'i') })).toHaveCount(0);
   });
+
+  test('en la compu se ven todas las canchas lado a lado y un hueco abre Nuevo con cancha y hora', async ({
+    page,
+    isMobile,
+    viewport,
+  }, info) => {
+    const { courts } = seed();
+    await openAgenda(page, clubDate(workDays(info)));
+    const grid = page.getByRole('region', { name: 'Canchas del día' });
+    // En el celular sigue la lista, con su filtro por cancha.
+    if (isMobile || viewport!.width < 768) {
+      await expect(page.getByRole('button', { name: 'Todas' })).toBeVisible();
+      await expect(grid).toHaveCount(0);
+      return;
+    }
+
+    for (const c of courts) await expect(grid.getByRole('heading', { name: c.name })).toBeInViewport();
+    const hour = ['12:00', '13:30', '15:00'][info.retry]; // pádel: turnos de 90 minutos
+    const free = grid.getByRole('button', { name: `Cargar turno en ${courts[1].name} a las ${hour}` });
+    await free.click();
+
+    const form = sheet(page, 'Nuevo turno');
+    await expect(form.getByLabel('Cancha').locator('option:checked')).toHaveText(courts[1].name);
+    await expect(form.getByRole('radio', { name: hour, exact: true })).toBeChecked();
+    const name = uniqueName('Cliente Grilla');
+    await form.getByLabel('Cliente').fill(name);
+    await form.getByLabel('Celular').fill(newPhone());
+    await form.getByRole('button', { name: 'Guardar turno' }).click();
+
+    await grid.getByRole('button', { name: new RegExp(`${name}.*${courts[1].name} de ${hour}`, 'i') }).click();
+    await expect(free).toHaveCount(0);
+    const detail = sheet(page, name);
+    await detail.getByRole('button', { name: 'Cancelar turno' }).click();
+    await detail.getByRole('button', { name: 'Sí, cancelar' }).click();
+    await expect(free).toBeVisible();
+
+    // Al ocultar las canceladas, la grilla vuelve a ocupar toda la pantalla.
+    await page.reload();
+    await expect(free).toBeVisible();
+    const height = () => grid.evaluate((el) => el.clientHeight);
+    const full = await height();
+    await page.getByRole('button', { name: /^Ver canceladas/ }).click();
+    await expect.poll(height).toBeLessThan(full);
+    await page.getByRole('button', { name: 'Ocultar canceladas' }).click();
+    await expect.poll(height).toBe(full);
+
+    // Con la ventana baja y scrolleada hasta el fondo, los nombres de las canchas siguen a la vista.
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await grid.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    for (const c of courts) await expect(grid.getByRole('heading', { name: c.name })).toBeInViewport({ ratio: 1 });
+  });
 });
