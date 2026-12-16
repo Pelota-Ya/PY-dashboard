@@ -16,6 +16,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       {/* Los avisos de abajo ("quedó libre · Deshacer") quedan arriba de la navegación y la barra en vivo. */}
       <Toaster
         position="top-center"
+        theme="system"
         richColors
         mobileOffset={{ bottom: 'calc(9.5rem + env(safe-area-inset-bottom))' }}
         offset={{ bottom: '6.5rem' }}

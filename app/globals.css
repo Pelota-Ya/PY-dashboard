@@ -19,6 +19,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -53,6 +54,8 @@
   --color-warning-ink: var(--warning-ink);
   --color-warning-soft: var(--warning-soft);
   --color-destructive-soft: var(--destructive-soft);
+  --color-heat-full-fg: var(--heat-full-fg);
+  --color-surface-dark: var(--surface-dark);
   --color-on-dark-muted: var(--on-dark-muted);
   --color-on-dark-warning: var(--on-dark-warning);
   --color-on-dark-destructive: var(--on-dark-destructive);
@@ -64,6 +67,7 @@
 }
 
 :root {
+  color-scheme: light dark;
   --background: #f5f6f0;
   --foreground: #14231a;
   --card: #ffffff;
@@ -71,6 +75,7 @@
   --popover: #ffffff;
   --popover-foreground: #14231a;
   --primary: #0f7a3d;
+  --primary-hover: #0a5c2d;
   --primary-foreground: #ffffff;
   --secondary: #e9f5ec;
   --secondary-foreground: #0a5c2d;
@@ -111,6 +116,7 @@
   --heat-4: #349a5f;
   --heat-5: #0f7a3d;
   --heat-6: #0a4f28;
+  --heat-full-fg: #ffffff;
 
   --success: #0f7a3d;
   --warning: #e8a317;
@@ -123,9 +129,71 @@
   --destructive-ink: #a52a21;
   --destructive-soft-border: #f5c9c4;
   /* Sobre fondo oscuro (barra en vivo, aviso de "Empezó"). */
+  --surface-dark: #14231a; /* menú lateral y barra en vivo: oscuros en los dos modos */
   --on-dark-muted: #c3d4c8;
   --on-dark-warning: #ffcb52;
   --on-dark-destructive: #ff8a80;
+}
+
+/* Modo oscuro: lo decide el sistema (Windows, Android, iOS), sin selector propio. Verde y rojo se aclaran para leerse
+   como texto sobre fondo oscuro; por eso encima llevan texto oscuro (--primary-foreground, --destructive-foreground). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0e1712;
+    --foreground: #e8efe9;
+    --card: #17231c;
+    --card-foreground: #e8efe9;
+    --popover: #1c2a22;
+    --popover-foreground: #e8efe9;
+    --primary: #4cc27d;
+    --primary-hover: #6fd398;
+    --primary-foreground: #08190f;
+    --secondary: #1a3826;
+    --secondary-foreground: #a8e6bf;
+    --muted: #233029;
+    --muted-foreground: #a3b1a8;
+    --destructive: #ff8a80;
+    --destructive-foreground: #2d0805;
+    --border: #304037;
+    --input: #304037;
+    --skeleton: #35473d;
+    --ring: #4cc27d;
+
+    --slot-free: #1a3826;
+    --slot-free-border: #33614a;
+    --slot-free-fg: #e8efe9;
+    --slot-taken: #233029;
+    --slot-taken-fg: #98a29b;
+    --slot-selected: #4cc27d;
+    --slot-selected-fg: #08190f;
+
+    --source-web: #8fc0ff;
+    --source-web-bg: #17304d;
+    --source-manual: #f0c060;
+    --source-manual-bg: #3a2c0e;
+    --source-recurring: #c6b3ff;
+    --source-recurring-bg: #30264f;
+    --source-block: #a9b5ad;
+    --source-block-bg: #233029;
+
+    /* Acá lleno es más claro: del 5 en adelante, texto oscuro. */
+    --heat-0: #1f2c25;
+    --heat-1: #1f3d2b;
+    --heat-2: #214b32;
+    --heat-3: #235a39;
+    --heat-4: #266a42;
+    --heat-5: #4cc27d;
+    --heat-6: #92e6b4;
+    --heat-full-fg: #08190f;
+
+    --success: #4cc27d;
+    --warning-foreground: #ffcb52;
+    --warning-soft: #33280f;
+    --destructive-soft: #3d1c19;
+    --destructive-ink: #ffb4ac;
+    --destructive-soft-border: #6e342e;
+    --surface-dark: #1c2a22;
+  }
 }
 
 @layer base {
@@ -198,7 +266,7 @@
 
 /* Avisos con los colores de Pasto: los de sonner (richColors) no llegan a AA (éxito 4,26:1, error 4,35:1).
    Éxito 7,3:1 y error 6,2:1. Con `:root` delante gana por especificidad a la regla de tema de sonner, cargue antes o después. */
-:root [data-sonner-toaster][data-sonner-theme='light'] {
+:root [data-sonner-toaster][data-sonner-theme] {
   --success-bg: var(--secondary);
   --success-border: var(--slot-free-border);
   --success-text: var(--secondary-foreground);

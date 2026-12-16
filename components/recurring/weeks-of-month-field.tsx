@@ -37,7 +37,7 @@ export function WeeksOfMonthField({
             onClick={() => toggle(w)}
             className={cn(
               'h-11 rounded-xl border-[1.5px] text-sm font-semibold tabular-nums',
-              value.includes(w) ? 'border-foreground bg-foreground text-white' : 'text-muted-foreground',
+              value.includes(w) ? 'border-foreground bg-foreground text-background' : 'text-muted-foreground',
             )}
           >
             {w}º

@@ -31,7 +31,7 @@ export function LiveBar({ agenda, now, onOpen }: { agenda: Agenda; now: Date; on
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-[22px] bg-foreground px-4 py-2.5 text-left text-background shadow-xl md:inset-x-auto md:bottom-6 md:left-[calc(14rem+1.25rem)] md:w-96"
+          className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 flex items-center gap-3 rounded-[22px] bg-surface-dark px-4 py-2.5 text-left text-white shadow-xl md:inset-x-auto md:bottom-6 md:left-[calc(14rem+1.25rem)] md:w-96"
         >
           <span
             className="size-2.5 shrink-0 rounded-full bg-accent shadow-[0_0_0_4px_rgb(200_242_90/0.2)]"

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 const STATE = {
   over: {
     label: 'Pasado',
-    chip: 'bg-destructive text-white',
+    chip: 'bg-destructive text-destructive-foreground',
     tile: 'border-destructive ring-3 ring-destructive/15',
     ring: 'text-destructive',
   },

@@ -48,7 +48,7 @@ export function ScheduleFields({ form }: { form: UseFormReturn<CourtForm, unknow
                       onClick={() => field.onChange(on ? field.value.filter((d) => d !== day) : [...field.value, day])}
                       className={cn(
                         'h-11 rounded-xl border-[1.5px] text-sm font-semibold',
-                        on ? 'border-foreground bg-foreground text-white' : 'text-muted-foreground',
+                        on ? 'border-foreground bg-foreground text-background' : 'text-muted-foreground',
                       )}
                     >
                       {label}
