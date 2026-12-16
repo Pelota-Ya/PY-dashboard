@@ -98,6 +98,14 @@ export function recurringChangeNotice(t: {
   );
 }
 
+/** Se cambió el día, la hora o la cancha de un turno suelto. */
+export function bookingChangeNotice(t: CancelNoticeInput): string {
+  return (
+    `${greeting(t.customerName, t.clubName)} ` +
+    `Cambiamos tu turno: ahora es el ${t.day} a las ${t.time} en ${t.courtName}.`
+  );
+}
+
 /** Cambió una sola fecha de un turno fijo. */
 export function dateChangeNotice(t: CancelNoticeInput): string {
   return (

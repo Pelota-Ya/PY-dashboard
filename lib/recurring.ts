@@ -30,13 +30,19 @@ export function repeatSummary(dayOfWeek: number, weeks: number[]): string {
 
 /**
  * Horarios en que puede empezar un turno de esa cancha ese día de la semana: los turnos de cada franja, uno atrás del
- * otro desde que abre. Solo los que empiezan antes de la medianoche (los de la madrugada son del día siguiente).
+ * otro desde que abre. Solo los que empiezan antes de la medianoche (los de la madrugada son del día siguiente), salvo
+ * con `overnight`: ahí suma los de la madrugada de una franja nocturna (1440 = las 00:00 del día siguiente).
  */
-export function startTimes(court: Pick<PanelCourt, 'slotMinutes' | 'priceRules'>, dayOfWeek: number): number[] {
+export function startTimes(
+  court: Pick<PanelCourt, 'slotMinutes' | 'priceRules'>,
+  dayOfWeek: number,
+  { overnight = false } = {},
+): number[] {
   const out = new Set<number>();
   for (const r of court.priceRules.filter((p) => p.dayOfWeek === dayOfWeek)) {
     const end = r.endMinute <= r.startMinute ? r.endMinute + 1440 : r.endMinute;
-    for (let m = r.startMinute; m + court.slotMinutes <= end && m < 1440; m += court.slotMinutes) out.add(m);
+    for (let m = r.startMinute; m + court.slotMinutes <= end && (overnight || m < 1440); m += court.slotMinutes)
+      out.add(m);
   }
   return [...out].sort((a, b) => a - b);
 }

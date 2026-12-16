@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeptBooking } from '@/hooks/use-kept-booking';
 import { useState } from 'react';
 import { BookingDetail } from '@/components/agenda/booking-detail';
 import { LoadError } from '@/components/agenda/load-error';
@@ -19,7 +20,10 @@ export function TimersView({ clubId }: { clubId: string }) {
   const now = useNow(15_000);
   const turn = useStartTurn(clubId);
   const a = agenda.data;
-  const detail = a?.bookings.find((b) => b.id === detailId);
+  const detail = useKeptBooking(
+    detailId,
+    a?.bookings.find((b) => b.id === detailId),
+  );
   const courtName = (b: PanelBooking) => a?.courts.find((c) => c.id === b.courtId)?.name ?? '';
 
   return (

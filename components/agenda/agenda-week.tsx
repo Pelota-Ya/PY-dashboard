@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeptBooking } from '@/hooks/use-kept-booking';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { BookingDetail } from '@/components/agenda/booking-detail';
@@ -58,6 +59,7 @@ export function AgendaWeek({
   const court = courts.find((c) => c.id === courtId) ?? courts[0];
   const grid = w && court ? agendaWeekGrid(w, court.id, now, today) : null;
   const ready = !!grid && grid.to > grid.from;
+  const detail = useKeptBooking(detailId, w?.days.flatMap((d) => d.bookings).find((b) => b.id === detailId) ?? null);
 
   // En el celular entran 3 días: si es esta semana, arranca mostrando hoy; si no, desde el lunes.
   useEffect(() => {
@@ -88,7 +90,6 @@ export function AgendaWeek({
   }
 
   const day = (d: string) => w.days.find((x) => x.date === d);
-  const detail = w.days.flatMap((d) => d.bookings).find((b) => b.id === detailId) ?? null;
   const creatingDay = creating ? day(creating.day) : undefined;
   const scale = Math.max(1, MIN_SLOT_PX / court.slotMinutes);
 

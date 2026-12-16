@@ -1,9 +1,6 @@
-import { TZDate } from '@date-fns/tz';
-import { minutesInDay } from '@/lib/format';
-import { findOverlap } from '@/lib/manual-slot';
-import { startTimes } from '@/lib/recurring';
+import { freeTimes, instantAt } from '@/lib/move-times';
 import type { DayEntry } from '@/lib/recurring-calendar';
-import type { Agenda, PanelBooking, PanelCourt, RecurringBooking, RecurringUpcoming } from '@/lib/types/panel';
+import type { PanelBooking, RecurringBooking, RecurringUpcoming } from '@/lib/types/panel';
 
 /** Una fecha de un turno fijo que se quiere cambiar, venga de Turnos fijos o de la agenda. */
 export interface MoveTarget {
@@ -33,8 +30,7 @@ export const moveTargetOf = (r: RecurringBooking, u: RecurringUpcoming): MoveTar
 /** Desde la Lista o el Calendario: también una fecha que todavía no se agendó (a su hora de siempre). */
 export function moveTargetOfEntry({ rule, upcoming }: DayEntry, date: string, timezone: string): MoveTarget {
   if (upcoming) return moveTargetOf(rule, upcoming);
-  const [y, m, d] = date.split('-').map(Number);
-  const at = (minute: number) => new Date(new TZDate(y, m - 1, d, 0, minute, timezone).getTime()).toISOString();
+  const at = (minute: number) => instantAt(date, minute, timezone).toISOString();
   return {
     recurringId: rule.id,
     title: rule.label ?? rule.customer.name,
@@ -63,36 +59,11 @@ export function moveTargetOfBooking(b: PanelBooking, now: Date): MoveTarget | nu
   };
 }
 
-/**
- * A qué horas se puede pasar esa fecha en esa cancha, y cuáles están ocupadas por otro turno o un bloqueo. Incluye la
- * hora que tiene ahora aunque no caiga en la grilla de la cancha. `after`: las de antes (hoy) no se ofrecen.
- */
+/** A qué horas se puede pasar esa fecha en esa cancha (el mismo día), y cuáles están ocupadas. */
 export function moveTimes({
   court,
   target: t,
-  duration,
-  agenda,
-  timezone,
-  after,
-}: {
-  court: Pick<PanelCourt, 'id' | 'slotMinutes' | 'priceRules'>;
-  target: MoveTarget;
-  duration: number;
-  agenda: Agenda | undefined;
-  timezone: string;
-  after: number;
-}): { minute: number; busy: boolean }[] {
-  const current = minutesInDay(t.startsAt, t.date, timezone);
-  const minutes = new Set(startTimes(court, new Date(`${t.date}T12:00:00Z`).getUTCDay()));
-  if (court.id === t.courtId) minutes.add(current);
-  const others = agenda && { ...agenda, bookings: agenda.bookings.filter((b) => b.id !== t.bookingId) };
-  return [...minutes]
-    .filter((m) => m > after)
-    .sort((a, b) => a - b)
-    .map((minute) => {
-      // Corrido desde la hora actual de esa misma fecha: no hace falta convertir zonas.
-      const start = new Date(Date.parse(t.startsAt) + (minute - current) * 60_000);
-      const end = new Date(start.getTime() + duration * 60_000);
-      return { minute, busy: !!others && findOverlap(others, court.id, start, end) !== null };
-    });
+  ...rest
+}: Omit<Parameters<typeof freeTimes>[0], 'from' | 'date'> & { target: MoveTarget }) {
+  return freeTimes({ court, from: t, date: t.date, ...rest });
 }

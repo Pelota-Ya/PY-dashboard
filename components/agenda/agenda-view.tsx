@@ -1,5 +1,6 @@
 'use client';
 
+import { useKeptBooking } from '@/hooks/use-kept-booking';
 import { Plus, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -47,7 +48,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
   const a = agenda.data;
   // "En vivo": hoy, o ayer mientras queden turnos de la noche con contador.
   const live = date === today || (!!a && hasLiveTurns(a, now));
-  const detail = a?.bookings.find((b) => b.id === detailId) ?? null;
+  const detail = useKeptBooking(detailId, a?.bookings.find((b) => b.id === detailId) ?? null);
   const entries = a ? buildEntries(a, { courtId: courtFilter, showCancelled, now }) : [];
   const cancelledCount = a ? countCancelled(a, courtFilter) : 0;
   const summary = a ? summarize(a, now) : null;
