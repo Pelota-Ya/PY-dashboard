@@ -19,7 +19,7 @@ import { useNow } from '@/hooks/use-now';
 import { useStartTurn } from '@/hooks/use-start-turn';
 import { buildEntries, countCancelled, fullHours, plural, summarize, type AgendaEntry } from '@/lib/agenda';
 import { formatDayShort, formatPrice, formatTime, localDate } from '@/lib/format';
-import { hasLiveTurns, inPlay, nextOnCourt, occupiedUntil, turnState } from '@/lib/turn-timer';
+import { canStart, hasLiveTurns, inPlay, occupiedUntil } from '@/lib/turn-timer';
 import type { PanelBooking } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
 
@@ -34,7 +34,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
   // Solo el id: el turno se lee de la agenda, así el detalle muestra el estado nuevo después de cada acción.
   const [detailId, setDetailId] = useState<string | null>(null);
   const [creating, setCreating] = useState<NewBookingPrefill | null>(null);
-  // Los contadores de los turnos en juego se re-dibujan solos.
+  // La barra en vivo y "Cancha ocupada hasta" se re-dibujan solas.
   const now = useNow(15_000);
   const turn = useStartTurn(clubId);
 
@@ -54,12 +54,9 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
   const liveBar = !!a && live && inPlay(a, now).length > 0;
   const renderTurn = (b: PanelBooking, name: string) => {
     if (!a) return null;
-    const next = nextOnCourt(a.bookings, b);
     return (
       <TurnRow
-        booking={b}
-        state={turnState(b, now, next)}
-        next={next}
+        startable={canStart(b, now)}
         occupiedUntil={occupiedUntil(a.bookings, b, now)}
         timezone={tz}
         disabled={turn.pending}
