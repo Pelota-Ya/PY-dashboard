@@ -48,6 +48,7 @@ export function BookingOutcomeActions({
     },
     onSuccess: (_, a) => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
       void qc.invalidateQueries({ queryKey: ['alerts', clubId] });
       toast.success(DONE[a]);
       onDone(a);

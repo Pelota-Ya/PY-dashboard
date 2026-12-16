@@ -3,6 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { use, useEffect } from 'react';
 import { LogoutButton } from '@/components/layout/logout-button';
+import { ClubSwitch } from '@/components/layout/club-switch';
+import { NotificationBell } from '@/components/layout/notification-bell';
 import { PanelNav } from '@/components/layout/panel-nav';
 import { rememberClub } from '@/lib/last-club';
 import { clubService } from '@/lib/services/panel.service';
@@ -33,8 +35,23 @@ export default function ClubLayout({
   }
   return (
     <div className="flex min-h-dvh">
-      <PanelNav clubId={clubId} clubName={club.error ? '' : club.data?.name} />
-      <div className="min-w-0 flex-1 pb-44 md:pb-8">{children}</div>
+      <PanelNav clubId={clubId} clubName={club.data?.name} />
+      <div className="min-w-0 flex-1 pb-44 md:pr-10 md:pb-8">
+        {/* En el celular, una barra fija con el club y la campana. En la compu, solo la campana: en el renglón de las
+            flechas de la Agenda, sobre el margen derecho (`md:pr-10`) para no tapar nada al bajar. */}
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b bg-background pt-[env(safe-area-inset-top)] pr-2.5 pl-5 md:-mr-8 md:h-0 md:items-start md:justify-end md:border-0 md:p-0">
+          <ClubSwitch
+            name={club.data?.name}
+            className="min-w-0 flex-1 text-sm font-semibold text-muted-foreground md:hidden"
+          />
+          <NotificationBell
+            clubId={clubId}
+            timezone={club.data?.timezone}
+            className="my-0.5 hover:bg-muted md:mt-[max(1.25rem,env(safe-area-inset-top))] md:border md:bg-card"
+          />
+        </div>
+        {children}
+      </div>
     </div>
   );
 }

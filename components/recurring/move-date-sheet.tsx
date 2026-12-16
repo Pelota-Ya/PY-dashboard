@@ -76,6 +76,7 @@ export function MoveDateSheet({
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
     },
   });
 

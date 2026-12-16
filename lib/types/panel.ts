@@ -161,6 +161,28 @@ export interface PanelBooking {
   customer: { id: string; name: string; phone: string; tier: CustomerTier | null; strikes: number | null } | null;
 }
 
+export interface ClubNotification {
+  /** Identifica el hecho, no la reserva: si después se cancela, es otra. */
+  key: string;
+  type:
+    | 'pending_approval'
+    | 'recurring_conflict'
+    | 'recurring_request'
+    | 'customer_cancelled'
+    | 'approval_expired'
+    | 'new_booking';
+  at: string;
+  customerName: string | null;
+  courtName: string;
+  startsAt: string;
+  unread: boolean;
+}
+
+export interface ClubNotifications {
+  unread: number;
+  items: ClubNotification[];
+}
+
 export interface ClubAlerts {
   burst: { count: number; since: string; bookings: PanelBooking[] } | null;
   pendingApprovals: number;

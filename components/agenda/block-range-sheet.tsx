@@ -101,7 +101,8 @@ export function BlockRangeSheet({
       sent.current = false;
     },
     onSuccess: (r) => {
-      for (const key of ['agenda', 'alerts', 'recurring']) void qc.invalidateQueries({ queryKey: [key, clubId] });
+      for (const key of ['agenda', 'alerts', 'recurring', 'notifications'])
+        void qc.invalidateQueries({ queryKey: [key, clubId] });
       toast.success(r.created === 1 ? 'Listo: 1 bloqueo cargado' : `Listo: ${r.created} bloqueos cargados`);
       const withPhone = r.cancelled.filter((b) => b.customer);
       if (withPhone.length) setCancelled(withPhone);

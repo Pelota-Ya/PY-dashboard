@@ -95,7 +95,7 @@ export function AgendaWeek({
   return (
     <section aria-label={`Semana de ${court.name}`} className="mt-4">
       {courts.length > 1 && (
-        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Cancha">
+        <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 md:mr-0 md:pr-0" role="group" aria-label="Cancha">
           {courts.map((c) => (
             <Chip key={c.id} active={c.id === court.id} onClick={() => onCourt(c.id)}>
               {c.name}
