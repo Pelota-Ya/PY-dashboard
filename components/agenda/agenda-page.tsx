@@ -39,9 +39,10 @@ export function AgendaPage({ clubId }: { clubId: string }) {
     const from = range === 'mes' && fecha && monthOf(fecha) === monthOf(today) ? today : (fecha ?? today);
     go(r, from, 'push');
   };
-  const switcher = <RangeSwitch value={range} onChange={switchTo} />;
 
-  if (range === 'dia') return <AgendaView clubId={clubId} switcher={switcher} />;
+  if (range === 'dia') {
+    return <AgendaView clubId={clubId} switcher={<RangeSwitch value={range} onChange={switchTo} compact />} />;
+  }
 
   const date = readRangeDate(fecha, today, range);
   const monday = mondayOf(date);
@@ -64,7 +65,7 @@ export function AgendaPage({ clubId }: { clubId: string }) {
           onToday={() => go(range, today, 'replace')}
         />
       </header>
-      {switcher}
+      <RangeSwitch value={range} onChange={switchTo} />
       {club.error ? (
         <LoadError message={club.error.message} onRetry={() => club.refetch()} />
       ) : range === 'semana' ? (

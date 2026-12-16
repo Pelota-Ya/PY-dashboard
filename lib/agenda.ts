@@ -1,6 +1,9 @@
 import { formatDayShort, formatTime, localDate } from '@/lib/format';
 import type { Agenda, PanelBooking } from '@/lib/types/panel';
 
+/** La agenda solo trae las canchas activas, pero los turnos de una desactivada siguen existiendo. */
+export const INACTIVE_COURT = 'Cancha desactivada';
+
 export type AgendaEntry =
   | { type: 'booking'; startsAt: string; courtId: string; courtName: string; booking: PanelBooking }
   | { type: 'free'; startsAt: string; endsAt: string; courtId: string; courtName: string; price: number };
@@ -25,7 +28,7 @@ export function buildEntries(
       type: 'booking',
       startsAt: b.startsAt,
       courtId: b.courtId,
-      courtName: name.get(b.courtId) ?? '',
+      courtName: name.get(b.courtId) ?? INACTIVE_COURT,
       booking: b,
     });
   }

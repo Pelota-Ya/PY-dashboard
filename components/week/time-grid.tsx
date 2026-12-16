@@ -8,6 +8,9 @@ import { cn } from '@/lib/utils';
 /** Pasa minutos desde las 00:00 a píxeles desde arriba de la grilla. */
 export type GridY = (minute: number) => number;
 
+/** Alto del encabezado de las columnas (`h-9`). */
+export const GRID_HEADER_PX = 36;
+
 export interface TimeGridColumn {
   key: string;
   header: React.ReactNode;
@@ -22,8 +25,9 @@ export interface TimeGridColumn {
 }
 
 /**
- * Grilla de una semana: columna de horas fija a la izquierda y una columna por día, con lo cerrado en gris. En el
- * celular entran 3 días y se desliza de a uno; en la compu, todos. La usan la Semana de Turnos fijos y la de la Agenda.
+ * Grilla por hora: columna de horas fija a la izquierda y una columna por día, con lo cerrado en gris. En el celular
+ * entran 3 días y se desliza de a uno; en la compu, todos. La usan la Semana de Turnos fijos, la de la Agenda y el Día
+ * de la Agenda en la compu (ahí cada columna es una cancha).
  */
 export function TimeGrid({
   from,
@@ -32,6 +36,9 @@ export function TimeGrid({
   columns,
   scrollerRef,
   label,
+  maxHeight,
+  minColumn,
+  now,
 }: {
   from: number;
   to: number;
@@ -41,10 +48,18 @@ export function TimeGrid({
   scrollerRef?: Ref<HTMLDivElement>;
   /** Con nombre, la grilla se puede enfocar y deslizar con el teclado aunque no tenga botones (una semana pasada). */
   label?: string;
+  /** Con tope de alto, la grilla scrollea adentro y el encabezado queda fijo. */
+  maxHeight?: number;
+  /** Ancho mínimo de cada columna, en píxeles: si no entran todas, se corre de costado. */
+  minColumn?: number;
+  /** El minuto actual: una línea roja detrás de los turnos (por delante, parecían tachados). */
+  now?: number | null;
 }) {
   const height = (to - from) * scale;
   const y: GridY = (minute) => (minute - from) * scale;
   const hours = gridHours({ from, to });
+  // Con tope de alto las columnas se estiraban solo hasta el tope, y el encabezado fijo se iba al scrollear más abajo.
+  const minHeight = height + GRID_HEADER_PX;
 
   return (
     <div
@@ -52,20 +67,34 @@ export function TimeGrid({
       role={label ? 'region' : undefined}
       aria-label={label}
       tabIndex={label ? 0 : undefined}
-      className="relative mt-2 flex snap-x snap-mandatory scroll-pl-12 overflow-x-auto rounded-[var(--radius)] border bg-card"
+      className="relative mt-2 flex snap-x snap-mandatory scroll-pt-9 scroll-pl-12 overflow-x-auto rounded-[var(--radius)] border bg-card"
+      style={{ maxHeight }}
     >
-      <div className="sticky left-0 z-10 w-12 shrink-0 border-r bg-card">
-        <div className="h-9 border-b" />
+      <div className="sticky left-0 z-10 w-12 shrink-0 border-r bg-card" style={{ minHeight }}>
+        <div className="sticky top-0 z-[2] h-9 border-b bg-card" />
         <div className="relative" style={{ height }}>
           {hours.map((m) => (
             <span
               key={m}
-              className="absolute right-1.5 -translate-y-1/2 text-[11px] text-muted-foreground tabular-nums first:translate-y-0"
+              className={cn(
+                'absolute right-1.5 -translate-y-1/2 text-[11px] text-muted-foreground tabular-nums first:translate-y-0',
+                // La pastilla de la hora actual la taparía a medias.
+                now != null && Math.abs(y(m) - y(now)) < 16 && 'invisible',
+              )}
               style={{ top: y(m) }}
             >
               {toTime(m)}
             </span>
           ))}
+          {now != null && (
+            <span
+              className="absolute right-0.5 -translate-y-1/2 rounded bg-destructive px-1 text-[11px] font-bold text-destructive-foreground tabular-nums"
+              style={{ top: y(now) }}
+            >
+              <span className="sr-only">Ahora: </span>
+              {toTime(now)}
+            </span>
+          )}
         </div>
       </div>
       {columns.map((col) => (
@@ -73,8 +102,14 @@ export function TimeGrid({
           key={col.key}
           data-column={col.key}
           className="min-w-0 shrink-0 basis-[30%] snap-start border-r last:border-r-0 md:basis-0 md:flex-1"
+          style={{ minWidth: minColumn, minHeight }}
         >
-          <h3 className={cn('grid h-9 place-items-center border-b text-sm font-bold', col.headerClassName)}>
+          <h3
+            className={cn(
+              'sticky top-0 z-[2] grid h-9 place-items-center border-b bg-card text-sm font-bold',
+              col.headerClassName,
+            )}
+          >
             {col.header}
           </h3>
           {/* Fondo gris = cerrado; los rangos abiertos van en blanco encima. */}
@@ -98,6 +133,9 @@ export function TimeGrid({
             ))}
             {col.open.length === 0 && (
               <span className="absolute inset-x-0 top-2 text-center text-[11px] text-muted-foreground">Cerrado</span>
+            )}
+            {now != null && (
+              <div aria-hidden className="absolute inset-x-0 h-0.5 bg-destructive" style={{ top: y(now) - 1 }} />
             )}
             {col.children(y)}
           </div>
