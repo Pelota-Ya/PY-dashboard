@@ -1,3 +1,4 @@
+import { formatDayShort, formatTime, localDate } from '@/lib/format';
 import type { Agenda, PanelBooking } from '@/lib/types/panel';
 
 export type AgendaEntry =
@@ -45,6 +46,33 @@ export function buildEntries(
   return entries.sort(
     (a, b) => a.startsAt.localeCompare(b.startsAt) || (order.get(a.courtId) ?? 0) - (order.get(b.courtId) ?? 0),
   );
+}
+
+/**
+ * Renglón de la agenda en el que cae un horario: "21:00". Después de medianoche lleva el día ("01:00 (mié)"), porque la
+ * jornada de una franja nocturna termina al día siguiente.
+ */
+export function hourKey(startsAt: string, date: string, tz: string): string {
+  const day = localDate(startsAt, tz);
+  const suffix = day !== date ? ` (${formatDayShort(day).split(' ')[0]})` : '';
+  return `${formatTime(startsAt, tz).slice(0, 2)}:00${suffix}`;
+}
+
+/**
+ * Horas en las que no queda ninguna cancha libre (todas con turno o bloqueo), para avisar "Completo" en la agenda.
+ * Cuentan solo las canchas que abren a esa hora, y una hora que ya pasó entera no se marca: ya no se puede cargar nada.
+ */
+export function fullHours(agenda: Agenda, now?: Date): Set<string> {
+  const byHour = new Map<string, { free: boolean; startsAt: string }[]>();
+  for (const c of agenda.courts)
+    for (const s of c.slots) {
+      const key = hourKey(s.startsAt, agenda.date, agenda.timezone);
+      byHour.set(key, [...(byHour.get(key) ?? []), s]);
+    }
+  const full = new Set<string>();
+  for (const [key, slots] of byHour)
+    if (slots.every((s) => !s.free) && slots.some((s) => !now || new Date(s.startsAt) >= now)) full.add(key);
+  return full;
 }
 
 export interface DaySummary {
