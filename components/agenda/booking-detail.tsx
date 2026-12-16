@@ -17,7 +17,7 @@ import { TurnSection } from '@/components/turn-timer/turn-section';
 import { Button } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { SOURCE_LABEL } from '@/lib/agenda';
-import { isMovableBooking } from '@/lib/booking-move';
+import { isMovableBooking, movedBy } from '@/lib/booking-move';
 import { formatDayShort, formatPhone, formatPrice, formatTime, localDate } from '@/lib/format';
 import { type MoveTarget, moveTargetOfBooking } from '@/lib/recurring-move';
 import { bookingsService, clubService } from '@/lib/services/panel.service';
@@ -65,7 +65,12 @@ export function BookingDetail({
   if (moving) return <MoveDateSheet clubId={clubId} target={moving} onClose={onClose} />;
   if (editing && b.customer)
     return (
-      <MoveBookingSheet clubId={clubId} booking={{ ...b, customer: b.customer }} timezone={timezone} onClose={onClose} />
+      <MoveBookingSheet
+        clubId={clubId}
+        booking={{ ...b, customer: b.customer }}
+        timezone={timezone}
+        onClose={onClose}
+      />
     );
 
   const when = `${formatDayShort(localDate(b.startsAt, timezone))} · ${formatTime(b.startsAt, timezone)}–${formatTime(b.endsAt, timezone)}`;
@@ -96,6 +101,12 @@ export function BookingDetail({
               {SOURCE_LABEL[b.source]}
               {b.moved && ' · cambiado solo este día'}
             </dd>
+            {b.lastMove && (
+              <>
+                <dt className="text-muted-foreground">Cambiado</dt>
+                <dd>{movedBy(b.lastMove, timezone)}</dd>
+              </>
+            )}
             <dt className="text-muted-foreground">Precio</dt>
             <dd>{b.price !== null ? formatPrice(b.price) : '—'}</dd>
             <dt className="text-muted-foreground">Código</dt>
