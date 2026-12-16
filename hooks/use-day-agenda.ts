@@ -3,16 +3,19 @@ import { addDays, formatTime, localDate } from '@/lib/format';
 import { clubService } from '@/lib/services/panel.service';
 import { hasLiveTurns } from '@/lib/turn-timer';
 
-/** La agenda de un día, refrescada sola. Sin `fecha`: la de hoy, o la de anoche mientras le queden contadores. */
-export function useDayAgenda(clubId: string, fecha: string | null) {
+/**
+ * La agenda de un día, refrescada sola. Sin `fecha`: la de hoy. Con `followLastNight` (Cronómetros), de madrugada
+ * sigue en la de anoche mientras le queden contadores.
+ */
+export function useDayAgenda(clubId: string, fecha: string | null, { followLastNight = false } = {}) {
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
   // La agenda no espera al club: con señal mala sería un viaje más. Hasta tenerlo, "hoy" sale de la zona por defecto
   // (la de casi todos los clubes); si el club usa otra y cambia el día, se pide el que corresponde.
   const tz = club.data?.timezone ?? 'America/Argentina/Buenos_Aires';
   const today = localDate(new Date().toISOString(), tz);
   const yesterday = addDays(today, -1);
-  // Turnos que cruzan la medianoche (23:30–00:30): de madrugada, si ayer todavía hay contadores, Hoy abre en ayer.
-  const night = !fecha && Number(formatTime(new Date().toISOString(), tz).slice(0, 2)) < 6;
+  // Turnos que cruzan la medianoche (23:30–00:30): de madrugada, si ayer todavía hay contadores, se queda en ayer.
+  const night = followLastNight && !fecha && Number(formatTime(new Date().toISOString(), tz).slice(0, 2)) < 6;
   const lastNight = useQuery({
     queryKey: ['agenda', clubId, yesterday],
     queryFn: () => clubService.agenda(clubId, yesterday),
@@ -31,7 +34,6 @@ export function useDayAgenda(clubId: string, fecha: string | null) {
   });
 
   return {
-    club,
     agenda,
     tz,
     today,

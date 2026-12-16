@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { clubDate, newPhone, openAgenda, seed, uniqueName, webBooking } from './support';
+import { clubDate, newPhone, openAgenda, seed, sheet, uniqueName, webBooking } from './support';
 
 const bell = (page: Page) => page.getByRole('button', { name: /^Notificaciones/ });
 const popup = (page: Page) => page.getByRole('dialog', { name: 'Notificaciones' });
@@ -14,10 +14,19 @@ test('la campana cuenta las nuevas, se apaga al abrirla y deja quitarlas de a un
   const ana = uniqueName('Ana Campana');
   const beto = uniqueName('Beto Campana');
 
-  // Lo que dejaron las otras pruebas se da por visto.
+  // Lo que dejaron las otras pruebas se da por visto, y si sus reservas armaron una ráfaga, se da por buena.
+  const alerts = page.waitForResponse((r) => r.url().endsWith('/alerts') && r.ok());
   await openAgenda(page, date);
+  await alerts;
   await bell(page).click();
   await expect(popup(page)).toBeVisible();
+  const review = popup(page).getByRole('button', { name: 'Revisar reservas' });
+  if (await review.isVisible()) {
+    await review.click();
+    await sheet(page, 'Reservas de números nuevos').getByRole('button', { name: 'Está todo bien, son reales' }).click();
+    await expect(page.getByText('Listo, ocultamos el aviso')).toBeVisible();
+    await bell(page).click();
+  }
   await expect(bell(page)).toHaveAccessibleName('Notificaciones');
   await page.keyboard.press('Escape');
   await expect(popup(page)).toHaveCount(0);

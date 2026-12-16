@@ -76,12 +76,7 @@ export function AgendaPage({ clubId }: { clubId: string }) {
           onCourt={(c) => go('semana', date, 'replace', c)}
         />
       ) : (
-        <AgendaMonth
-          clubId={clubId}
-          date={date}
-          today={today}
-          onDay={(d) => go('dia', d, 'push')}
-        />
+        <AgendaMonth clubId={clubId} date={date} today={today} onDay={(d) => go('dia', d, 'push')} />
       )}
     </main>
   );
