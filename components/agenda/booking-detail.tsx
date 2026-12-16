@@ -105,7 +105,7 @@ export function BookingDetail({
             {b.lastMove && (
               <>
                 <dt className="text-muted-foreground">Cambiado</dt>
-                <dd>{movedBy(b.lastMove, timezone)}</dd>
+                <dd>{movedBy(b.lastMove, timezone, new Date())}</dd>
               </>
             )}
             <dt className="text-muted-foreground">Precio</dt>

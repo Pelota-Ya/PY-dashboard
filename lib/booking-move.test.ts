@@ -94,10 +94,16 @@ describe('franja nocturna (viernes de 20 a 02)', () => {
 });
 
 describe('movedBy', () => {
-  it('dice quién lo cambió y cuándo, en la hora del club', () => {
-    expect(movedBy({ at: '2026-12-16T17:30:00Z', byName: 'Lucía' }, TZ)).toBe('Lucía, el mié 16/12 a las 14:30');
-  });
+  // 23:30 del miércoles 16 en el club: en UTC ya es jueves 17.
+  const m = { at: '2026-12-17T02:30:00Z', byName: 'Lucía' };
+  it.each([
+    ['el mismo día', at('2026-12-16', '23:50'), 'hoy'],
+    ['pasada la medianoche', at('2026-12-17', '00:10'), 'ayer'],
+    ['dos días después', at('2026-12-18', '00:10'), 'el mié 16/12'],
+  ])('%s, en la hora del club', (_, now, day) =>
+    expect(movedBy(m, TZ, new Date(now))).toBe(`Lucía, ${day} a las 23:30`),
+  );
   it('si se borró el usuario, no inventa un nombre', () => {
-    expect(movedBy({ at: '2026-12-16T17:30:00Z', byName: null }, TZ)).toMatch(/^Un encargado que ya no está, el /);
+    expect(movedBy({ ...m, byName: null }, TZ, new Date(m.at))).toBe('Un encargado que ya no está, hoy a las 23:30');
   });
 });
