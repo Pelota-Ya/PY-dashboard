@@ -134,7 +134,7 @@ function DayCell({ d, isToday, onOpen }: { d: CalendarDay; isToday: boolean; onO
       className={cn(
         base,
         d.isPast ? 'bg-muted text-muted-foreground' : 'bg-card font-bold hover:bg-secondary',
-        conflict && !d.isPast && 'border-warning bg-[#fff6e3]',
+        conflict && !d.isPast && 'border-warning bg-warning-soft',
         today,
       )}
     >

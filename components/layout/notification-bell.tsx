@@ -144,7 +144,7 @@ export function NotificationBell({
         {unread > 0 && (
           <span
             aria-hidden
-            className="absolute top-0.5 right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-xs leading-none font-bold text-white tabular-nums"
+            className="absolute top-0.5 right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1 text-xs leading-none font-bold text-destructive-foreground tabular-nums"
           >
             {unread}
           </span>
