@@ -2,11 +2,13 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
-import { Ban } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Ban, CalendarRange } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
+import { BlockRangeSheet } from '@/components/agenda/block-range-sheet';
+import { CustomerFields, PriceField } from '@/components/agenda/booking-fields';
 import { SlotTimePicker, SlotTimePickerSkeleton } from '@/components/agenda/slot-time-picker';
 import { DraftNotice } from '@/components/draft-notice';
 import { Sheet } from '@/components/sheet';
@@ -19,8 +21,6 @@ import { findOverlap, overlapMessage, slotPriceAt, withinOpenHours } from '@/lib
 import { localInstant, manualBookingSchema, toApiInput, type ManualBookingForm } from '@/lib/schemas/booking';
 import { bookingsService, clubService } from '@/lib/services/panel.service';
 import type { Agenda } from '@/lib/types/panel';
-import { cn } from '@/lib/utils';
-import { inputRule } from '@/lib/input-rules';
 
 export interface NewBookingPrefill {
   courtId?: string;
@@ -42,6 +42,8 @@ export function NewBookingSheet({
   onClose: () => void;
 }) {
   const qc = useQueryClient();
+  const [multi, setMulti] = useState(false);
+  const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
   const firstCourt = agenda.courts.find((c) => c.id === prefill.courtId) ?? agenda.courts[0];
   const form = useForm<ManualBookingForm, unknown, z.output<typeof manualBookingSchema>>({
     mode: 'onTouched',
@@ -135,6 +137,20 @@ export function NewBookingSheet({
     },
   });
 
+  // "Bloquear varios": la misma entrada ("Nuevo" → Bloqueo) sirve en Día y en Semana.
+  if (multi)
+    return (
+      <BlockRangeSheet
+        clubId={clubId}
+        clubName={club.data?.name ?? ''}
+        courts={agenda.courts}
+        timezone={tz}
+        today={today}
+        date={validDate ? date : prefill.date}
+        onClose={onClose}
+      />
+    );
+
   const err = (name: keyof ManualBookingForm) =>
     formState.errors[name] ? (
       <span id={`${name}-error`} className="text-[13px] text-destructive">
@@ -156,46 +172,30 @@ export function NewBookingSheet({
         </div>
 
         {kind === 'booking' ? (
+          <CustomerFields form={form} />
+        ) : (
           <>
+            <button
+              type="button"
+              onClick={() => setMulti(true)}
+              className="-my-1 inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold text-primary underline underline-offset-2"
+            >
+              <CalendarRange className="size-4" aria-hidden />
+              Bloquear varios días o canchas
+            </button>
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">Cliente</span>
+              <span className="text-sm font-semibold">Motivo</span>
               <input
-                {...register('customerName')}
-                {...inputRule('nombre', 60)}
-                autoComplete="off"
-                placeholder="Nombre"
-                aria-invalid={!!formState.errors.customerName}
-                aria-describedby={formState.errors.customerName ? 'customerName-error' : undefined}
+                {...register('blockReason')}
+                maxLength={80}
+                placeholder="Lluvia, mantenimiento, torneo…"
+                aria-invalid={!!formState.errors.blockReason}
+                aria-describedby={formState.errors.blockReason ? 'blockReason-error' : undefined}
                 className={inputClass}
               />
-              {err('customerName')}
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-semibold">Celular</span>
-              <input
-                {...register('customerPhone')}
-                {...inputRule('telefono', 20)}
-                placeholder="11 2345-6789"
-                aria-invalid={!!formState.errors.customerPhone}
-                aria-describedby={formState.errors.customerPhone ? 'customerPhone-error' : undefined}
-                className={inputClass}
-              />
-              {err('customerPhone')}
+              {err('blockReason')}
             </label>
           </>
-        ) : (
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold">Motivo</span>
-            <input
-              {...register('blockReason')}
-              maxLength={80}
-              placeholder="Lluvia, mantenimiento, torneo…"
-              aria-invalid={!!formState.errors.blockReason}
-              aria-describedby={formState.errors.blockReason ? 'blockReason-error' : undefined}
-              className={inputClass}
-            />
-            {err('blockReason')}
-          </label>
         )}
 
         <div className="grid grid-cols-2 gap-3">
@@ -267,29 +267,7 @@ export function NewBookingSheet({
           {err('durationMinutes')}
         </div>
 
-        {kind === 'booking' && (
-          <div className="flex flex-col gap-1.5">
-            <label className="flex items-center justify-between gap-4">
-              <span>
-                <b className="block">Precio</b>
-                <span className="text-[13px] text-muted-foreground">Se precarga el de la franja</span>
-              </span>
-              <span className="relative w-40">
-                <span aria-hidden className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">
-                  $
-                </span>
-                <input
-                  {...register('price')}
-                  {...inputRule('precio', 15)}
-                  aria-invalid={!!formState.errors.price}
-                  aria-describedby={formState.errors.price ? 'price-error' : undefined}
-                  className={cn(inputClass, 'pl-7 text-right font-bold')}
-                />
-              </span>
-            </label>
-            {err('price')}
-          </div>
-        )}
+        {kind === 'booking' && <PriceField form={form} />}
 
         {blocker && (
           <p role="alert" className="rounded-[var(--radius)] border border-destructive/30 p-3 text-sm text-destructive">
