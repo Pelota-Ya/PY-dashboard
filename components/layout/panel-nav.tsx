@@ -3,7 +3,9 @@
 import { BarChart3, CalendarDays, Repeat, Settings, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
 import { ClubSwitch } from '@/components/layout/club-switch';
+import { LinkPending } from '@/components/layout/link-pending';
 import { LogoutButton } from '@/components/layout/logout-button';
 import { useClubRole } from '@/hooks/use-club-role';
 import { cn } from '@/lib/utils';
@@ -19,7 +21,10 @@ const ITEMS: { path: string; label: string; icon: LucideIcon }[] = [
 /** Tabs abajo en el celular (zona del pulgar) y sidebar en desktop, como en el diseño Pasto. */
 export function PanelNav({ clubId, clubName }: { clubId: string; clubName: string | undefined }) {
   const pathname = usePathname();
-  const isActive = (p: string) => pathname.startsWith(`/${clubId}/${p}`);
+  // La sección tocada se marca mientras el server contesta; al llegar manda la URL.
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const isCurrent = (p: string) => pathname.startsWith(`/${clubId}/${p}`);
+  const isActive = (p: string) => (pendingPath ? p === pendingPath : isCurrent(p));
   // El Resumen tiene la plata del club: solo aparece para quien puede verlo.
   const { canSeeStats } = useClubRole(clubId);
   const items = ITEMS.filter((i) => i.path !== 'resumen' || canSeeStats);
@@ -35,13 +40,14 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
           <Link
             key={path}
             href={`/${clubId}/${path}`}
-            aria-current={isActive(path) ? 'page' : undefined}
+            aria-current={isCurrent(path) ? 'page' : undefined}
             className={cn(
               'flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold transition-colors duration-150',
               isActive(path) && 'bg-primary text-white',
             )}
           >
             <Icon className="size-5" aria-hidden /> {label === 'Fijos' ? 'Turnos fijos' : label}
+            <LinkPending id={path} setPending={setPendingPath} />
           </Link>
         ))}
         <LogoutButton className="mt-auto hover:bg-white/10" />
@@ -54,7 +60,7 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
           <Link
             key={path}
             href={`/${clubId}/${path}`}
-            aria-current={isActive(path) ? 'page' : undefined}
+            aria-current={isCurrent(path) ? 'page' : undefined}
             className={cn(
               'group flex min-w-16 flex-col items-center gap-0.5 text-[11px] font-semibold transition-colors duration-150',
               isActive(path) ? 'text-primary' : 'text-muted-foreground',
@@ -69,6 +75,7 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
               <Icon className="size-5" aria-hidden />
             </span>
             {label}
+            <LinkPending id={path} setPending={setPendingPath} />
           </Link>
         ))}
       </nav>

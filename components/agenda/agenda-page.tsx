@@ -74,7 +74,6 @@ export function AgendaPage({ clubId }: { clubId: string }) {
           clubId={clubId}
           date={date}
           today={today}
-          enabled={club.isSuccess}
           courtId={court}
           onCourt={(c) => go('semana', date, 'replace', c)}
         />
@@ -83,7 +82,6 @@ export function AgendaPage({ clubId }: { clubId: string }) {
           clubId={clubId}
           date={date}
           today={today}
-          enabled={club.isSuccess}
           onDay={(d) => go('dia', d, 'push')}
         />
       )}

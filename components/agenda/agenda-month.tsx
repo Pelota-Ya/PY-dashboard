@@ -19,14 +19,11 @@ export function AgendaMonth({
   clubId,
   date,
   today,
-  enabled,
   onDay,
 }: {
   clubId: string;
   date: string;
   today: string;
-  /** Espera al club: hasta tenerlo, `today` sale de la zona por defecto. */
-  enabled: boolean;
   onDay: (date: string) => void;
 }) {
   const month = monthOf(date);
@@ -34,7 +31,6 @@ export function AgendaMonth({
   const q = useQuery({
     queryKey: ['agenda', clubId, 'mes', month],
     queryFn: () => clubService.agendaMonth(clubId, month),
-    enabled,
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });

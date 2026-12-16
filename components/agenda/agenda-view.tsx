@@ -36,6 +36,8 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
   const pathname = usePathname();
   const params = useSearchParams();
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
+  // La agenda no espera al club: con señal mala sería un viaje más. Hasta tenerlo, "hoy" sale de la zona por defecto
+  // (la de casi todos los clubes); si el club usa otra y cambia el día, se pide el que corresponde.
   const tz = club.data?.timezone ?? 'America/Argentina/Buenos_Aires';
   const today = todayIn(tz);
   const yesterday = addDays(today, -1);
@@ -44,7 +46,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
   const lastNight = useQuery({
     queryKey: ['agenda', clubId, yesterday],
     queryFn: () => clubService.agenda(clubId, yesterday),
-    enabled: club.isSuccess && night,
+    enabled: night,
     refetchInterval: 30_000,
   });
   const date =
@@ -66,7 +68,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
   const agenda = useQuery({
     queryKey: ['agenda', clubId, date],
     queryFn: () => clubService.agenda(clubId, date),
-    enabled: club.isSuccess && !(night && lastNight.isLoading),
+    enabled: !(night && lastNight.isLoading),
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
@@ -78,6 +80,9 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
     window.history.replaceState(null, '', `${pathname}?fecha=${d}`);
   };
   const a = agenda.data;
+  // La agenda sale sin esperar al club, pero su error se muestra recién con el club: con un club ajeno el 403 lo explica
+  // el layout ("No tenés acceso a este club"), no un "Reintentar" que no va a andar.
+  const loadError = club.error ?? (club.isSuccess ? agenda.error : null);
   // "En vivo": hoy, o ayer mientras queden turnos de la noche con contador.
   const live = date === today || (!!a && hasLiveTurns(a, now));
   const courtsView = live && view === 'canchas';
@@ -170,9 +175,9 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
         </Chip>
       )}
 
-      {(club.error ?? agenda.error) && (
+      {loadError && (
         <p role="alert" className="mt-5 text-sm">
-          {(club.error ?? agenda.error)?.message}{' '}
+          {loadError.message}{' '}
           <button
             type="button"
             className="font-bold underline"
@@ -182,7 +187,8 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
           </button>
         </p>
       )}
-      {(club.isLoading || agenda.isLoading || (night && lastNight.isLoading)) && (
+      {/* El club solo cuenta mientras no hay agenda: ahora pueden llegar en cualquier orden. */}
+      {((club.isLoading && !a) || agenda.isLoading || (night && lastNight.isLoading)) && (
         <AgendaSkeleton live={date === today} />
       )}
       {a && a.recurringConflicts.length > 0 && (
