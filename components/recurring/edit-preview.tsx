@@ -13,24 +13,19 @@ const STATUS: Record<PreviewDate['status'], { icon: typeof Check; text: string; 
   clash: { icon: AlertTriangle, text: 'ocupada', className: 'text-destructive' },
 };
 
-/** Cómo quedan las próximas fechas con el cambio, antes de guardar. Si no se puede, lo dice la línea del botón. */
+/**
+ * Cómo quedan las próximas fechas con el cambio, antes de guardar. Si no se puede, o si la vista previa falla, lo dice
+ * la línea del botón.
+ */
 export function EditPreview({
   preview,
   loading,
-  error,
   timezone,
 }: {
   preview: RecurringPreview | undefined;
   loading: boolean;
-  error: Error | null;
   timezone: string;
 }) {
-  if (error)
-    return (
-      <p role="alert" className="text-sm text-destructive">
-        {error.message}
-      </p>
-    );
   if (!preview)
     return (
       <p role="status" className="text-sm text-muted-foreground">
