@@ -29,15 +29,12 @@ export function AgendaWeek({
   clubId,
   date,
   today,
-  enabled,
   courtId,
   onCourt,
 }: {
   clubId: string;
   date: string;
   today: string;
-  /** Espera al club: hasta tenerlo, `today` sale de la zona por defecto. */
-  enabled: boolean;
   /** La cancha elegida, de la URL (`cancha=`): sin ella, la primera. */
   courtId: string | null;
   onCourt: (courtId: string) => void;
@@ -47,7 +44,6 @@ export function AgendaWeek({
   const week = useQuery({
     queryKey: ['agenda', clubId, 'semana', monday],
     queryFn: () => clubService.agendaWeek(clubId, date),
-    enabled,
     refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });

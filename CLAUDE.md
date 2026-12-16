@@ -44,6 +44,7 @@ Un usuario puede pertenecer a varios clubes: selector de club en el header si ti
 ## Deuda técnica / lecciones
 
 - **Precios: nunca `z.coerce.number()` ni `Number()` sobre lo que escribe el encargado.** En es-AR el punto es de miles: `Number('38.000')` da 38, y un turno de $38.000 se guardaba como $38 (2026-12-05). Usar `pesosSchema()` de `lib/schemas/price.ts`, que acepta "38.000" y "$ 38.000" y rechaza la coma. Todo campo con esquema tiene que mostrar su error en pantalla: si no, el botón de guardar parece no hacer nada.
+- **Nada de `<Suspense>` ni `loading.tsx` debajo de `app/[clubId]/layout.tsx`** (2026-12-15). Ese límite se hidrata después del layout, y para entonces el layout ya pudo traer el club a la caché de TanStack Query: el componente dibuja el nombre donde el server dibujó el skeleton y React tira el error #418. Las rutas del club se arman en cada pedido, así que `useSearchParams` no lo pide. Para reproducirlo: cargar `/<club>/hoy` con la caché deshabilitada y **sin** frenar la red (con red lenta casi no aparece), con un usuario de varios clubes.
 
 ## Skills de este repo
 

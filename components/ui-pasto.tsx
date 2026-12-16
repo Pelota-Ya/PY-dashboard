@@ -42,7 +42,8 @@ export function Chip({ active, className, ...props }: React.ComponentProps<'butt
   return (
     <button
       type="button"
-      aria-pressed={active}
+      // Con role propio (radio, tab) el estado lo dice ese role: aria-pressed además confunde al lector de pantalla.
+      aria-pressed={props.role ? undefined : active}
       className={cn(
         'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-sm font-semibold whitespace-nowrap',
         press,

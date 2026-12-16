@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
 import { toast } from 'sonner';
+import { goToLogin } from '@/lib/api-client';
 import { authService } from '@/lib/services/panel.service';
 import { cn } from '@/lib/utils';
 
@@ -16,8 +17,9 @@ export function LogoutButton({ className }: { className?: string }) {
   const logout = useMutation({
     mutationFn: authService.logout,
     onSuccess: () => {
+      // Primero se marca la salida: un refresco de 30 s que vuelva 401 no la cambia por "Tu sesión venció".
+      goToLogin('/login');
       queryClient.clear();
-      window.location.assign('/login');
     },
     onError: (e) => toast.error(`No pudimos cerrar la sesión. ${e.message}`),
   });

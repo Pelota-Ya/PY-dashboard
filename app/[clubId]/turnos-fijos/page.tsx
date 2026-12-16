@@ -1,12 +1,7 @@
-import { Suspense } from 'react';
-import { RecurringPageSkeleton } from '@/components/recurring/recurring-skeleton';
 import { RecurringView } from '@/components/recurring/recurring-view';
 
+// Sin <Suspense> propio, como la Agenda: ver app/[clubId]/hoy/page.tsx.
 export default async function TurnosFijosPage({ params }: { params: Promise<{ clubId: string }> }) {
   const { clubId } = await params;
-  return (
-    <Suspense fallback={<RecurringPageSkeleton />}>
-      <RecurringView clubId={clubId} />
-    </Suspense>
-  );
+  return <RecurringView clubId={clubId} />;
 }

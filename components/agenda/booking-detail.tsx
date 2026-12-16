@@ -10,6 +10,7 @@ import { BookingOutcomeActions } from '@/components/agenda/booking-outcome-actio
 import { NotifyCancelled } from '@/components/agenda/notify-cancelled';
 import { CustomerTrustSection } from '@/components/agenda/customer-trust-section';
 import { Sheet } from '@/components/sheet';
+import { UnblockGroup } from '@/components/agenda/unblock-group';
 import { TurnSection } from '@/components/turn-timer/turn-section';
 import { Button } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
@@ -174,6 +175,9 @@ export function BookingDetail({
                 No, volver
               </Button>
             </div>
+            {b.kind === 'block' && b.blockGroupId && (
+              <UnblockGroup clubId={clubId} groupId={b.blockGroupId} onDone={onClose} />
+            )}
           </div>
         ) : (
           <Button variant="ghost" className="mt-5 text-destructive" onClick={() => setConfirming(true)}>

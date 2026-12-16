@@ -10,6 +10,14 @@ export class ApiError extends Error {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+/** Ya se está yendo al login (por cerrar sesión o por un 401): los 401 que lleguen después no pisan esa navegación. */
+let leaving = false;
+export function goToLogin(url: string) {
+  if (leaving) return;
+  leaving = true;
+  window.location.assign(url);
+}
+
 type ApiInit = RequestInit & { timeoutMs?: number };
 
 /**
@@ -34,7 +42,9 @@ export async function api<T>(path: string, { timeoutMs = 10_000, signal, ...init
     throw new ApiError(0, 'NETWORK', 'No hay conexión. Revisá tu internet y probá de nuevo.');
   }
   if (res.status === 401 && typeof window !== 'undefined' && !path.startsWith('/auth/login')) {
-    window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+    // `sesion=vencida`: el login explica por qué volvió a pedir la contraseña.
+    const next = encodeURIComponent(window.location.pathname + window.location.search);
+    goToLogin(`/login?next=${next}&sesion=vencida`);
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
