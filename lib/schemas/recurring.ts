@@ -1,14 +1,16 @@
 import { z } from 'zod';
-import { toMinutes } from '@/lib/schemas/court';
+import { toMinutes, toTime } from '@/lib/schemas/court';
+import { formatPhone } from '@/lib/format';
 import { isArPhone, PERSON_NAME, PERSON_NAME_MESSAGE, PHONE_MESSAGE } from '@/lib/input-rules';
 import { pesosSchema } from '@/lib/schemas/price';
-import type { RecurringBookingInput } from '@/lib/types/panel';
+import { isEveryWeek } from '@/lib/recurring';
+import type { RecurringBooking, RecurringBookingInput, RecurringBookingPatch } from '@/lib/types/panel';
 
 const date = /^\d{4}-\d{2}-\d{2}$/;
 const hhmm = /^([01]\d|2[0-3]):[0-5]\d$/;
 const optional = (v: unknown) => (v === '' || v === null || v === undefined ? undefined : String(v));
 
-/** Alta de un turno fijo (mensajes en español, voseo). */
+/** Alta y edición de un turno fijo (mensajes en español, voseo). En la edición, "desde" y "hasta" no se mandan. */
 export const recurringSchema = z
   .object({
     courtId: z.string().min(1, 'Elegí una cancha.'),
@@ -20,6 +22,8 @@ export const recurringSchema = z
       .min(15, 'Mínimo 15 minutos.')
       .max(300, 'Hasta 5 horas.')
       .refine((n) => n % 15 === 0, 'La duración va en múltiplos de 15 minutos.'),
+    // Qué vez de ese día en el mes (1º a 5º). Todas = todas las semanas.
+    weeksOfMonth: z.array(z.number().int().min(1).max(5)).min(1, 'Elegí al menos una semana.'),
     customerName: z
       .string()
       .trim()
@@ -48,6 +52,7 @@ export function toRecurringInput(v: RecurringValues): RecurringBookingInput {
     dayOfWeek: v.dayOfWeek,
     startMinute: toMinutes(v.time),
     durationMinutes: v.durationMinutes,
+    ...(!isEveryWeek(v.weeksOfMonth) && { weeksOfMonth: sortWeeks(v.weeksOfMonth) }),
     customerName: v.customerName,
     customerPhone: v.customerPhone,
     ...(v.label && { label: v.label }),
@@ -55,4 +60,63 @@ export function toRecurringInput(v: RecurringValues): RecurringBookingInput {
     startsOn: v.startsOn,
     ...(v.endsOn && { endsOn: v.endsOn }),
   };
+}
+
+const sortWeeks = (weeks: number[]) => [...new Set(weeks)].sort((a, b) => a - b);
+
+/** Edición: se manda todo. Vacío en nombre o precio los borra (precio vacío = el de la franja de cada fecha). */
+export function toRecurringPatch(v: RecurringValues): RecurringBookingPatch {
+  return {
+    courtId: v.courtId,
+    dayOfWeek: v.dayOfWeek,
+    startMinute: toMinutes(v.time),
+    durationMinutes: v.durationMinutes,
+    weeksOfMonth: sortWeeks(v.weeksOfMonth),
+    customerName: v.customerName,
+    customerPhone: v.customerPhone,
+    label: v.label ?? null,
+    price: v.price ?? null,
+  };
+}
+
+/** El formulario de edición arranca con el turno fijo tal como está. */
+export function recurringToForm(r: RecurringBooking, today: string): RecurringForm {
+  return {
+    courtId: r.courtId,
+    dayOfWeek: r.dayOfWeek,
+    time: toTime(r.startMinute),
+    durationMinutes: r.durationMinutes,
+    weeksOfMonth: r.weeksOfMonth,
+    customerName: r.customer.name,
+    customerPhone: formatPhone(r.customer.phone),
+    label: r.label ?? '',
+    price: r.price === null ? '' : String(r.price),
+    startsOn: today,
+    endsOn: '',
+  };
+}
+
+/**
+ * Solo el horario que se está eligiendo en la edición, para la vista previa. null si es el mismo que tiene o si falta
+ * elegir algo (la hora o al menos una semana).
+ */
+export function schedulePatch(
+  r: RecurringBooking,
+  v: Pick<RecurringForm, 'courtId' | 'dayOfWeek' | 'time' | 'durationMinutes' | 'weeksOfMonth'>,
+) {
+  if (!hhmm.test(v.time) || v.weeksOfMonth.length === 0) return null;
+  const next = {
+    courtId: v.courtId,
+    dayOfWeek: Number(v.dayOfWeek),
+    startMinute: toMinutes(v.time),
+    durationMinutes: Number(v.durationMinutes),
+    weeksOfMonth: sortWeeks(v.weeksOfMonth),
+  };
+  const same =
+    next.courtId === r.courtId &&
+    next.dayOfWeek === r.dayOfWeek &&
+    next.startMinute === r.startMinute &&
+    next.durationMinutes === r.durationMinutes &&
+    next.weeksOfMonth.join() === sortWeeks(r.weeksOfMonth).join();
+  return same ? null : next;
 }

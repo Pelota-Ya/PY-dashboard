@@ -14,7 +14,11 @@ import type { RecurringBooking, RecurringUpcoming } from '@/lib/types/panel';
 const TZ = 'America/Argentina/Buenos_Aires';
 // Diciembre 2026: el 1 es martes.
 const up = (date: string, time: string, status: RecurringUpcoming['status']): RecurringUpcoming => ({
+  date,
   startsAt: new Date(`${date}T${time}:00-03:00`).toISOString(),
+  endsAt: new Date(Date.parse(`${date}T${time}:00-03:00`) + 3_600_000).toISOString(),
+  courtId: 'c1',
+  moved: false,
   status,
   bookingId: status === 'conflict' ? null : `b-${date}`,
   conflictId: status === 'conflict' ? `c-${date}` : null,
@@ -27,6 +31,7 @@ const rule = (id: string, dayOfWeek: number, startMinute: number, extra: Partial
     dayOfWeek,
     startMinute,
     durationMinutes: 60,
+    weeksOfMonth: [1, 2, 3, 4, 5],
     label: null,
     price: null,
     startsOn: '2026-11-03',
@@ -65,6 +70,15 @@ describe('clubMonth', () => {
     expect(summary(weeks, '2026-12-08')).toEqual(['mar19:booked', 'mar21:booked']);
     expect(summary(weeks, '2026-12-10')).toEqual(['jue:booked']);
     expect(summary(weeks, '2026-12-09')).toEqual([]);
+  });
+
+  it('un turno fijo de "1º y 2º martes" aparece solo esos martes del mes', () => {
+    const firstTwo = rule('mar1y2', 2, 18 * 60, { weeksOfMonth: [1, 2] });
+    const weeks = clubMonth([firstTwo], '2026-12', '2026-12-06', TZ);
+    // Martes de diciembre 2026: 1, 8, 15, 22 y 29.
+    expect(
+      ['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29'].map((d) => summary(weeks, d).length),
+    ).toEqual([1, 1, 0, 0, 0]);
   });
 
   it('el estado de cada fecha sale de la API: salteada, con choque, pasada', () => {
@@ -163,4 +177,21 @@ it('conflictDates junta las fechas con choque de todos los turnos fijos, sin rep
     upcoming: [up('2026-12-22', '22:00', 'conflict'), up('2026-12-29', '22:00', 'conflict')],
   });
   expect(conflictDates([other, tuesday21, thursday], TZ)).toEqual(['2026-12-22', '2026-12-29']);
+});
+
+describe('una fecha cambiada a mano', () => {
+  const moved = { ...up('2026-12-08', '18:00', 'booked'), moved: true };
+
+  it('se ordena por su hora nueva', () => {
+    const r = { ...tuesday21, upcoming: [moved] };
+    expect(dayEntries([tuesday19, r], '2026-12-08', '2026-12-06', TZ).map((e) => e.rule.id)).toEqual([
+      'mar21',
+      'mar19',
+    ]);
+  });
+
+  it('sigue apareciendo aunque el turno fijo haya pasado a otro día', () => {
+    const r = { ...thursday, upcoming: [moved] };
+    expect(dayEntries([r], '2026-12-08', '2026-12-06', TZ)).toMatchObject([{ status: 'booked' }]);
+  });
 });

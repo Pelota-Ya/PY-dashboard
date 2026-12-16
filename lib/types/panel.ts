@@ -137,6 +137,10 @@ export interface PanelBooking {
   price: number | null;
   blockReason: string | null;
   recurringBookingId: string | null;
+  /** Qué fecha del turno fijo es (YYYY-MM-DD); null si no es de un turno fijo. */
+  occurrenceDate: string | null;
+  /** El encargado cambió solo esta fecha del turno fijo (hora, duración o cancha). */
+  moved: boolean;
   /** Pidió desde la web este horario todas las semanas: pendiente, aprobado (ya es turno fijo) o no aprobado. */
   recurringRequest: RecurringRequestStatus | null;
   /** Nivel del cliente CUANDO reservó por la web (marca "Nuevo"). null en manuales y fijos. */
@@ -232,10 +236,16 @@ export interface CourtInput {
 
 /** Próxima fecha de un turno fijo: agendada, salteada por el club o sin agendar porque chocaba. */
 export interface RecurringUpcoming {
+  /** Qué fecha del turno fijo es (YYYY-MM-DD): la que se manda para saltearla o moverla. */
+  date: string;
   startsAt: string;
+  endsAt: string;
+  courtId: string;
   status: 'booked' | 'skipped' | 'conflict';
   bookingId: string | null;
   conflictId: string | null;
+  /** El encargado cambió solo esta fecha (hora, duración o cancha). */
+  moved: boolean;
 }
 
 /** Turno fijo: "martes 21:00 en Cancha 1, Los del laburo". */
@@ -247,6 +257,8 @@ export interface RecurringBooking {
   /** Minutos desde las 00:00 en la hora del club. */
   startMinute: number;
   durationMinutes: number;
+  /** Qué vez de ese día en el mes le toca (1 a 5), ordenadas. [1, 2, 3, 4, 5] = todas las semanas. */
+  weeksOfMonth: number[];
   label: string | null;
   /** null = el de la franja de cada fecha. */
   price: number | null;
@@ -262,12 +274,45 @@ export interface RecurringBookingInput {
   dayOfWeek: number;
   startMinute: number;
   durationMinutes?: number;
+  weeksOfMonth?: number[];
   customerName: string;
   customerPhone: string;
   label?: string;
   price?: number;
   startsOn?: string;
   endsOn?: string;
+}
+
+/** Edición de un turno fijo: lo que no se manda queda igual. `null` borra el nombre o vuelve al precio de la franja. */
+export interface RecurringBookingPatch {
+  courtId: string;
+  dayOfWeek: number;
+  startMinute: number;
+  durationMinutes: number;
+  weeksOfMonth: number[];
+  customerName: string;
+  customerPhone: string;
+  label: string | null;
+  price: number | null;
+  /** Desde qué fecha rige el cambio. Sin mandar: desde ya. */
+  fromDate?: string;
+}
+
+/** Cómo quedaría una fecha con la edición (POST .../preview). */
+export interface PreviewDate {
+  date: string;
+  startsAt: string;
+  endsAt: string;
+  courtId: string;
+  status: 'unchanged' | 'free' | 'clash' | 'moved' | 'skipped' | 'cancelled';
+  /** Con qué choca: "el turno de Martín del lunes 12/1 a las 22:00". */
+  clash: string | null;
+}
+
+export interface RecurringPreview {
+  dates: PreviewDate[];
+  /** El error que daría guardar; null si se puede. */
+  problem: { code: string; message: string } | null;
 }
 
 /** GET /clubs/:clubId/stats (ver pelota-ya-api/docs/contrato-api.md). */

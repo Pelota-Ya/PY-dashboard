@@ -1,4 +1,5 @@
-import { addDays, localDate } from '@/lib/format';
+import { addDays, localDate, minutesInDay } from '@/lib/format';
+import { weekOfMonth } from '@/lib/recurring';
 import type { RecurringBooking, RecurringUpcoming } from '@/lib/types/panel';
 
 /** Hasta cuántos meses adelante se navega (la API saltea fechas de hasta un año). */
@@ -73,17 +74,31 @@ function entriesOn(
   byRule: ReturnType<typeof upcomingByDate>,
   date: string,
   today: string,
+  tz: string,
 ): DayEntry[] {
   const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
   return sorted
-    .filter((r) => r.dayOfWeek === dow && date >= r.startsOn && (!r.endsOn || date <= r.endsOn))
+    .filter(
+      (r) =>
+        (r.dayOfWeek === dow &&
+          r.weeksOfMonth.includes(weekOfMonth(date)) &&
+          date >= r.startsOn &&
+          (!r.endsOn || date <= r.endsOn)) ||
+        // Una fecha cambiada a mano sigue en pie aunque ese día ya no le toque (después cambió el día del turno fijo).
+        byRule.get(r.id)?.get(date)?.moved,
+    )
     .map((rule): DayEntry => {
       const upcoming = byRule.get(rule.id)?.get(date) ?? null;
       // Hoy sin fecha en `upcoming`: ya empezó (la API solo manda las que todavía no empezaron).
       const status = upcoming ? upcoming.status : date <= today ? 'past' : 'future';
       return { rule, status, upcoming };
-    });
+    })
+    .sort((a, b) => startOf(a, tz) - startOf(b, tz));
 }
+
+/** La hora de esa fecha: la cambiada a mano, si la cambiaron. */
+const startOf = ({ rule, upcoming: u }: DayEntry, tz: string) =>
+  u?.moved ? minutesInDay(u.startsAt, u.date, tz) : rule.startMinute;
 
 const byTime = (rules: RecurringBooking[]) =>
   [...rules].sort((a, b) => a.startMinute - b.startMinute || a.courtName.localeCompare(b.courtName));
@@ -93,7 +108,7 @@ const byTime = (rules: RecurringBooking[]) =>
  * agendar); lo que no está ahí y es futuro se agenda solo más adelante.
  */
 export function dayEntries(rules: RecurringBooking[], date: string, today: string, tz: string): DayEntry[] {
-  return entriesOn(byTime(rules), upcomingByDate(rules, tz), date, today);
+  return entriesOn(byTime(rules), upcomingByDate(rules, tz), date, today, tz);
 }
 
 /** El mes del club en semanas que empiezan el lunes (`null` = casillero vacío antes del 1 o después del último). */
@@ -109,7 +124,7 @@ export function clubMonth(
   const cells: (CalendarDay | null)[] = Array.from({ length: (firstDow + 6) % 7 }, () => null);
   for (let day = 1; day <= days; day++) {
     const date = `${month}-${String(day).padStart(2, '0')}`;
-    cells.push({ date, day, isPast: date < today, entries: entriesOn(sorted, byRule, date, today) });
+    cells.push({ date, day, isPast: date < today, entries: entriesOn(sorted, byRule, date, today, tz) });
   }
   while (cells.length % 7 !== 0) cells.push(null);
   return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));

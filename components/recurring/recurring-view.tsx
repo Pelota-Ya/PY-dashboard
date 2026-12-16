@@ -5,8 +5,10 @@ import { AlertTriangle, Plus } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ClubSwitch } from '@/components/layout/club-switch';
+import { MoveDateSheet } from '@/components/recurring/move-date-sheet';
 import { RecurringDay } from '@/components/recurring/recurring-day';
 import { RecurringDetail } from '@/components/recurring/recurring-detail';
+import { RecurringEditSheet } from '@/components/recurring/recurring-edit-sheet';
 import { RecurringRequests } from '@/components/recurring/recurring-requests';
 import { RecurringSheet } from '@/components/recurring/recurring-sheet';
 import { RecurringSkeleton } from '@/components/recurring/recurring-skeleton';
@@ -17,6 +19,7 @@ import { Button, Chip, press } from '@/components/ui-pasto';
 import { plural } from '@/lib/agenda';
 import { formatDayShort, localDate } from '@/lib/format';
 import { clampDay, clampMonth, conflictDates } from '@/lib/recurring-calendar';
+import type { MoveTarget } from '@/lib/recurring-move';
 import { toTime } from '@/lib/schemas/court';
 import { countConflicts } from '@/lib/recurring';
 import { clubService, recurringService } from '@/lib/services/panel.service';
@@ -32,6 +35,10 @@ export function RecurringView({ clubId }: { clubId: string }) {
   const [creating, setCreating] = useState<boolean | NewRecurring>(false);
   // Solo el id: el turno fijo se lee de la lista, así el detalle muestra lo nuevo después de cada acción.
   const [detailId, setDetailId] = useState<string | null>(null);
+  // Editando: la hoja de edición reemplaza al detalle y, al cerrarla, se vuelve al detalle con lo nuevo.
+  const [editing, setEditing] = useState(false);
+  // Cambiar una sola fecha: reemplaza a lo que esté abierto y, al cerrarla, se vuelve ahí.
+  const [moving, setMoving] = useState<MoveTarget | null>(null);
   // Desde el aviso de choques: al llegar al día, se muestra la fila que choca.
   // Guarda la fecha destino: la URL cambia un render después, y recién ahí está la fila.
   const [jump, setJump] = useState<string | null>(null);
@@ -64,7 +71,10 @@ export function RecurringView({ clubId }: { clubId: string }) {
   const newOnDay = () => setCreating({ dayOfWeek: dow, startsOn: date, time: '' });
   // Si el turno fijo abierto deja de estar (lo dieron de baja en otro dispositivo), se cierra el detalle.
   useEffect(() => {
-    if (list.isSuccess && detailId && !detail) setDetailId(null);
+    if (list.isSuccess && detailId && !detail) {
+      setDetailId(null);
+      setEditing(false);
+    }
   }, [list.isSuccess, detailId, detail]);
   const error = club.error ?? courts.error ?? list.error;
   const loading = club.isLoading || courts.isLoading || list.isLoading;
@@ -147,6 +157,7 @@ export function RecurringView({ clubId }: { clubId: string }) {
           courts={activeCourts}
           courtId={params.get('cancha') ?? activeCourts[0].id}
           rules={rules}
+          today={today}
           onCourt={(cancha) => setParams({ cancha })}
           onFree={(dayOfWeek, minute) =>
             setCreating({
@@ -167,6 +178,7 @@ export function RecurringView({ clubId }: { clubId: string }) {
           today={today}
           timezone={tz}
           onMonth={(mes) => setParams({ mes })}
+          onMove={setMoving}
         />
       )}
 
@@ -183,6 +195,7 @@ export function RecurringView({ clubId }: { clubId: string }) {
           timezone={tz}
           onDate={(fecha) => setParams({ fecha })}
           onOpen={setDetailId}
+          onMove={setMoving}
           onNew={newOnDay}
           jumpToConflict={jump === date}
           onJumped={() => setJump(null)}
@@ -210,7 +223,32 @@ export function RecurringView({ clubId }: { clubId: string }) {
           onClose={() => setCreating(false)}
         />
       )}
-      {detail && <RecurringDetail clubId={clubId} rule={detail} timezone={tz} onClose={() => setDetailId(null)} />}
+      {detail && !editing && !moving && (
+        <RecurringDetail
+          clubId={clubId}
+          rule={detail}
+          timezone={tz}
+          onEdit={() => setEditing(true)}
+          onMove={setMoving}
+          onClose={() => setDetailId(null)}
+        />
+      )}
+      {detail && editing && (
+        <RecurringEditSheet
+          clubId={clubId}
+          rule={detail}
+          // Su cancha aunque esté inactiva: si no, el selector mostraría otra.
+          courts={(courts.data ?? []).filter((c) => c.active || c.id === detail.courtId)}
+          timezone={tz}
+          today={today}
+          onClose={(savedId) => {
+            // Un cambio desde más adelante parte el turno fijo: se vuelve al detalle del que quedó con lo nuevo.
+            if (savedId) setDetailId(savedId);
+            setEditing(false);
+          }}
+        />
+      )}
+      {moving && <MoveDateSheet clubId={clubId} target={moving} onClose={() => setMoving(null)} />}
     </main>
   );
 }
