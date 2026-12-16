@@ -8,7 +8,7 @@ import { AgendaWeek } from '@/components/agenda/agenda-week';
 import { LoadError } from '@/components/agenda/load-error';
 import { RangeNav } from '@/components/agenda/range-nav';
 import { RangeSwitch } from '@/components/agenda/range-switch';
-import { ClubSwitch } from '@/components/layout/club-switch';
+import { PageClub } from '@/components/layout/club-switch';
 import { monthTitle } from '@/lib/agenda-month';
 import { type AgendaRange, agendaHref, mondayOf, readRange, readRangeDate, stepRange } from '@/lib/agenda-url';
 import { weekTitle } from '@/lib/agenda-week';
@@ -52,7 +52,7 @@ export function AgendaPage({ clubId }: { clubId: string }) {
     <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <ClubSwitch name={club.error ? '' : club.data?.name} className="text-[13px] text-muted-foreground" />
+          <PageClub name={club.error ? '' : club.data?.name} />
           <h1 className="text-[28px] font-bold">
             {range === 'semana' ? weekTitle(monday, addDays(monday, 6), today) : monthTitle(monthOf(date))}
           </h1>

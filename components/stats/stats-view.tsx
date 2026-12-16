@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { Ban, Banknote, LayoutGrid, Lock, Smartphone, type LucideIcon } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ClubSwitch } from '@/components/layout/club-switch';
+import { PageClub } from '@/components/layout/club-switch';
 import { CourtsPanel } from '@/components/stats/courts-panel';
 import { Delta } from '@/components/stats/delta';
 import { Heatmap } from '@/components/stats/heatmap';
@@ -167,7 +167,7 @@ export function StatsView({ clubId }: { clubId: string }) {
 
   return (
     <main className="mx-auto max-w-6xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-28 md:pb-16">
-      <ClubSwitch name={club.error ? '' : club.data?.name} className="text-[13px] text-muted-foreground md:hidden" />
+      <PageClub name={club.error ? '' : club.data?.name} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-bold md:text-[34px]">Resumen</h1>

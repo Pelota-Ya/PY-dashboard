@@ -4,7 +4,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { ChevronRight, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { CustomerSheet } from '@/components/customers/customer-sheet';
-import { ClubSwitch } from '@/components/layout/club-switch';
+import { PageClub } from '@/components/layout/club-switch';
 import { Button, Card, inputClass, SkeletonLine } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { customerStats } from '@/lib/customers';
@@ -44,7 +44,7 @@ export function CustomersView({ clubId }: { clubId: string }) {
 
   return (
     <main className="mx-auto max-w-3xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-28 md:pb-16">
-      <ClubSwitch name={club.error ? '' : club.data?.name} className="text-[13px] text-muted-foreground md:hidden" />
+      <PageClub name={club.error ? '' : club.data?.name} />
       <h1 className="text-[28px] font-bold">Clientes</h1>
 
       <form role="search" className="relative mt-3" onSubmit={(e) => e.preventDefault()}>

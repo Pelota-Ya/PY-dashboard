@@ -1,4 +1,4 @@
-import { ClubSwitch } from '@/components/layout/club-switch';
+import { PageClub } from '@/components/layout/club-switch';
 import { Card, Skeleton, SkeletonLine } from '@/components/ui-pasto';
 
 /** Una hora de la agenda: el rótulo a la izquierda y un turno (o la fila de libres) a la derecha. */
@@ -62,7 +62,7 @@ export function AgendaPageSkeleton() {
     <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
-          <ClubSwitch className="text-[13px] text-muted-foreground" />
+          <PageClub />
           <SkeletonLine className="h-[42px] w-40" barClassName="h-3/5" />
         </div>
         <div className="flex shrink-0 gap-1.5 sm:gap-2">

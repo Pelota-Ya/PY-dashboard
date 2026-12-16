@@ -4,7 +4,7 @@ import { useKeptBooking } from '@/hooks/use-kept-booking';
 import { useState } from 'react';
 import { BookingDetail } from '@/components/agenda/booking-detail';
 import { LoadError } from '@/components/agenda/load-error';
-import { ClubSwitch } from '@/components/layout/club-switch';
+import { PageClub } from '@/components/layout/club-switch';
 import { CourtsNowView } from '@/components/turn-timer/courts-now-view';
 import { Skeleton } from '@/components/ui-pasto';
 import { useDayAgenda } from '@/hooks/use-day-agenda';
@@ -29,7 +29,7 @@ export function TimersView({ clubId }: { clubId: string }) {
   return (
     <main className="mx-auto max-w-5xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] md:pb-16">
       <header>
-        <ClubSwitch name={club.error ? '' : club.data?.name} className="text-[13px] text-muted-foreground" />
+        <PageClub name={club.error ? '' : club.data?.name} />
         <h1 className="text-[28px] font-bold">Cronómetros</h1>
       </header>
       {loadError && <LoadError message={loadError.message} onRetry={retry} />}

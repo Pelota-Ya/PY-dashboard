@@ -6,7 +6,7 @@ import { ClubLinkSkeleton, CourtsSkeleton, WebBookingsSkeleton } from '@/compone
 import { CourtsSection } from '@/components/club/courts-section';
 import { TeamSection } from '@/components/club/team-section';
 import { WebBookingsSettings } from '@/components/club/web-bookings-settings';
-import { ClubSwitch } from '@/components/layout/club-switch';
+import { PageClub } from '@/components/layout/club-switch';
 import { LogoutButton } from '@/components/layout/logout-button';
 import { Card, SectionLabel } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
@@ -20,7 +20,7 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
 
   return (
     <main className="mx-auto max-w-3xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))]">
-      <ClubSwitch name={club.error ? '' : club.data?.name} className="text-[13px] text-muted-foreground" />
+      <PageClub name={club.error ? '' : club.data?.name} />
       <h1 className="text-[28px] font-bold">Tu club</h1>
       {club.isLoading && <ClubLinkSkeleton />}
       {club.data && (
