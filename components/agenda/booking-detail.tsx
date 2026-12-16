@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MessageCircle, Phone, Repeat } from 'lucide-react';
+import { CalendarClock, MessageCircle, Phone, Repeat } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useReveal } from '@/hooks/use-reveal';
@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { BookingOutcomeActions } from '@/components/agenda/booking-outcome-actions';
 import { NotifyCancelled } from '@/components/agenda/notify-cancelled';
 import { CustomerTrustSection } from '@/components/agenda/customer-trust-section';
+import { MoveDateSheet } from '@/components/recurring/move-date-sheet';
 import { Sheet } from '@/components/sheet';
 import { UnblockGroup } from '@/components/agenda/unblock-group';
 import { TurnSection } from '@/components/turn-timer/turn-section';
@@ -16,6 +17,7 @@ import { Button } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { SOURCE_LABEL } from '@/lib/agenda';
 import { formatDayShort, formatPhone, formatPrice, formatTime, localDate } from '@/lib/format';
+import { type MoveTarget, moveTargetOfBooking } from '@/lib/recurring-move';
 import { bookingsService, clubService } from '@/lib/services/panel.service';
 import type { PanelBooking } from '@/lib/types/panel';
 import { whatsappUrl } from '@/lib/whatsapp';
@@ -53,6 +55,11 @@ export function BookingDetail({
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // Una fecha de un turno fijo: se puede cambiar sin tocar las demás.
+  const [moving, setMoving] = useState<MoveTarget | null>(null);
+  const movable = moveTargetOfBooking(b, new Date());
+  if (moving) return <MoveDateSheet clubId={clubId} target={moving} onClose={onClose} />;
+
   const when = `${formatDayShort(localDate(b.startsAt, timezone))} · ${formatTime(b.startsAt, timezone)}–${formatTime(b.endsAt, timezone)}`;
   const waText = `Hola ${b.customer?.name.split(' ')[0] ?? ''}, te escribimos del club por tu turno del ${when}.`;
 
@@ -77,7 +84,10 @@ export function BookingDetail({
         ) : (
           <>
             <dt className="text-muted-foreground">Origen</dt>
-            <dd>{SOURCE_LABEL[b.source]}</dd>
+            <dd>
+              {SOURCE_LABEL[b.source]}
+              {b.moved && ' · cambiado solo este día'}
+            </dd>
             <dt className="text-muted-foreground">Precio</dt>
             <dd>{b.price !== null ? formatPrice(b.price) : '—'}</dd>
             <dt className="text-muted-foreground">Código</dt>
@@ -148,6 +158,11 @@ export function BookingDetail({
         </>
       )}
 
+      {!notify && movable && !confirming && (
+        <Button variant="ghost" className="mt-5" onClick={() => setMoving(movable)}>
+          <CalendarClock aria-hidden /> Cambiar solo esta fecha
+        </Button>
+      )}
       {!notify &&
         b.status === 'confirmed' &&
         (confirming ? (

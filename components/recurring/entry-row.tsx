@@ -1,16 +1,17 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CalendarCheck, CalendarClock, CalendarX, History, Phone } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmBox } from '@/components/recurring/confirm-box';
 import { Button } from '@/components/ui-pasto';
 import { ApiError } from '@/lib/api-client';
-import { addDays, formatDayShort, formatPhone } from '@/lib/format';
+import { addDays, formatDayShort, formatPhone, formatTime } from '@/lib/format';
 import { timeRange } from '@/lib/recurring';
 import { type DateStatus, type DayEntry, MAX_DAYS_AHEAD } from '@/lib/recurring-calendar';
-import { recurringService } from '@/lib/services/panel.service';
+import { type MoveTarget, moveTargetOfEntry } from '@/lib/recurring-move';
+import { clubService, recurringService } from '@/lib/services/panel.service';
 import { cn } from '@/lib/utils';
 
 /**
@@ -39,12 +40,17 @@ export function EntryRow({
   date,
   entry: e,
   today,
+  timezone,
   onOpen,
+  onMove,
 }: {
   clubId: string;
   date: string;
   entry: DayEntry;
   today: string;
+  timezone: string;
+  /** Cambiar solo esta fecha (hora, duración o cancha). */
+  onMove: (target: MoveTarget) => void;
   /** Abre el turno fijo (sus próximas fechas y dar de baja). */
   onOpen?: () => void;
 }) {
@@ -100,13 +106,21 @@ export function EntryRow({
   const disabled = pending || locked;
   const { icon: Icon, text, className } = STATUS[e.status];
   const name = e.rule.label ?? e.rule.customer.name;
+  const courts = useQuery({ queryKey: ['courts', clubId], queryFn: () => clubService.courts(clubId) });
+  const moved = e.status === 'booked' && e.upcoming?.moved ? e.upcoming : null;
+  const movedCourt = courts.data?.find((c) => c.id === moved?.courtId)?.name;
 
   return (
     <li className="py-3" data-status={e.status}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[13px] font-semibold text-muted-foreground tabular-nums">
-            {timeRange(e.rule)} · {e.rule.courtName}
+            {moved
+              ? `${formatTime(moved.startsAt, timezone)} a ${formatTime(moved.endsAt, timezone)}`
+              : timeRange(e.rule)}
+            {moved && moved.courtId !== e.rule.courtId
+              ? ` · ${movedCourt ?? 'en otra cancha'}`
+              : ` · ${e.rule.courtName}`}
           </p>
           <p className={cn('text-lg font-bold break-words', e.status === 'skipped' && 'line-through')}>{name}</p>
         </div>
@@ -120,7 +134,7 @@ export function EntryRow({
       </div>
       <p className={cn('mt-0.5 flex items-center gap-2 text-sm', className)}>
         <Icon className="size-5 shrink-0" aria-hidden />
-        {text}
+        {moved ? `Cambiado solo este día (siempre: ${timeRange(e.rule)} · ${e.rule.courtName})` : text}
       </p>
 
       {error && (
@@ -149,6 +163,20 @@ export function EntryRow({
         />
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
+          {skippable && (
+            <Button
+              size="md"
+              variant="ghost"
+              disabled={disabled}
+              onClick={() => onMove(moveTargetOfEntry(e, date, timezone))}
+            >
+              Cambiar
+              <span className="sr-only">
+                {' '}
+                solo el {day} de {name}
+              </span>
+            </Button>
+          )}
           {skippable && (
             <Button size="md" variant="ghost" disabled={disabled} onClick={() => !busy.current && setConfirming(true)}>
               Saltear

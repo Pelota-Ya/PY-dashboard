@@ -7,9 +7,12 @@ import { DAY_NAMES } from '@/lib/recurring';
 import { type WeekDay, weekGrid } from '@/lib/recurring-week';
 import { toTime } from '@/lib/schemas/court';
 import type { PanelCourt, RecurringBooking } from '@/lib/types/panel';
+import { cn } from '@/lib/utils';
 
 /** Alto mínimo de un hueco libre (44 px tocables): las canchas de turnos cortos se estiran. */
 const MIN_SLOT_PX = 48;
+/** Alto mínimo de un turno que no va todas las semanas: entran el nombre y sus semanas en dos renglones. */
+const MIN_WEEKS_PX = 56;
 
 /**
  * Semana "tipo" de una cancha: qué turnos fijos tiene cada día y qué inicios quedan libres para ofrecer. En el celular
@@ -19,6 +22,7 @@ export function WeekGrid({
   courts,
   courtId,
   rules,
+  today,
   onCourt,
   onFree,
   onRule,
@@ -26,13 +30,21 @@ export function WeekGrid({
   courts: PanelCourt[];
   courtId: string;
   rules: RecurringBooking[];
+  today: string;
   onCourt: (courtId: string) => void;
   onFree: (dayOfWeek: number, minute: number) => void;
   onRule: (ruleId: string) => void;
 }) {
   const court = courts.find((c) => c.id === courtId) ?? courts[0];
-  const grid = weekGrid(court, rules);
-  const scale = Math.max(1, MIN_SLOT_PX / court.slotMinutes);
+  const grid = weekGrid(court, rules, today);
+  // Los turnos del mismo horario en semanas distintas se apilan: la grilla se estira para que cada uno se lea.
+  const scale = Math.max(
+    1,
+    MIN_SLOT_PX / court.slotMinutes,
+    ...grid.days.flatMap((d) =>
+      d.rules.filter((r) => r.weeks || r.period || r.shifted).map((r) => MIN_WEEKS_PX / r.height),
+    ),
+  );
   const height = (grid.to - grid.from) * scale;
 
   return (
@@ -112,20 +124,25 @@ function DayItems({
         );
       }
       const r = item.rule;
+      const note = [r.weeks, r.period].filter(Boolean).join(' · ');
+      const height = y(r.top + r.height) - y(r.top);
       return (
         <button
           key={r.id}
           type="button"
           onClick={() => onRule(r.id)}
-          aria-label={`${r.title}, ${dayName} de ${toTime(r.startMinute)} a ${toTime(r.startMinute + r.durationMinutes)}. Ver el turno fijo`}
+          aria-label={`${r.title}, ${r.weeks ? `${r.weeks} ${dayName} del mes` : dayName} de ${toTime(r.startMinute)} a ${toTime(r.startMinute + r.durationMinutes)}${r.period ? `, ${r.period}` : ''}. Ver el turno fijo`}
           className="absolute inset-x-1 z-[1] overflow-hidden rounded-md bg-primary px-1.5 py-1 text-left text-primary-foreground shadow-sm"
           style={{
-            top: y(r.startMinute) + 1,
-            height: Math.max(y(r.startMinute + r.durationMinutes) - y(r.startMinute) - 2, 44),
+            top: y(r.top) + 1,
+            height: Math.max(height - 2, 44),
           }}
         >
           <span className="block truncate text-[13px] leading-tight font-bold">{r.title}</span>
-          <span className="block text-[11px] leading-tight tabular-nums opacity-90">{toTime(r.startMinute)}</span>
+          {/* Con semanas no se repite la hora (está en la columna de la izquierda), salvo que el bloque esté corrido. */}
+          <span className={cn('block text-[11px] leading-tight tabular-nums opacity-90', !note && 'truncate')}>
+            {[(r.shifted || !r.weeks) && toTime(r.startMinute), note].filter(Boolean).join(' · ')}
+          </span>
         </button>
       );
     });

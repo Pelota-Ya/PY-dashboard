@@ -80,6 +80,7 @@ export function EntryCard({
             )}
           >
             <Icon className="size-3" aria-hidden /> {SOURCE_LABEL[b.source]}
+            {b.moved && ' · cambiado'}
           </span>
         </span>
         <span className="block text-[13px] text-muted-foreground">

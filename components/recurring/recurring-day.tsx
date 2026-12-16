@@ -6,6 +6,7 @@ import { EntryRow } from '@/components/recurring/entry-row';
 import { Button } from '@/components/ui-pasto';
 import { addDays, formatDayLong, formatDayShort } from '@/lib/format';
 import { dayEntries, MAX_DAYS_AHEAD } from '@/lib/recurring-calendar';
+import type { MoveTarget } from '@/lib/recurring-move';
 import type { RecurringBooking } from '@/lib/types/panel';
 
 /** La Lista: los turnos fijos de un día, por hora, con el estado de esa fecha y sus acciones. */
@@ -18,6 +19,7 @@ export function RecurringDay({
   onDate,
   onOpen,
   onNew,
+  onMove,
   jumpToConflict = false,
   onJumped,
 }: {
@@ -29,6 +31,7 @@ export function RecurringDay({
   onDate: (date: string) => void;
   onOpen: (ruleId: string) => void;
   onNew: () => void;
+  onMove: (target: MoveTarget) => void;
   /** Se llegó desde el aviso de choques: se lleva a la vista la fila que choca (en el celular queda bajo el pliegue). */
   jumpToConflict?: boolean;
   onJumped?: () => void;
@@ -68,6 +71,8 @@ export function RecurringDay({
               date={date}
               entry={e}
               today={today}
+              timezone={timezone}
+              onMove={onMove}
               onOpen={() => onOpen(e.rule.id)}
             />
           ))}
