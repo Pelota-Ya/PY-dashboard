@@ -57,9 +57,22 @@ test.describe('freno al acaparamiento', () => {
     for (const who of [ana, beto])
       await expect(popup(page).getByText(`${who.name} espera tu aprobación`)).toBeVisible();
 
-    // Las revisa y son reales: el aviso de ráfaga se va, las pendientes siguen.
+    // Al cerrar la hoja sin decidir, con Escape o la X, el foco vuelve a la campana.
+    const review = sheet(page, 'Reservas de números nuevos');
     await popup(page).getByRole('button', { name: 'Revisar reservas' }).click();
-    await sheet(page, 'Reservas de números nuevos').getByRole('button', { name: 'Está todo bien, son reales' }).click();
+    await expect(review).toBeFocused();
+    await closeSheet(page);
+    await expect(bell(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await popup(page).getByRole('button', { name: 'Revisar reservas' }).click();
+    await review.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(review).toHaveCount(0);
+    await expect(bell(page)).toBeFocused();
+
+    // Las revisa y son reales: el aviso de ráfaga se va, las pendientes siguen.
+    await bell(page).click();
+    await popup(page).getByRole('button', { name: 'Revisar reservas' }).click();
+    await review.getByRole('button', { name: 'Está todo bien, son reales' }).click();
     await expect(page.getByText('Listo, ocultamos el aviso')).toBeVisible();
     await bell(page).click();
     await expect(popup(page).getByText(`${ana.name} espera tu aprobación`)).toBeVisible();

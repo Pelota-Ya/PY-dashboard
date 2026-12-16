@@ -39,6 +39,7 @@ export function NotificationBell({
   // Las que eran nuevas al abrir: ya no cuentan, pero siguen resaltadas hasta que se cierra.
   const [fresh, setFresh] = useState<ReadonlySet<string>>(() => new Set());
   const popup = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
 
   const list = useQuery({
     queryKey,
@@ -137,6 +138,7 @@ export function NotificationBell({
   return (
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger
+        ref={trigger}
         aria-label={unread ? `Notificaciones, ${unread} ${unread === 1 ? 'nueva' : 'nuevas'}` : 'Notificaciones'}
         className={cn('relative grid size-11 shrink-0 place-items-center rounded-xl', className)}
       >
@@ -179,6 +181,8 @@ export function NotificationBell({
                   burst={burst}
                   timezone={timezone}
                   onReview={() => {
+                    // La hoja devuelve el foco a donde estaba al abrirse, y este botón se va con el desplegable.
+                    trigger.current?.focus();
                     onOpenChange(false);
                     setReviewing(true);
                   }}
