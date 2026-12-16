@@ -54,7 +54,7 @@ test.describe('agenda del club', () => {
     const form = await openNew(page, 'Bloqueo');
     await form.getByLabel('Motivo').fill(reason);
     await pickTime(form, hourFor(11, info.retry));
-    await form.getByRole('button', { name: 'Bloquear' }).click();
+    await form.getByRole('button', { name: 'Bloquear', exact: true }).click();
 
     await expect(page.getByText('Horario bloqueado')).toBeVisible();
     await page.getByRole('button', { name: new RegExp(reason, 'i') }).click();

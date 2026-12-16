@@ -3,6 +3,10 @@ import type {
   Agenda,
   AgendaMonth,
   AgendaWeek,
+  BlockGroup,
+  BlockRangeInput,
+  BlockRangePreview,
+  BlockRangeResult,
   ClubAlerts,
   ClubMember,
   ClubStats,
@@ -160,6 +164,29 @@ export const bookingsService = {
     }
     return { cancelled };
   },
+};
+
+const blocks = (clubId: string, groupId?: string) =>
+  `${club(clubId)}/blocks${groupId ? `/${encodeURIComponent(groupId)}` : ''}`;
+
+/** "Bloquear varios" (lluvia, feriado, vacaciones). Dueño y staff. */
+export const blocksService = {
+  /** Qué se bloquearía y qué turnos se cancelarían. No guarda nada. */
+  preview: (clubId: string, input: BlockRangeInput) =>
+    api<BlockRangePreview>(`${blocks(clubId)}/preview`, { method: 'POST', body: JSON.stringify(input) }),
+  /**
+   * Bloquea y cancela los turnos que el encargado vio (`confirmCancelIds`). Si entró uno nuevo responde
+   * BLOCK_PREVIEW_STALE y no guarda nada: hay que volver a pedir la vista previa.
+   */
+  create: (clubId: string, input: BlockRangeInput, confirmCancelIds: string[]) =>
+    api<BlockRangeResult>(blocks(clubId), {
+      method: 'POST',
+      body: JSON.stringify({ ...input, confirmCancelIds }),
+    }),
+  group: (clubId: string, groupId: string) => api<BlockGroup>(blocks(clubId, groupId)),
+  /** Quita los bloqueos del grupo que todavía no terminaron. Los turnos cancelados no vuelven. */
+  removeGroup: (clubId: string, groupId: string) =>
+    api<{ removed: number }>(`${blocks(clubId, groupId)}/remove`, { method: 'POST' }),
 };
 
 const recurring = (clubId: string, id?: string) =>

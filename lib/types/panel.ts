@@ -136,6 +136,8 @@ export interface PanelBooking {
   code: string | null;
   price: number | null;
   blockReason: string | null;
+  /** Bloqueo cargado con "Bloquear varios": se puede quitar con todo su grupo. */
+  blockGroupId: string | null;
   recurringBookingId: string | null;
   /** Qué fecha del turno fijo es (YYYY-MM-DD); null si no es de un turno fijo. */
   occurrenceDate: string | null;
@@ -368,4 +370,40 @@ export interface ClubStats {
   timezone: string;
   current: PeriodStats;
   previous: PeriodStats;
+}
+
+/** "Bloquear varios": canchas, rango de días (YYYY-MM-DD) y todo el día u horario ('HH:mm'). */
+export interface BlockRangeInput {
+  courtIds: string[];
+  fromDate: string;
+  toDate: string;
+  allDay: boolean;
+  startTime?: string;
+  endTime?: string;
+  reason: string;
+}
+
+/** Vista previa: qué se bloquea y qué turnos se cancelarían. No guarda nada. */
+export interface BlockRangePreview {
+  blocks: number;
+  courtIds: string[];
+  fromDate: string;
+  toDate: string;
+  affected: PanelBooking[];
+}
+
+export interface BlockRangeResult {
+  groupId: string;
+  created: number;
+  cancelled: PanelBooking[];
+}
+
+/** Bloqueos de un grupo que siguen activos. */
+export interface BlockGroup {
+  groupId: string;
+  reason: string | null;
+  courtIds: string[];
+  fromDate: string;
+  toDate: string;
+  blocks: number;
 }
