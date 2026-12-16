@@ -122,9 +122,10 @@ test.describe('editar un turno fijo', () => {
     }, info) => {
       const { club, courts } = seed();
       const label = uniqueName('Los del error');
-      // Otro día que las demás pruebas de este archivo, y otra hora en cada reintento.
+      // Otro día que las demás pruebas de este archivo, y otra hora en cada reintento. No a las 20: en compu cae el mismo
+      // día que el "Torneo" que deja turnos-fijos.spec.ts en celular.
       const first = clubDate(workDays(info) + (info.project.name === 'desktop' ? 5 : 6));
-      const hour = 20 + info.retry;
+      const hour = 17 + info.retry;
       const created = await page.request.post(`${API}/clubs/${club.id}/recurring-bookings`, {
         data: {
           id: randomUUID(),
