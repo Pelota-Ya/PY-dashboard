@@ -149,7 +149,11 @@ export function RecurringEditSheet({
   const blocked = schedule !== null && !preview.isPlaceholderData && !!preview.data?.problem;
   // Sin ver cómo quedan las fechas no se guarda (salvo que la vista previa falle: igual chequea la API).
   const waiting = schedule !== null && !preview.error && (!preview.data || preview.isPlaceholderData);
-  const hint = schedule && !preview.error && saveHint(preview.isPlaceholderData ? undefined : preview.data, fromDate);
+  // Si la vista previa falla, el error va en la línea del botón (en un celular chico la lista queda fuera de la pantalla).
+  const previewError = schedule ? preview.error : null;
+  const hint = previewError
+    ? `No pudimos ver si el horario está libre. ${previewError.message} Al guardar lo chequeamos igual.`
+    : schedule && saveHint(preview.isPlaceholderData ? undefined : preview.data, fromDate);
   return (
     <Sheet title={title} onClose={close}>
       <form
@@ -176,12 +180,9 @@ export function RecurringEditSheet({
                 max={rule.endsOn ?? addDays(today, MAX_DAYS_AHEAD)}
                 onChange={setFromDate}
               />
-              <EditPreview
-                preview={preview.data}
-                loading={preview.isPlaceholderData}
-                error={preview.error}
-                timezone={timezone}
-              />
+              {!previewError && (
+                <EditPreview preview={preview.data} loading={preview.isPlaceholderData} timezone={timezone} />
+              )}
             </>
           )}
         </RecurringFields>
@@ -189,8 +190,17 @@ export function RecurringEditSheet({
         <div className="sticky bottom-0 -mx-5 border-t bg-card px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {hint && (
             <p
-              role="status"
-              className={cn('mb-2 text-sm', blocked ? 'font-semibold text-destructive' : 'text-muted-foreground')}
+              // Otro elemento al pasar a error: un `role="alert"` recién montado es el que se anuncia.
+              key={previewError ? 'error' : 'status'}
+              role={previewError ? 'alert' : 'status'}
+              className={cn(
+                'mb-2 text-sm',
+                blocked
+                  ? 'font-semibold text-destructive'
+                  : previewError
+                    ? 'text-destructive'
+                    : 'text-muted-foreground',
+              )}
             >
               {hint}
             </p>
