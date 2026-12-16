@@ -1,4 +1,3 @@
-import { ClubSwitch } from '@/components/layout/club-switch';
 import { Skeleton, SkeletonLine } from '@/components/ui-pasto';
 
 /** Un turno fijo de la Lista: hora y cancha, nombre, estado de la fecha y botones. */
@@ -50,17 +49,5 @@ export function RecurringSkeleton() {
         ))}
       </ul>
     </div>
-  );
-}
-
-/** La pantalla Turnos fijos entera (encabezado incluido), para antes de que exista la pantalla real. */
-export function RecurringPageSkeleton() {
-  return (
-    <main className="mx-auto max-w-3xl px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-28 md:pb-16">
-      <ClubSwitch className="text-[13px] text-muted-foreground md:hidden" />
-      <h1 className="text-[28px] font-bold">Turnos fijos</h1>
-      <p className="text-sm text-muted-foreground">Se agendan solos las próximas 4 semanas.</p>
-      <RecurringSkeleton />
-    </main>
   );
 }

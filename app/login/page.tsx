@@ -20,6 +20,8 @@ export default function LoginPage() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Se lee después de hidratar, como `next`: el HTML del server no depende de la URL.
+  const expired = hydrated && new URLSearchParams(window.location.search).get('sesion') === 'vencida';
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -61,7 +63,9 @@ export default function LoginPage() {
           <span>Panel</span>
         </p>
         <h1 className="relative mt-6 text-[40px] leading-none font-bold">Hola de nuevo</h1>
-        <p className="relative mt-1.5 opacity-90">Entrá para ver la agenda de hoy.</p>
+        <p className="relative mt-1.5 opacity-90">
+          {expired ? 'Tu sesión venció. Volvé a entrar.' : 'Entrá para ver la agenda de hoy.'}
+        </p>
       </header>
       <form method="post" onSubmit={submit} className="mx-auto flex max-w-md flex-col gap-4 px-6 pt-8">
         <label className="flex flex-col gap-1.5">

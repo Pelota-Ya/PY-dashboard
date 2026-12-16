@@ -5,20 +5,18 @@ import { ChevronsUpDown } from 'lucide-react';
 import Link from 'next/link';
 import { authService } from '@/lib/services/panel.service';
 import { SkeletonText } from '@/components/ui-pasto';
-import { useHydrated } from '@/hooks/use-hydrated';
-import { cn } from '@/lib/utils';
 
 /**
  * Nombre del club. Si el usuario maneja más de uno, es un link a /clubes para cambiar; si no, solo texto.
+ * Las tres formas miden un renglón: el link agranda su zona táctil a 44 px casi todo hacia arriba (donde está el margen
+ * de la pantalla, no el título) sin ocupar más lugar, así el encabezado no salta cuando llega el club o se sabe cuántos maneja.
  */
 export function ClubSwitch({ name, className }: { name?: string; className?: string }) {
   const me = useQuery({ queryKey: ['me'], queryFn: authService.me, staleTime: 5 * 60_000 });
-  // Hasta hidratar se ignora la caché: si `me` llegó antes, el alto del skeleton no coincidiría con el HTML del server.
-  const hydrated = useHydrated();
-  // Sin nombre todavía (el club está cargando): el renglón ya ocupa su lugar (el alto del link si maneja varios).
+  // Sin nombre todavía (el club está cargando): el renglón ya ocupa su lugar.
   if (name === undefined)
     return (
-      <p className={cn(hydrated && (me.data?.clubs.length ?? 0) >= 2 && 'flex min-h-11 items-center', className)}>
+      <p className={className}>
         <SkeletonText />
       </p>
     );
@@ -26,13 +24,15 @@ export function ClubSwitch({ name, className }: { name?: string; className?: str
   if (!name) return null;
   if ((me.data?.clubs.length ?? 0) < 2) return <p className={className}>{name}</p>;
   return (
-    <Link
-      href="/clubes"
-      aria-label={`${name}. Cambiar de club`}
-      className={cn('inline-flex min-h-11 items-center gap-1 underline-offset-2 hover:underline', className)}
-    >
-      <span className="min-w-0">{name}</span>
-      <ChevronsUpDown className="size-4 shrink-0" aria-hidden />
-    </Link>
+    <p className={className}>
+      <Link
+        href="/clubes"
+        aria-label={`${name}. Cambiar de club`}
+        className="relative inline-flex items-center gap-1 underline-offset-2 before:absolute before:inset-x-0 before:top-[calc(100%-2.5rem)] before:-bottom-1 hover:underline"
+      >
+        <span className="min-w-0">{name}</span>
+        <ChevronsUpDown className="size-4 shrink-0" aria-hidden />
+      </Link>
+    </p>
   );
 }
