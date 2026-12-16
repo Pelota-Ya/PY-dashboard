@@ -287,15 +287,15 @@ export interface RecurringBookingInput {
 
 /** Edición de un turno fijo: lo que no se manda queda igual. `null` borra el nombre o vuelve al precio de la franja. */
 export interface RecurringBookingPatch {
-  courtId: string;
-  dayOfWeek: number;
-  startMinute: number;
-  durationMinutes: number;
-  weeksOfMonth: number[];
-  customerName: string;
-  customerPhone: string;
-  label: string | null;
-  price: number | null;
+  courtId?: string;
+  dayOfWeek?: number;
+  startMinute?: number;
+  durationMinutes?: number;
+  weeksOfMonth?: number[];
+  customerName?: string;
+  customerPhone?: string;
+  label?: string | null;
+  price?: number | null;
   /** Desde qué fecha rige el cambio. Sin mandar: desde ya. */
   fromDate?: string;
 }

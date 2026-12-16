@@ -13,7 +13,7 @@ const STATUS: Record<PreviewDate['status'], { icon: typeof Check; text: string; 
   clash: { icon: AlertTriangle, text: 'ocupada', className: 'text-destructive' },
 };
 
-/** Cómo quedan las próximas fechas con el cambio, antes de guardar, y por qué no se puede guardar si no se puede. */
+/** Cómo quedan las próximas fechas con el cambio, antes de guardar. Si no se puede, lo dice la línea del botón. */
 export function EditPreview({
   preview,
   loading,
@@ -64,19 +64,6 @@ export function EditPreview({
             })}
           </ul>
         </>
-      )}
-      {preview.problem && (
-        <p
-          role="alert"
-          className="mt-3 rounded-[var(--radius)] border border-destructive/30 p-3 text-sm text-destructive"
-        >
-          {/* Si la fecha ocupada está en la lista, ya dice por quién: no se repite. */}
-          {preview.problem.code !== 'RECURRING_CLASH' || !preview.dates.some((d) => d.status === 'clash')
-            ? preview.problem.message
-            : 'No se puede guardar: hay fechas ocupadas.'}
-          {preview.problem.code === 'RECURRING_CLASH' &&
-            ' Elegí otro horario, otra cancha, otras semanas u otra fecha de inicio.'}
-        </p>
       )}
     </section>
   );

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { LoadError } from '@/components/agenda/load-error';
 import { NotifyChange } from '@/components/recurring/notify-change';
 import { Sheet } from '@/components/sheet';
 import { Button, Chip, inputClass } from '@/components/ui-pasto';
@@ -31,6 +32,9 @@ export function MoveDateSheet({
     queryKey: ['agenda', clubId, t.date],
     queryFn: () => clubService.agenda(clubId, t.date),
   });
+  // Sin la agenda del día, todas las horas parecerían libres: se espera o se avisa.
+  const queries = [club, courtsQuery, agenda];
+  const failed = queries.find((q) => q.isLoadingError)?.error;
   const tz = club.data?.timezone ?? 'America/Argentina/Buenos_Aires';
   const courts = (courtsQuery.data ?? []).filter((c) => c.active || c.id === t.courtId);
 
@@ -101,7 +105,9 @@ export function MoveDateSheet({
       <p className="text-sm text-muted-foreground">
         {t.title} · solo cambia esta fecha; las demás siguen a su hora de siempre.
       </p>
-      {courtsQuery.isLoading || club.isLoading ? (
+      {failed ? (
+        <LoadError message={failed.message} onRetry={() => queries.forEach((q) => void q.refetch())} />
+      ) : queries.some((q) => q.isLoading) ? (
         <p role="status" className="mt-4 text-muted-foreground">
           Cargando…
         </p>

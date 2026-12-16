@@ -10,7 +10,7 @@ import {
   weekdayPlural,
   weeksShort,
 } from '@/lib/recurring';
-import { recurringSchema, recurringToForm, toRecurringInput, toRecurringPatch } from '@/lib/schemas/recurring';
+import { recurringSchema, recurringToForm, toRecurringInput } from '@/lib/schemas/recurring';
 import type { RecurringBooking } from '@/lib/types/panel';
 
 const rule = (dayOfWeek: number, startMinute: number, endMinute: number) => ({
@@ -146,25 +146,10 @@ describe('recurringSchema', () => {
     expect(r.error?.issues[0]).toMatchObject({ path: ['weeksOfMonth'], message: 'Elegí al menos una semana.' });
   });
 
-  it('la edición manda todo, y vacío borra el nombre y vuelve al precio de la franja', () => {
-    const p = toRecurringPatch(recurringSchema.parse({ ...base, weeksOfMonth: [3, 1] }));
-    expect(p).toEqual({
-      courtId: 'c1',
-      dayOfWeek: 2,
-      startMinute: 1260,
-      durationMinutes: 60,
-      weeksOfMonth: [1, 3],
-      customerName: 'Los del laburo',
-      customerPhone: '11 5555-1234',
-      label: null,
-      price: null,
-    });
-  });
-
   it('la edición arranca con los datos del turno fijo, el celular como se escribe acá, y es válida sin tocar nada', () => {
     const f = recurringToForm({ ...fixed('a', 1, 1260), weeksOfMonth: [1, 2], price: 38000 }, '2026-12-05');
     expect(f).toMatchObject({ time: '21:00', customerPhone: '11 5555-1234', price: '38000', label: '' });
-    expect(toRecurringPatch(recurringSchema.parse(f))).toMatchObject({ weeksOfMonth: [1, 2], price: 38000 });
+    expect(recurringSchema.safeParse(f).success).toBe(true);
   });
 
   it('"hasta" antes de "desde" da error en ese campo', () => {

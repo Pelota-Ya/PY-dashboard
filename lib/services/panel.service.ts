@@ -212,7 +212,7 @@ export const recurringService = {
       body: JSON.stringify(input),
     }),
   /** Cómo quedarían las próximas fechas con ese cambio, y si se puede guardar. No guarda nada. */
-  preview: (clubId: string, id: string, input: Partial<RecurringBookingPatch>) =>
+  preview: (clubId: string, id: string, input: RecurringBookingPatch) =>
     api<RecurringPreview>(`${recurring(clubId, id)}/preview`, { method: 'POST', body: JSON.stringify(input) }),
   /** "Este lunes vienen a las 22": cambia una sola fecha. Si la hora está ocupada, RECURRING_CLASH dice con qué. */
   moveDate: (

@@ -34,7 +34,7 @@ import { recurringChangeNotice } from '@/lib/whatsapp';
  */
 export function RecurringEditSheet({
   clubId,
-  rule,
+  rule: current,
   courts,
   timezone,
   today,
@@ -48,6 +48,8 @@ export function RecurringEditSheet({
   /** Si se guardó, con el id del turno fijo que quedó con el cambio (otro, si el cambio empieza más adelante). */
   onClose: (savedId?: string) => void;
 }) {
+  // Tal como estaba al abrir: si otro encargado lo cambia mientras tanto, eso no cuenta como un cambio de este.
+  const [rule] = useState(current);
   const [clash, setClash] = useState<string | null>(null);
   // Se guardó un cambio de horario: en vez de cerrar, se ofrece avisarle al cliente.
   const [saved, setSaved] = useState<RecurringBooking | null>(null);
@@ -89,24 +91,35 @@ export function RecurringEditSheet({
   const qc = useQueryClient();
   const save = useMutation({
     mutationFn: ({ v, reschedules }: { v: RecurringValues; reschedules: boolean }) =>
-      recurringService.update(clubId, rule.id, { ...toRecurringPatch(v), ...(reschedules && { fromDate }) }),
+      recurringService.update(clubId, rule.id, { ...toRecurringPatch(rule, v), ...(reschedules && { fromDate }) }),
     onSuccess: async ({ recurringBooking }, { reschedules }) => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
-      if (reschedules) setSaved(recurringBooking);
       // Se espera la lista nueva: al volver al detalle, el turno fijo que quedó ya tiene que estar.
       await qc.invalidateQueries({ queryKey: ['recurring', clubId] });
-      if (!reschedules) {
+      if (reschedules) setSaved(recurringBooking);
+      else {
         toast.success('Cambios guardados');
         onClose(recurringBooking.id);
       }
     },
-    onError: (e) => showRecurringError(e, form, setClash),
+    onError: (e) => {
+      showRecurringError(e, form, setClash);
+      // Pudo entrar otra reserva en el medio: que la lista de fechas no siga diciendo "libre".
+      void qc.invalidateQueries({ queryKey: ['recurring-preview', clubId, rule.id] });
+      void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
+    },
   });
 
   if (saved) {
     const summary = repeatSummary(saved.dayOfWeek, saved.weeksOfMonth);
     const repeat = summary.charAt(0).toLowerCase() + summary.slice(1);
-    const from = formatDayShort(saved.upcoming.find((u) => !u.moved && u.status !== 'skipped')?.date ?? fromDate);
+    // `upcoming` llega a 4 semanas: si el cambio empieza después, se calcula su primera fecha.
+    const since = fromDate > saved.startsOn ? fromDate : saved.startsOn;
+    const from = formatDayShort(
+      saved.upcoming.find((u) => !u.moved && u.status !== 'skipped')?.date ??
+        nextDates(saved.dayOfWeek, since, saved.endsOn ?? undefined, 1, saved.weeksOfMonth)[0] ??
+        fromDate,
+    );
     const done = () => onClose(saved.id);
     return (
       <Sheet title={title} onClose={done}>
@@ -133,6 +146,8 @@ export function RecurringEditSheet({
     onClose();
   };
   const blocked = schedule !== null && !preview.isPlaceholderData && !!preview.data?.problem;
+  // Sin ver cómo quedan las fechas no se guarda (salvo que la vista previa falle: igual chequea la API).
+  const waiting = schedule !== null && !preview.error && (!preview.data || preview.isPlaceholderData);
   const hint = schedule && !preview.error && saveHint(preview.isPlaceholderData ? undefined : preview.data, fromDate);
   return (
     <Sheet title={title} onClose={close}>
@@ -172,11 +187,14 @@ export function RecurringEditSheet({
         {/* Fijo abajo: al tocar una hora se ve enseguida si se puede guardar, sin bajar hasta la lista de fechas. */}
         <div className="sticky bottom-0 -mx-5 border-t bg-card px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {hint && (
-            <p className={cn('mb-2 text-sm', blocked ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+            <p
+              role="status"
+              className={cn('mb-2 text-sm', blocked ? 'font-semibold text-destructive' : 'text-muted-foreground')}
+            >
               {hint}
             </p>
           )}
-          <Button type="submit" disabled={save.isPending || !isDirty || blocked}>
+          <Button type="submit" disabled={save.isPending || !isDirty || blocked || waiting}>
             {save.isPending ? 'Guardando…' : 'Guardar cambios'}
           </Button>
         </div>
@@ -190,6 +208,8 @@ function saveHint(p: RecurringPreview | undefined, fromDate: string): string {
   if (!p) return 'Buscando si está libre…';
   const clash = p.dates.find((d) => d.status === 'clash');
   if (clash) return `El ${formatDayShort(clash.date)} está ocupado: elegí otro horario u otra fecha de inicio.`;
+  // Ocupada más allá de las fechas de la lista: el mensaje de la API dice cuál.
+  if (p.problem?.code === 'RECURRING_CLASH') return `${p.problem.message} Elegí otro horario u otra fecha de inicio.`;
   if (p.problem) return p.problem.message;
   const cancelled = p.dates.filter((d) => d.status === 'cancelled').length;
   return `Cambia desde el ${formatDayShort(fromDate)}.${cancelled > 0 ? ` Se ${cancelled === 1 ? 'cancela 1 fecha' : `cancelan ${cancelled} fechas`}: mirá la lista.` : ''}`;

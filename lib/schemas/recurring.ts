@@ -64,18 +64,21 @@ export function toRecurringInput(v: RecurringValues): RecurringBookingInput {
 
 const sortWeeks = (weeks: number[]) => [...new Set(weeks)].sort((a, b) => a - b);
 
-/** Edición: se manda todo. Vacío en nombre o precio los borra (precio vacío = el de la franja de cada fecha). */
-export function toRecurringPatch(v: RecurringValues): RecurringBookingPatch {
+/**
+ * Edición: solo lo que cambió. Para la API, mandar un campo es cambiarlo: con el precio de más, las fechas ya agendadas
+ * perderían el suyo. Vacío en nombre o precio los borra (precio vacío = el de la franja de cada fecha).
+ */
+export function toRecurringPatch(r: RecurringBooking, v: RecurringValues): RecurringBookingPatch {
+  const label = v.label ?? null;
+  const price = v.price ?? null;
   return {
-    courtId: v.courtId,
-    dayOfWeek: v.dayOfWeek,
-    startMinute: toMinutes(v.time),
-    durationMinutes: v.durationMinutes,
-    weeksOfMonth: sortWeeks(v.weeksOfMonth),
-    customerName: v.customerName,
-    customerPhone: v.customerPhone,
-    label: v.label ?? null,
-    price: v.price ?? null,
+    ...schedulePatch(r, v),
+    ...((v.customerName !== r.customer.name || v.customerPhone !== formatPhone(r.customer.phone)) && {
+      customerName: v.customerName,
+      customerPhone: v.customerPhone,
+    }),
+    ...(label !== r.label && { label }),
+    ...(price !== r.price && { price }),
   };
 }
 
