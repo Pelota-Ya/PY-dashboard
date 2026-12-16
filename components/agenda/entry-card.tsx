@@ -1,6 +1,6 @@
-import { CloudRain, Globe, Hourglass, Phone, Repeat, Sparkles, UserX, XCircle } from 'lucide-react';
+import { CloudRain, Hourglass, Repeat, Sparkles, UserX, XCircle } from 'lucide-react';
 import { SOURCE_LABEL, type AgendaEntry } from '@/lib/agenda';
-import { formatPhone, formatTime } from '@/lib/format';
+import { formatTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const BORDER = {
@@ -8,14 +8,8 @@ const BORDER = {
   manual: 'border-l-source-manual',
   recurring: 'border-l-source-recurring',
 } as const;
-const BADGE = {
-  web: 'bg-source-web-bg text-source-web',
-  manual: 'bg-source-manual-bg text-source-manual',
-  recurring: 'bg-source-recurring-bg text-source-recurring',
-} as const;
-const ICON = { web: Globe, manual: Phone, recurring: Repeat } as const;
 /** Cancelada: tenue con colores que pasan AA (sin opacity, que bajaba el contraste de todo, incluida la marca). */
-const CANCELLED = 'border-l-muted-foreground/50 bg-muted text-muted-foreground';
+const CANCELLED = 'border-l-muted-foreground/50 bg-muted text-foreground/80';
 
 /** Una reserva (con su origen) o un bloqueo (rayado) en la agenda. Los huecos libres van en FreeRow. */
 export function EntryCard({
@@ -27,7 +21,7 @@ export function EntryCard({
   entry: Extract<AgendaEntry, { type: 'booking' }>;
   timezone: string;
   onOpen: () => void;
-  /** Debajo de los datos (contador del turno, "Deslizá: empezaron"): fuera del botón que abre el detalle. */
+  /** Debajo de los datos ("Deslizá: empezaron"): fuera del botón que abre el detalle. */
   children?: React.ReactNode;
 }) {
   const b = entry.booking;
@@ -47,14 +41,11 @@ export function EntryCard({
         <b className="flex items-center gap-1.5">
           <CloudRain className="size-4" aria-hidden /> Bloqueada · {b.blockReason}
         </b>
-        <p className="text-[13px] text-muted-foreground">
-          {entry.courtName} · {time}
-        </p>
+        <CourtAndTime court={entry.courtName} time={time} />
         <StatusMarks b={b} />
       </button>
     );
   }
-  const Icon = ICON[b.source];
   return (
     <div
       className={cn(
@@ -65,7 +56,7 @@ export function EntryCard({
         b.status === 'no_show' && 'bg-muted',
       )}
     >
-      {/* El padding va en el botón: toda la tarjeta (salvo el contador) abre el detalle. */}
+      {/* El padding va en el botón: toda la tarjeta (salvo "Deslizá: empezaron") abre el detalle. */}
       <button
         type="button"
         onClick={onOpen}
@@ -73,29 +64,34 @@ export function EntryCard({
       >
         <span className="flex items-center justify-between gap-2">
           <b className="truncate">{b.customer?.name ?? 'Sin nombre'}</b>
-          <span
-            className={cn(
-              'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold',
-              b.status === 'cancelled' ? 'bg-card text-muted-foreground' : BADGE[b.source],
-            )}
-          >
-            <Icon className="size-3" aria-hidden /> {SOURCE_LABEL[b.source]}
-            {b.moved && ' · cambiado'}
-          </span>
-        </span>
-        <span className="block text-[13px] text-muted-foreground">
-          {entry.courtName} · {time}
-          {b.customer && (
-            <>
-              {/* El "·" va con el celular: si no entra en la línea, bajan juntos (no queda colgando). */}{' '}
-              <span className="whitespace-nowrap">· {formatPhone(b.customer.phone)}</span>
-            </>
+          {/* Web y manual no llevan marca: el origen está en el detalle. */}
+          {b.source === 'recurring' && (
+            <span
+              className={cn(
+                'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold',
+                b.status === 'cancelled' ? 'bg-card' : 'bg-source-recurring-bg text-source-recurring',
+              )}
+            >
+              <Repeat className="size-3" aria-hidden /> {SOURCE_LABEL.recurring}
+              {b.moved && ' · cambiado'}
+            </span>
           )}
         </span>
+        <CourtAndTime court={entry.courtName} time={time} />
         <StatusMarks b={b} />
       </button>
-      {children && <div className="-mt-1 px-3 pb-2.5">{children}</div>}
+      {children && <div className="-mt-1 px-3 pb-2.5 empty:hidden">{children}</div>}
     </div>
+  );
+}
+
+/** La cancha, bien grande: es lo que el encargado busca de un vistazo. */
+function CourtAndTime({ court, time }: { court: string; time: string }) {
+  return (
+    <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+      <span className="font-[family-name:var(--font-display)] text-xl leading-tight font-bold">{court}</span>
+      <span className="text-[15px] font-medium whitespace-nowrap text-foreground/80 tabular-nums">{time}</span>
+    </span>
   );
 }
 
