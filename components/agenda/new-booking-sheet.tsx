@@ -125,6 +125,11 @@ export function NewBookingSheet({
       if (e instanceof ApiError && e.code === 'SLOT_TAKEN')
         setError('time', { message: 'Ese horario se pisa con otro turno o bloqueo.' });
       else if (e instanceof ApiError && e.code === 'OUTSIDE_HOURS') setError('time', { message: e.message });
+      // Fecha de un turno fijo sin agendar todavía (a más de 4 semanas, en general): el aviso de antes de guardar no la ve.
+      else if (e instanceof ApiError && e.code === 'RECURRING_CLASH')
+        setError('time', {
+          message: `${e.message} Elegí otro horario o salteá esa fecha en el calendario de Turnos fijos.`,
+        });
       else if (e instanceof ApiError && e.code === 'PAST_DATE') setError('date', { message: e.message });
       else if (e instanceof ApiError && e.code === 'BAD_PHONE') setError('customerPhone', { message: e.message });
       else if (e instanceof ApiError && e.code === 'NOT_FOUND') {
