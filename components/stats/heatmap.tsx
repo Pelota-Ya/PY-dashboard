@@ -98,7 +98,7 @@ export function Heatmap({ cells }: { cells: StatsHeatCell[] }) {
         className={cn(
           'min-w-0 rounded-[4px] text-[11px] font-bold tabular-nums outline-none hover:ring-2 hover:ring-foreground focus-visible:ring-2 focus-visible:ring-foreground',
           withValue ? 'h-8' : 'h-7',
-          heatIsDark(c.occupancy ?? 0) ? 'text-white' : 'text-foreground',
+          heatIsDark(c.occupancy ?? 0) ? 'text-heat-full-fg' : 'text-foreground',
           picked?.cell === c && 'ring-3 ring-accent ring-offset-1 ring-offset-foreground',
         )}
       >

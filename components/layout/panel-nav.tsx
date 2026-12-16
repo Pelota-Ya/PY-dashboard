@@ -36,7 +36,7 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
   return (
     <>
       {/* Fija al alto de la pantalla: con una agenda larga, "Cerrar sesión" quedaba al final de la página. */}
-      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 overflow-y-auto bg-foreground p-4 text-[#dde6df] md:flex">
+      <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 overflow-y-auto bg-surface-dark p-4 text-[#dde6df] md:flex">
         <ClubSwitch
           name={clubName}
           className="mb-3 px-2 font-[family-name:var(--font-display)] text-xl leading-tight font-bold text-white"
@@ -56,7 +56,7 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
               aria-current={isCurrent(path) ? 'page' : undefined}
               className={cn(
                 'flex items-center gap-2.5 rounded-xl px-3 py-2.5 font-semibold transition-colors duration-150',
-                isActive(path) && 'bg-primary text-white',
+                isActive(path) && 'bg-primary text-primary-foreground',
               )}
             >
               <Icon className="size-5" aria-hidden /> {label}

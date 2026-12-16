@@ -286,7 +286,7 @@ export function StatsView({ clubId }: { clubId: string }) {
               '¿Cuándo se llenan tus canchas?',
               <>
                 <p className="mb-3 text-sm text-muted-foreground">
-                  Cada cuadrito es un día y una hora. Más oscuro, más lleno.
+                  Cada cuadrito es un día y una hora. Más intenso, más lleno.
                 </p>
                 <Heatmap key={`${period}-${sport}`} cells={cur.heatmap} />
                 {cur.topSlots.length > 0 && (

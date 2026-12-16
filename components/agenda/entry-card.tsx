@@ -32,7 +32,7 @@ export function EntryCard({
           'w-full rounded-[var(--radius)] border border-l-[5px] border-l-source-block px-3 py-2.5 text-left',
           b.status === 'cancelled'
             ? CANCELLED
-            : 'bg-[repeating-linear-gradient(135deg,#f1f2ed_0_8px,#e8eae3_8px_16px)]',
+            : 'bg-[repeating-linear-gradient(135deg,var(--muted)_0_8px,var(--border)_8px_16px)]',
         )}
       >
         <b className="flex items-center gap-1.5">

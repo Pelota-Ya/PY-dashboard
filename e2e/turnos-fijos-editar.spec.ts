@@ -113,4 +113,59 @@ test.describe('editar un turno fijo', () => {
     await expect(second).toContainText(hhmm(hour));
     await expect(second).not.toContainText('cambiado');
   });
+
+  test.describe('en un celular chico (360 × 740)', () => {
+    test.use({ viewport: { width: 360, height: 740 } });
+
+    test('si falla la vista previa, el error se ve una sola vez al lado del botón y deja guardar', async ({
+      page,
+    }, info) => {
+      const { club, courts } = seed();
+      const label = uniqueName('Los del error');
+      // Otro día que las demás pruebas de este archivo, y otra hora en cada reintento.
+      const first = clubDate(workDays(info) + (info.project.name === 'desktop' ? 5 : 6));
+      const hour = 20 + info.retry;
+      const created = await page.request.post(`${API}/clubs/${club.id}/recurring-bookings`, {
+        data: {
+          id: randomUUID(),
+          courtId: courts[0].id,
+          dayOfWeek: new Date(`${first}T12:00:00Z`).getUTCDay(),
+          startMinute: hour * 60,
+          customerName: uniqueName('Caro Fija'),
+          customerPhone: newPhone(),
+          label,
+          startsOn: first,
+        },
+      });
+      expect(created.status(), await created.text()).toBe(201);
+
+      await page.goto(`/${club.id}/turnos-fijos?fecha=${first}`);
+      await page.getByRole('button', { name: `Ver turno fijo de ${label}` }).click();
+      await sheet(page, label).getByRole('button', { name: 'Editar día, hora, cliente o precio' }).click();
+      const form = sheet(page, `Editar · ${label}`);
+
+      // La vista previa responde 500 (después del reintento automático, se ve el error).
+      await page.route('**/recurring-bookings/*/preview', (r) =>
+        r.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ statusCode: 500, code: 'INTERNAL', message: 'Algo salió mal de nuestro lado.' }),
+        }),
+      );
+      await form.getByRole('button', { name: hhmm(hour + 1), exact: true }).click();
+
+      const alert = form.getByRole('alert').filter({ hasText: 'No pudimos ver si el horario está libre.' });
+      await expect(alert).toBeVisible({ timeout: 15_000 });
+      await expect(alert).toBeInViewport();
+      await expect(form.getByText('Algo salió mal de nuestro lado.')).toHaveCount(1);
+      await expect(form.getByRole('region', { name: 'Próximas fechas con el cambio' })).toHaveCount(0);
+
+      // La API vuelve a chequear al guardar: se puede guardar igual.
+      await page.unroute('**/recurring-bookings/*/preview');
+      const save = form.getByRole('button', { name: 'Guardar cambios' });
+      await expect(save).toBeEnabled();
+      await save.click();
+      await expect(form.getByText(/^Cambios guardados\. Desde el /)).toBeVisible();
+    });
+  });
 });

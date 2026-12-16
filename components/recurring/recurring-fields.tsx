@@ -129,7 +129,7 @@ export function RecurringFields({
               }}
               className={cn(
                 'h-11 rounded-xl border-[1.5px] text-sm font-semibold',
-                day === d ? 'border-foreground bg-foreground text-white' : 'text-muted-foreground',
+                day === d ? 'border-foreground bg-foreground text-background' : 'text-muted-foreground',
               )}
             >
               {label}
