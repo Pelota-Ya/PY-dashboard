@@ -66,6 +66,7 @@ export function EntryRow({
     await Promise.all([
       qc.invalidateQueries({ queryKey: ['recurring', clubId] }),
       qc.invalidateQueries({ queryKey: ['agenda', clubId] }),
+      qc.invalidateQueries({ queryKey: ['notifications', clubId] }),
     ]);
   };
   const skip = useMutation({

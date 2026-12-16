@@ -37,6 +37,7 @@ export function RecurringDetail({
     onSuccess: ({ cancelledCount: n }) => {
       void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
       toast.success(
         n === 0
           ? 'Turno fijo dado de baja'

@@ -41,6 +41,7 @@ export function UpcomingDates({
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
     void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+    void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
   };
   const skip = useMutation({
     mutationFn: (date: string) => recurringService.skip(clubId, rule.id, date),

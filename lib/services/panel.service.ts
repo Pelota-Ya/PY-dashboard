@@ -9,6 +9,7 @@ import type {
   BlockRangeResult,
   ClubAlerts,
   ClubMember,
+  ClubNotifications,
   ClubStats,
   CourtDeletion,
   CustomerDetail,
@@ -276,4 +277,15 @@ export const statsService = {
   /** Resumen del período y del anterior, para comparar. El dueño, o un encargado con acceso (si no, 403 STATS_FORBIDDEN). */
   get: (clubId: string, period: StatsPeriod, sport?: string) =>
     api<ClubStats>(`${club(clubId)}/stats?${new URLSearchParams({ period, ...(sport ? { sport } : {}) })}`),
+};
+
+export const notificationService = {
+  list: (clubId: string) => api<ClubNotifications>(`${club(clubId)}/notifications`),
+  /** `until`: la más nueva que se vio en pantalla, así no se da por vista una que entró en el medio. */
+  seen: (clubId: string, until: string) =>
+    api<void>(`${club(clubId)}/notifications/seen`, { method: 'POST', body: JSON.stringify({ until }) }),
+  dismiss: (clubId: string, key: string) =>
+    api<void>(`${club(clubId)}/notifications/dismiss`, { method: 'POST', body: JSON.stringify({ key }) }),
+  clear: (clubId: string, until: string) =>
+    api<void>(`${club(clubId)}/notifications/clear`, { method: 'POST', body: JSON.stringify({ until }) }),
 };

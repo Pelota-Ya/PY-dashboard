@@ -92,6 +92,7 @@ function RequestCard({
     void qc.invalidateQueries({ queryKey: ['recurring-requests', clubId] });
     void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
     void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+    void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
   };
   const approve = useMutation({
     mutationFn: () => recurringRequestService.approve(clubId, b.id),

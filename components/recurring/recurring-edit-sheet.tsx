@@ -94,6 +94,7 @@ export function RecurringEditSheet({
       recurringService.update(clubId, rule.id, { ...toRecurringPatch(rule, v), ...(reschedules && { fromDate }) }),
     onSuccess: async ({ recurringBooking }, { reschedules }) => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
       // Se espera la lista nueva: al volver al detalle, el turno fijo que quedó ya tiene que estar.
       await qc.invalidateQueries({ queryKey: ['recurring', clubId] });
       if (reschedules) setSaved(recurringBooking);
