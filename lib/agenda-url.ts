@@ -4,8 +4,9 @@ import { addMonths, monthOf } from '@/lib/month';
 /** Las vistas de la Agenda. Sin `vista` en la URL es el Día, como siempre. */
 export type AgendaRange = 'dia' | 'semana' | 'mes';
 
-/** Lo mismo que acepta la API en `/agenda/week` y `/agenda/month` (para el mes cuenta el día 1). */
+/** Lo mismo que acepta la API en `/agenda/week` (días) y `/agenda/month` (meses enteros). */
 export const MAX_DAYS_AWAY = 366;
+export const MAX_MONTHS_AWAY = 12;
 
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -18,14 +19,23 @@ export function withinReach(date: string, today: string): boolean {
   return date >= addDays(today, -MAX_DAYS_AWAY) && date <= addDays(today, MAX_DAYS_AWAY);
 }
 
-/**
- * La fecha de la URL de la Semana o el Mes: si no existe o la API no la deja pedir, hoy. El Mes la API lo mide por su
- * día 1: el 20/12 del año pasado puede estar en el alcance y su mes no.
- */
+/** Lo mismo para el mes de esa fecha: 12 meses para cada lado, sea el día que sea. */
+function monthWithinReach(date: string, today: string): boolean {
+  const month = monthOf(date);
+  const current = monthOf(today);
+  return month >= addMonths(current, -MAX_MONTHS_AWAY) && month <= addMonths(current, MAX_MONTHS_AWAY);
+}
+
+/** La `fecha` de la URL, o `null` si falta o no existe ("2026-02-31" pasa la expresión pero no existe). */
+export function readDate(fecha: string | null): string | null {
+  return fecha && DATE.test(fecha) && addDays(fecha, 0) === fecha ? fecha : null;
+}
+
+/** La fecha de la URL de la Semana o el Mes: si no existe o la API no la deja pedir, hoy. */
 export function readRangeDate(fecha: string | null, today: string, range: Exclude<AgendaRange, 'dia'>): string {
-  // "2026-02-31" pasa la expresión pero no existe.
-  if (!fecha || !DATE.test(fecha) || addDays(fecha, 0) !== fecha) return today;
-  return withinReach(range === 'mes' ? `${monthOf(fecha)}-01` : fecha, today) ? fecha : today;
+  const date = readDate(fecha);
+  if (!date) return today;
+  return (range === 'mes' ? monthWithinReach : withinReach)(date, today) ? date : today;
 }
 
 /** El lunes de la semana de una fecha (la semana del panel arranca el lunes). */
@@ -50,7 +60,8 @@ export function stepRange(range: AgendaRange, date: string, dir: 1 | -1, today: 
       : addDays(range === 'semana' ? mondayOf(date) : date, range === 'semana' ? 7 * dir : dir);
   if (range === 'dia') return next;
   // Una semana sirve si alguno de sus días se puede pedir (la API mira la fecha pedida, no el lunes).
-  const reachable = range === 'semana' ? weekDates(next).some((d) => withinReach(d, today)) : withinReach(next, today);
+  const reachable =
+    range === 'semana' ? weekDates(next).some((d) => withinReach(d, today)) : monthWithinReach(next, today);
   if (!reachable) return null;
   return range === 'semana' && !withinReach(next, today) ? addDays(today, -MAX_DAYS_AWAY) : next;
 }
