@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { clubDate, newPhone, openAgenda, seed, sheet, uniqueName, workDays } from './support';
+import { closeSheet, clubDate, newPhone, openAgenda, seed, sheet, uniqueName, workDays } from './support';
 
 async function openNew(page: Page, kind: 'Turno' | 'Bloqueo') {
   await page.getByRole('button', { name: /^Nuevo/ }).click();
@@ -45,6 +45,12 @@ test.describe('agenda del club', () => {
     await detail.getByRole('button', { name: 'Cancelar turno' }).click();
     await detail.getByRole('button', { name: 'Sí, cancelar' }).click();
     await expect(page.getByRole('button', { name: new RegExp(name, 'i') })).toHaveCount(0);
+
+    // El turno cancelado dice quién lo canceló y cuándo.
+    await closeSheet(page);
+    await page.getByRole('button', { name: /^Ver canceladas/ }).click();
+    await page.getByRole('button', { name: new RegExp(name, 'i') }).click();
+    await expect(sheet(page, name).getByText(/^Dueña E2E, (hoy|ayer) a las \d{2}:\d{2}$/)).toBeVisible();
   });
 
   test('bloquea un horario por mantenimiento y lo libera', async ({ page }, info) => {
@@ -113,5 +119,43 @@ test.describe('agenda del club', () => {
     await page.setViewportSize({ width: 1280, height: 500 });
     await grid.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     for (const c of courts) await expect(grid.getByRole('heading', { name: c.name })).toBeInViewport({ ratio: 1 });
+  });
+
+  test('si el club no carga, lo dice y deja reintentar; "sin acceso" queda para cuando no hay permiso', async ({
+    page,
+  }) => {
+    const { club } = seed();
+    let status = 500;
+    await page.route(
+      (url) => url.port === '3001' && url.pathname.endsWith(`/clubs/${club.id}`),
+      (route) =>
+        status === 200
+          ? route.continue()
+          : route.fulfill({
+              status,
+              headers: {
+                'access-control-allow-origin': 'http://localhost:3002',
+                'access-control-allow-credentials': 'true',
+              },
+              json: { statusCode: status, code: 'TEST', message: 'Algo salió mal.' },
+            }),
+    );
+    await page.goto(`/${club.id}/hoy`);
+    await expect(page.getByRole('heading', { name: 'No pudimos cargar el club' })).toBeVisible();
+    status = 200;
+    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await expect(page.getByRole('button', { name: /^Nuevo/ })).toBeVisible();
+
+    status = 403;
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'No tenés acceso a este club' })).toBeVisible();
+  });
+
+  test('una fecha que no existe en la URL abre hoy', async ({ page }) => {
+    await openAgenda(page, clubDate(0));
+    const today = await page.getByRole('heading', { level: 1 }).innerText();
+    await openAgenda(page, '2027-02-31');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(today);
+    await expect(page.getByText('La fecha no es válida')).toHaveCount(0);
   });
 });

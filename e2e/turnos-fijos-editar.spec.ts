@@ -84,8 +84,8 @@ test.describe('editar un turno fijo', () => {
     expect(created.status(), await created.text()).toBe(201);
 
     // Desde la tercera fecha, una hora más tarde: las dos primeras quedan como están.
-    await page.goto(`/${club.id}/turnos-fijos?fecha=${first}`);
-    await page.getByRole('button', { name: `Ver turno fijo de ${label}` }).click();
+    await page.goto(`/${club.id}/turnos-fijos?dia=${new Date(`${first}T12:00:00Z`).getUTCDay()}`);
+    await page.getByRole('button', { name: new RegExp(`^${label}, `) }).click();
     await sheet(page, label).getByRole('button', { name: 'Editar día, hora, cliente o precio' }).click();
     const form = sheet(page, `Editar · ${label}`);
     await form.getByRole('button', { name: hhmm(hour + 1), exact: true }).click();
@@ -140,8 +140,8 @@ test.describe('editar un turno fijo', () => {
       });
       expect(created.status(), await created.text()).toBe(201);
 
-      await page.goto(`/${club.id}/turnos-fijos?fecha=${first}`);
-      await page.getByRole('button', { name: `Ver turno fijo de ${label}` }).click();
+      await page.goto(`/${club.id}/turnos-fijos?dia=${new Date(`${first}T12:00:00Z`).getUTCDay()}`);
+      await page.getByRole('button', { name: new RegExp(`^${label}, `) }).click();
       await sheet(page, label).getByRole('button', { name: 'Editar día, hora, cliente o precio' }).click();
       const form = sheet(page, `Editar · ${label}`);
 

@@ -2,10 +2,12 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { use, useEffect } from 'react';
+import { LoadError } from '@/components/agenda/load-error';
 import { LogoutButton } from '@/components/layout/logout-button';
 import { ClubSwitch } from '@/components/layout/club-switch';
 import { NotificationBell } from '@/components/layout/notification-bell';
 import { PanelNav } from '@/components/layout/panel-nav';
+import { ApiError } from '@/lib/api-client';
 import { rememberClub } from '@/lib/last-club';
 import { clubService } from '@/lib/services/panel.service';
 
@@ -23,7 +25,19 @@ export default function ClubLayout({
     if (club.isSuccess) rememberClub(clubId);
   }, [club.isSuccess, clubId]);
 
-  if (club.error) {
+  // Un 4xx no se arregla reintentando (429 sí: es el límite de pedidos).
+  const denied =
+    club.error instanceof ApiError && club.error.status >= 400 && club.error.status < 500 && club.error.status !== 429;
+  // Solo si nunca cargó: un refresco que falla no tapa la pantalla que ya se está usando.
+  if (club.isLoadingError && !denied) {
+    return (
+      <main className="p-6">
+        <h1 className="text-2xl font-bold">No pudimos cargar el club</h1>
+        <LoadError message={club.error.message} onRetry={() => club.refetch()} />
+      </main>
+    );
+  }
+  if (club.error && denied) {
     return (
       <main className="p-6">
         <h1 className="text-2xl font-bold">No tenés acceso a este club</h1>

@@ -13,7 +13,7 @@ import { Sheet } from '@/components/sheet';
 import { Button } from '@/components/ui-pasto';
 import { addDays, formatDayShort, formatTime } from '@/lib/format';
 import { nextDates, repeatSummary } from '@/lib/recurring';
-import { MAX_DAYS_AHEAD } from '@/lib/recurring-calendar';
+import { MAX_DAYS_AHEAD } from '@/lib/recurring';
 import { toTime } from '@/lib/schemas/court';
 import {
   type RecurringForm,
@@ -117,7 +117,7 @@ export function RecurringEditSheet({
     // `upcoming` llega a 4 semanas: si el cambio empieza después, se calcula su primera fecha.
     const since = fromDate > saved.startsOn ? fromDate : saved.startsOn;
     const from = formatDayShort(
-      saved.upcoming.find((u) => !u.moved && u.status !== 'skipped')?.date ??
+      saved.upcoming.find((u) => !u.moved && u.status !== 'skipped' && u.status !== 'blocked')?.date ??
         nextDates(saved.dayOfWeek, since, saved.endsOn ?? undefined, 1, saved.weeksOfMonth)[0] ??
         fromDate,
     );

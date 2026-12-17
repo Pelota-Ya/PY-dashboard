@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarCheck, CalendarX } from 'lucide-react';
+import { AlertTriangle, Ban, CalendarCheck, CalendarX } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmBox } from '@/components/recurring/confirm-box';
@@ -15,9 +15,10 @@ import { cn } from '@/lib/utils';
 const STATUS = {
   booked: { icon: CalendarCheck, text: 'Agendado', className: 'text-primary' },
   skipped: { icon: CalendarX, text: 'Salteado', className: 'text-muted-foreground' },
+  blocked: { icon: Ban, text: 'No se agenda: la cancha está bloqueada', className: 'text-muted-foreground' },
   conflict: {
     icon: AlertTriangle,
-    text: 'No se agendó: choca con otra reserva o un bloqueo',
+    text: 'No se agendó: choca con otra reserva',
     className: 'text-foreground',
   },
 } as const;
@@ -122,7 +123,9 @@ export function UpcomingDates({
                 detail={
                   u.status === 'booked'
                     ? 'Se cancela el turno de ese día y el horario queda libre para reservar online.'
-                    : 'Ese día no se agenda y el aviso del choque se va.'
+                    : u.status === 'conflict'
+                      ? 'Ese día no se agenda y el aviso del choque se va.'
+                      : 'Ese día no se agenda, aunque después quites el bloqueo.'
                 }
                 confirmLabel="Sí, saltear"
                 pending={skip.isPending}

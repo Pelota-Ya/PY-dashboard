@@ -1,6 +1,7 @@
 import { formatDayShort } from '@/lib/format';
 import { datesRange, startTimes, weeksShort } from '@/lib/recurring';
 import { WEEK } from '@/lib/schemas/court';
+import { closedGaps, type MinuteRange } from '@/lib/time-grid';
 import type { PanelCourt, RecurringBooking } from '@/lib/types/panel';
 
 const DAY = 1440;
@@ -41,6 +42,8 @@ export interface WeekGrid {
   to: number;
   slotMinutes: number;
   days: WeekDay[];
+  /** Horas en que no abre ningún día: no se dibujan, van como un divisor. */
+  gaps: MinuteRange[];
 }
 
 /**
@@ -55,7 +58,7 @@ function openRanges(court: Pick<PanelCourt, 'priceRules'>, dayOfWeek: number) {
 }
 
 /** "hasta el lun 4/1" / "desde el mar 5/1", si no rige siempre. */
-function periodOf(
+export function periodOf(
   r: Pick<RecurringBooking, 'dayOfWeek' | 'weeksOfMonth' | 'startsOn' | 'endsOn'>,
   today: string,
 ): string | null {
@@ -133,13 +136,14 @@ export function weekGrid(
     ...d.open.map((o) => o.to),
     ...d.rules.map((r) => r.startMinute + r.durationMinutes),
   ]);
-  if (starts.length === 0) return { from: 0, to: 0, slotMinutes: court.slotMinutes, days };
-  return {
-    from: Math.floor(Math.min(...starts) / 60) * 60,
-    to: Math.ceil(Math.max(...ends) / 60) * 60,
-    slotMinutes: court.slotMinutes,
-    days,
-  };
+  if (starts.length === 0) return { from: 0, to: 0, slotMinutes: court.slotMinutes, days, gaps: [] };
+  const from = Math.floor(Math.min(...starts) / 60) * 60;
+  const to = Math.ceil(Math.max(...ends) / 60) * 60;
+  const busy = days.flatMap((d) => [
+    ...d.open,
+    ...d.rules.map((r) => ({ from: r.startMinute, to: r.startMinute + r.durationMinutes })),
+  ]);
+  return { from, to, slotMinutes: court.slotMinutes, days, gaps: closedGaps({ from, to }, busy) };
 }
 
 /** Horas en punto de la grilla, para las etiquetas de la izquierda: 18:00, 19:00… */

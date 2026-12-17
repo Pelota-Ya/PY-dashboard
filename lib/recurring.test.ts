@@ -6,6 +6,8 @@ import {
   repeatSummary,
   startTimes,
   timeRange,
+  dayPlural,
+  otherSkippableDates,
   visibleUpcoming,
   weekdayPlural,
   weeksShort,
@@ -177,6 +179,66 @@ it('visibleUpcoming muestra las primeras 4 y además los choques posteriores', (
   });
   const upcoming = [u(0, 'booked'), u(1, 'booked'), u(2, 'booked'), u(3, 'booked'), u(4, 'booked'), u(5, 'conflict')];
   expect(visibleUpcoming({ upcoming }).map((x) => x.startsAt.slice(8, 10))).toEqual(['10', '11', '12', '13', '15']);
+});
+
+it('visibleUpcoming muestra también las fechas salteadas de más adelante', () => {
+  const u = (date: string, status: 'booked' | 'skipped') => ({
+    date,
+    startsAt: `${date}T00:00:00.000Z`,
+    endsAt: `${date}T01:00:00.000Z`,
+    courtId: 'c1',
+    moved: false,
+    status,
+    bookingId: null,
+    conflictId: null,
+  });
+  const upcoming = ['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29'].map((d) => u(d, 'booked'));
+  upcoming.push(u('2027-03-02', 'skipped'));
+  expect(visibleUpcoming({ upcoming }).map((x) => x.date)).toEqual([
+    '2026-12-01',
+    '2026-12-08',
+    '2026-12-15',
+    '2026-12-22',
+    '2027-03-02',
+  ]);
+});
+
+describe('otherSkippableDates', () => {
+  const up = (date: string) => ({
+    date,
+    startsAt: `${date}T00:00:00.000Z`,
+    endsAt: `${date}T01:00:00.000Z`,
+    courtId: 'c1',
+    moved: false,
+    status: 'booked' as const,
+    bookingId: null,
+    conflictId: null,
+  });
+  // Martes. Hoy es miércoles 16/12/2026.
+  const base = {
+    dayOfWeek: 2,
+    weeksOfMonth: [1, 2, 3, 4, 5],
+    startsOn: '2026-11-03',
+    endsOn: null as string | null,
+    upcoming: ['2026-12-22', '2026-12-29', '2027-01-05', '2027-01-12'].map(up),
+  };
+
+  it('las que siguen a las de la tarjeta, hasta un año', () => {
+    const dates = otherSkippableDates(base, '2026-12-16');
+    expect(dates.slice(0, 2)).toEqual(['2027-01-19', '2027-01-26']);
+    expect(dates.at(-1)).toBe('2027-12-14');
+  });
+
+  it('respeta las semanas del mes y el final del turno fijo', () => {
+    expect(otherSkippableDates({ ...base, weeksOfMonth: [1], endsOn: '2027-04-01' }, '2026-12-16')).toEqual([
+      '2027-02-02',
+      '2027-03-02',
+    ]);
+  });
+});
+
+it('dayPlural', () => {
+  expect([dayPlural(2), dayPlural(6), dayPlural(0)]).toEqual(['martes', 'sábados', 'domingos']);
 });
 
 describe('weekdayPlural', () => {

@@ -145,6 +145,8 @@ export interface PanelBooking {
   moved: boolean;
   /** Último cambio de día, hora o cancha desde el panel: cuándo y qué encargado (null si se borró el usuario). */
   lastMove: { at: string; byName: string | null } | null;
+  /** Cuándo se canceló y quién: `byName` es el encargado (null si no fue el club, si es de antes de guardarlo o si se borró). */
+  cancellation: { at: string; by: 'club' | 'customer' | 'system'; byName: string | null } | null;
   /** Pidió desde la web este horario todas las semanas: pendiente, aprobado (ya es turno fijo) o no aprobado. */
   recurringRequest: RecurringRequestStatus | null;
   /** Nivel del cliente CUANDO reservó por la web (marca "Nuevo"). null en manuales y fijos. */
@@ -200,7 +202,7 @@ export interface Agenda {
     slots: { startsAt: string; endsAt: string; price: number; free: boolean }[];
   }[];
   bookings: PanelBooking[];
-  /** Fechas de turnos fijos que no se pudieron agendar (chocan con otra reserva o un bloqueo). */
+  /** Fechas de turnos fijos que no se pudieron agendar (chocan con otra reserva). */
   recurringConflicts: {
     id: string;
     recurringBookingId: string;
@@ -257,14 +259,14 @@ export interface CourtInput {
   schedule: ScheduleBlockInput[];
 }
 
-/** Próxima fecha de un turno fijo: agendada, salteada por el club o sin agendar porque chocaba. */
+/** Próxima fecha de un turno fijo: agendada, salteada por el club, tapada por un bloqueo o sin agendar porque chocaba. */
 export interface RecurringUpcoming {
   /** Qué fecha del turno fijo es (YYYY-MM-DD): la que se manda para saltearla o moverla. */
   date: string;
   startsAt: string;
   endsAt: string;
   courtId: string;
-  status: 'booked' | 'skipped' | 'conflict';
+  status: 'booked' | 'skipped' | 'blocked' | 'conflict';
   bookingId: string | null;
   conflictId: string | null;
   /** El encargado cambió solo esta fecha (hora, duración o cancha). */

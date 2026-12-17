@@ -126,9 +126,29 @@ describe('weekGrid', () => {
     expect([g.from, g.to]).toEqual([h(9), h(26)]);
   });
 
+  it('las horas en que no abre ningún día se juntan en un rango cerrado', () => {
+    // Sábado de 8 a 13 y de 16 a 22, lunes de 17 a 23: de 13 a 16 no abre nadie (de 16 a 17 abre el sábado).
+    const g = grid(court([price(6, h(8), h(13)), price(6, h(16), h(22)), price(1, h(17), h(23))]), []);
+    expect(g.gaps).toEqual([{ from: h(13), to: h(16) }]);
+  });
+
+  it('un turno fijo fuera de horario no queda adentro de un rango cerrado', () => {
+    const g = grid(court([price(1, h(8), h(10)), price(1, h(18), h(20))]), [rule('raro', 2, h(12))]);
+    expect(g.gaps).toEqual([
+      { from: h(10), to: h(12) },
+      { from: h(13), to: h(18) },
+    ]);
+  });
+
+  it('una hora a medias abierta no se achica', () => {
+    const g = grid(court([price(1, h(8), h(10) + 30), price(1, h(12), h(14))]), []);
+    expect(g.gaps).toEqual([{ from: h(11), to: h(12) }]);
+  });
+
   it('sin horarios ni turnos fijos, la grilla queda vacía', () => {
     const g = grid(court([]), []);
     expect([g.from, g.to]).toEqual([0, 0]);
+    expect(g.gaps).toEqual([]);
     expect(gridHours(g)).toEqual([]);
   });
 });

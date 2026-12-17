@@ -5,14 +5,23 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { AgendaMonth } from '@/components/agenda/agenda-month';
 import { AgendaView } from '@/components/agenda/agenda-view';
 import { AgendaWeek } from '@/components/agenda/agenda-week';
-import { LoadError } from '@/components/agenda/load-error';
+import { BlockRangeButton } from '@/components/agenda/block-range-button';
 import { RangeNav } from '@/components/agenda/range-nav';
 import { RangeSwitch } from '@/components/agenda/range-switch';
 import { monthTitle } from '@/lib/agenda-month';
-import { type AgendaRange, agendaHref, mondayOf, readRange, readRangeDate, stepRange } from '@/lib/agenda-url';
+import {
+  type AgendaRange,
+  agendaHref,
+  MAX_DAYS_AWAY,
+  mondayOf,
+  readDate,
+  readRange,
+  readRangeDate,
+  stepRange,
+} from '@/lib/agenda-url';
 import { weekTitle } from '@/lib/agenda-week';
 import { addDays, localDate } from '@/lib/format';
-import { monthOf } from '@/lib/recurring-calendar';
+import { monthOf } from '@/lib/month';
 import { clubService } from '@/lib/services/panel.service';
 
 /**
@@ -32,16 +41,27 @@ export function AgendaPage({ clubId }: { clubId: string }) {
   const court = params.get('cancha');
   const go = (r: AgendaRange, d: string, mode: 'push' | 'replace', c = court) =>
     window.history[mode === 'push' ? 'pushState' : 'replaceState'](null, '', agendaHref(pathname, r, d, today, c));
-  const fecha = params.get('fecha');
+  const fecha = readDate(params.get('fecha'));
   const switchTo = (r: AgendaRange) => {
     if (r === range) return;
     // Las flechas del Mes dejan el día 1: si es el mes de hoy, la otra vista abre hoy.
     const from = range === 'mes' && fecha && monthOf(fecha) === monthOf(today) ? today : (fecha ?? today);
-    go(r, from, 'push');
+    // El Mes más viejo empieza antes de lo que llega la Semana: ahí abre en la primera que se puede ver, no en hoy.
+    const oldest = addDays(today, -MAX_DAYS_AWAY);
+    go(r, range === 'mes' && r === 'semana' && from < oldest ? oldest : from, 'push');
   };
 
   if (range === 'dia') {
-    return <AgendaView clubId={clubId} switcher={<RangeSwitch value={range} onChange={switchTo} compact />} />;
+    return (
+      <AgendaView
+        clubId={clubId}
+        switcher={
+          <RangeSwitch value={range} onChange={switchTo} compact>
+            <BlockRangeButton clubId={clubId} date={fecha ?? today} />
+          </RangeSwitch>
+        }
+      />
+    );
   }
 
   const date = readRangeDate(fecha, today, range);
@@ -65,10 +85,10 @@ export function AgendaPage({ clubId }: { clubId: string }) {
           onToday={() => go(range, today, 'replace')}
         />
       </header>
-      <RangeSwitch value={range} onChange={switchTo} />
-      {club.error ? (
-        <LoadError message={club.error.message} onRetry={() => club.refetch()} />
-      ) : range === 'semana' ? (
+      <RangeSwitch value={range} onChange={switchTo}>
+        <BlockRangeButton clubId={clubId} date={date} />
+      </RangeSwitch>
+      {range === 'semana' ? (
         <AgendaWeek
           clubId={clubId}
           date={date}

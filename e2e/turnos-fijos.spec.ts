@@ -14,28 +14,14 @@ import {
 } from './support';
 
 const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const MONTHS = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
 
 async function newRule(
   page: Page,
   f: { court: string; weekday: string; time: string; customer: string; label?: string },
 ) {
-  // Sin turnos fijos, el botón es "Cargar turno fijo"; con alguno, el flotante "Nuevo turno fijo".
+  // Sin turnos fijos, el botón es "Cargar turno fijo"; con alguno, el flotante "Nuevo turno fijo" (o el del día vacío).
   await page
-    .getByRole('button', { name: /^(Cargar|Nuevo) turno fijo$/ })
+    .getByRole('button', { name: /^(Cargar|Nuevo) turno fijo( los [a-záé]+)?$/ })
     .first()
     .click();
   const form = sheet(page, 'Nuevo turno fijo');
@@ -50,7 +36,7 @@ async function newRule(
 }
 
 test.describe('turnos fijos', () => {
-  test('carga "los del martes a las 21": choques, agenda, calendario, semana, saltear y dar de baja', async ({
+  test('carga "los del martes a las 21": choques, agenda, lista, semana, saltear y dar de baja', async ({
     page,
   }, info) => {
     const { club, courts } = seed();
@@ -94,20 +80,18 @@ test.describe('turnos fijos', () => {
     // En la agenda se ve con el nombre del cliente y la marca "Fijo".
     await expect(page.getByRole('button', { name: new RegExp(`${customer} Fijo`, 'i') })).toBeVisible();
 
-    // Calendario del mes: el día tiene el turno fijo.
+    // Lista de ese día de la semana: el turno fijo con su hora y cancha, sin fechas.
+    const dow = new Date(`${first}T12:00:00Z`).getUTCDay();
     await page.goto(`/${club.id}/turnos-fijos`);
-    await page.getByRole('group', { name: 'Vista' }).getByRole('button', { name: 'Calendario' }).click();
-    const calendar = page.getByRole('region', { name: 'Calendario de turnos fijos' });
-    const [, m, d] = start.split('-').map(Number);
-    if (clubDate(0).slice(0, 7) !== start.slice(0, 7))
-      await calendar.getByRole('button', { name: 'Mes siguiente' }).click();
-    // Un reintento deja también el turno fijo del intento anterior (a otra hora): ese día puede tener dos.
-    await calendar
-      .getByRole('button', { name: new RegExp(`\\b${d} de ${MONTHS[m - 1]}: \\d+ turnos? fijos?`, 'i') })
+    await page
+      .getByRole('group', { name: 'Día de la semana' })
+      .getByRole('button', { name: new RegExp(`^${weekday}:`) })
       .click();
-    const day = page.getByRole('dialog').getByRole('listitem').filter({ hasText: label });
-    await expect(day.getByText('Agendado')).toBeVisible();
-    await closeSheet(page);
+    await expect(page).toHaveURL(new RegExp(`dia=${dow}`));
+    await expect(
+      page.getByRole('button', { name: new RegExp(`^${label}, ${time} a .* en ${courts[0].name}`) }),
+    ).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Vista' }).getByRole('button')).toHaveText(['Lista', 'Semana']);
 
     // Semana de la cancha: el turno fijo en su día y hora; desde ahí se abre.
     await page.getByRole('group', { name: 'Vista' }).getByRole('button', { name: 'Semana' }).click();
@@ -124,6 +108,15 @@ test.describe('turnos fijos', () => {
       .click();
     await detail.getByRole('button', { name: 'Sí, saltear' }).click();
     await expect(page.getByText(/^Salteado el /)).toBeVisible();
+
+    // Una fecha lejana (más allá de las de la tarjeta) también se saltea, y queda en la tarjeta para volver a agendarla.
+    await detail.getByRole('button', { name: 'Saltear una fecha más adelante' }).click();
+    const far = detail.getByLabel('¿Qué fecha no vienen?');
+    await far.selectOption({ index: 3 });
+    const farLabel = (await far.locator('option:checked').textContent())!;
+    await detail.getByRole('button', { name: `Saltear el ${farLabel}` }).click();
+    await expect(page.getByText(`Salteado el ${farLabel}`)).toBeVisible();
+    await expect(detail.getByRole('button', { name: `Volver a agendar el ${farLabel}` })).toBeVisible();
 
     // Y lo da de baja: deja de agendarse.
     await detail.getByRole('button', { name: 'Dar de baja' }).click();
