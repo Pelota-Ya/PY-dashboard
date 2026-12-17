@@ -13,7 +13,7 @@ import { Sheet } from '@/components/sheet';
 import { Button } from '@/components/ui-pasto';
 import { addDays, formatDayShort, formatTime } from '@/lib/format';
 import { nextDates, repeatSummary } from '@/lib/recurring';
-import { MAX_DAYS_AHEAD } from '@/lib/recurring-calendar';
+import { MAX_DAYS_AHEAD } from '@/lib/recurring';
 import { toTime } from '@/lib/schemas/court';
 import {
   type RecurringForm,

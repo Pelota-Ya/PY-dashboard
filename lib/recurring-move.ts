@@ -1,5 +1,4 @@
-import { freeTimes, instantAt } from '@/lib/move-times';
-import type { DayEntry } from '@/lib/recurring-calendar';
+import { freeTimes } from '@/lib/move-times';
 import type { PanelBooking, RecurringBooking, RecurringUpcoming } from '@/lib/types/panel';
 
 /** Una fecha de un turno fijo que se quiere cambiar, venga de Turnos fijos o de la agenda. */
@@ -26,22 +25,6 @@ export const moveTargetOf = (r: RecurringBooking, u: RecurringUpcoming): MoveTar
   courtId: u.courtId,
   bookingId: u.bookingId,
 });
-
-/** Desde la Lista o el Calendario: también una fecha que todavía no se agendó (a su hora de siempre). */
-export function moveTargetOfEntry({ rule, upcoming }: DayEntry, date: string, timezone: string): MoveTarget {
-  if (upcoming) return moveTargetOf(rule, upcoming);
-  const at = (minute: number) => instantAt(date, minute, timezone).toISOString();
-  return {
-    recurringId: rule.id,
-    title: rule.label ?? rule.customer.name,
-    customer: rule.customer,
-    date,
-    startsAt: at(rule.startMinute),
-    endsAt: at(rule.startMinute + rule.durationMinutes),
-    courtId: rule.courtId,
-    bookingId: null,
-  };
-}
 
 /** null si no es una fecha de un turno fijo que se pueda cambiar (otra reserva, cancelada, empezada o ya pasada). */
 export function moveTargetOfBooking(b: PanelBooking, now: Date): MoveTarget | null {

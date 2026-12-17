@@ -3,6 +3,7 @@
 import type { Ref } from 'react';
 import { gridHours } from '@/lib/recurring-week';
 import { toTime } from '@/lib/schemas/court';
+import { gridY, type MinuteRange, visibleHours } from '@/lib/time-grid';
 import { cn } from '@/lib/utils';
 
 /** Pasa minutos desde las 00:00 a píxeles desde arriba de la grilla. */
@@ -39,6 +40,7 @@ export function TimeGrid({
   maxHeight,
   minColumn,
   now,
+  gaps = [],
 }: {
   from: number;
   to: number;
@@ -54,10 +56,12 @@ export function TimeGrid({
   minColumn?: number;
   /** El minuto actual: una línea roja detrás de los turnos (por delante, parecían tachados). */
   now?: number | null;
+  /** Horas en que no abre ningún día: se achican a un divisor "Cerrado" en vez de ocupar filas grises. */
+  gaps?: MinuteRange[];
 }) {
-  const height = (to - from) * scale;
-  const y: GridY = (minute) => (minute - from) * scale;
-  const hours = gridHours({ from, to });
+  const y: GridY = gridY(from, scale, gaps);
+  const height = y(to);
+  const hours = visibleHours(gridHours({ from, to }), gaps);
   // Con tope de alto las columnas se estiraban solo hasta el tope, y el encabezado fijo se iba al scrollear más abajo.
   const minHeight = height + GRID_HEADER_PX;
 
@@ -84,6 +88,11 @@ export function TimeGrid({
               style={{ top: y(m) }}
             >
               {toTime(m)}
+            </span>
+          ))}
+          {gaps.map((g) => (
+            <span key={g.from} className="sr-only">
+              Cerrado de {toTime(g.from)} a {toTime(g.to)}
             </span>
           ))}
           {now != null && (
@@ -130,6 +139,17 @@ export function TimeGrid({
             )}
             {hours.map((m) => (
               <div key={m} className="absolute inset-x-0 border-t border-border/70" style={{ top: y(m) }} />
+            ))}
+            {gaps.map((g) => (
+              <div
+                key={`gap${g.from}`}
+                aria-hidden
+                className="absolute inset-x-0 grid place-items-center border-y border-dashed border-border bg-muted text-[11px] text-muted-foreground"
+                style={{ top: y(g.from), height: y(g.to) - y(g.from) }}
+              >
+                {/* El rango va en la columna de horas: en cada columna no entra. */}
+                Cerrado
+              </div>
             ))}
             {col.open.length === 0 && (
               <span className="absolute inset-x-0 top-2 text-center text-[11px] text-muted-foreground">Cerrado</span>

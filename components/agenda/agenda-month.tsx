@@ -6,7 +6,7 @@ import { LoadError } from '@/components/agenda/load-error';
 import { Skeleton } from '@/components/ui-pasto';
 import { type MonthCell, monthCells, monthWeeks } from '@/lib/agenda-month';
 import { plural } from '@/lib/agenda';
-import { monthOf } from '@/lib/recurring-calendar';
+import { monthOf } from '@/lib/month';
 import { WEEK } from '@/lib/schemas/court';
 import { clubService } from '@/lib/services/panel.service';
 import { cn } from '@/lib/utils';

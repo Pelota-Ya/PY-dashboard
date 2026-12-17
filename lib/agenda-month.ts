@@ -1,6 +1,6 @@
 import { plural } from '@/lib/agenda';
 import { formatDayLong } from '@/lib/format';
-import { monthLabel } from '@/lib/recurring-calendar';
+import { monthLabel } from '@/lib/month';
 import type { AgendaMonth } from '@/lib/types/panel';
 
 export interface MonthCell {
