@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isMovableBooking, movedBy } from '@/lib/booking-move';
+import { cancelledBy, isMovableBooking, movedBy } from '@/lib/booking-move';
 import { freeTimes, jornadaOf } from '@/lib/move-times';
 import type { Agenda, PanelBooking } from '@/lib/types/panel';
 
@@ -106,4 +106,16 @@ describe('movedBy', () => {
   it('si se borró el usuario, no inventa un nombre', () => {
     expect(movedBy({ ...m, byName: null }, TZ, new Date(m.at))).toBe('Un encargado que ya no está, hoy a las 23:30');
   });
+});
+
+describe('cancelledBy', () => {
+  const at = '2026-12-16T17:30:00Z';
+  it.each([
+    ['club', 'Lucía', 'Lucía'],
+    ['club', null, 'El club'],
+    ['customer', null, 'El jugador'],
+    ['system', null, 'Falta de aprobación'],
+  ] as const)('%s (%s) → %s', (by, byName, who) =>
+    expect(cancelledBy({ at, by, byName }, TZ, new Date(at))).toBe(`${who}, hoy a las 14:30`),
+  );
 });

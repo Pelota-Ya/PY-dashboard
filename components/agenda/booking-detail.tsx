@@ -17,7 +17,7 @@ import { TurnSection } from '@/components/turn-timer/turn-section';
 import { Button } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { SOURCE_LABEL } from '@/lib/agenda';
-import { isMovableBooking, movedBy } from '@/lib/booking-move';
+import { cancelledBy, isMovableBooking, movedBy } from '@/lib/booking-move';
 import { formatDayShort, formatPhone, formatPrice, formatTime, localDate } from '@/lib/format';
 import { type MoveTarget, moveTargetOfBooking } from '@/lib/recurring-move';
 import { bookingsService, clubService } from '@/lib/services/panel.service';
@@ -88,6 +88,12 @@ export function BookingDetail({
           <>
             <dt className="text-muted-foreground">Estado</dt>
             <dd className="font-semibold text-destructive">{b.kind === 'block' ? 'Desbloqueado' : 'Cancelado'}</dd>
+            {b.cancellation && (
+              <>
+                <dt className="text-muted-foreground">Por</dt>
+                <dd>{cancelledBy(b.cancellation, timezone, new Date())}</dd>
+              </>
+            )}
           </>
         )}
         {b.kind === 'block' ? (

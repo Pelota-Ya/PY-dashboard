@@ -145,6 +145,8 @@ export interface PanelBooking {
   moved: boolean;
   /** Último cambio de día, hora o cancha desde el panel: cuándo y qué encargado (null si se borró el usuario). */
   lastMove: { at: string; byName: string | null } | null;
+  /** Cuándo se canceló y quién: `byName` es el encargado (null si no fue el club, si es de antes de guardarlo o si se borró). */
+  cancellation: { at: string; by: 'club' | 'customer' | 'system'; byName: string | null } | null;
   /** Pidió desde la web este horario todas las semanas: pendiente, aprobado (ya es turno fijo) o no aprobado. */
   recurringRequest: RecurringRequestStatus | null;
   /** Nivel del cliente CUANDO reservó por la web (marca "Nuevo"). null en manuales y fijos. */
