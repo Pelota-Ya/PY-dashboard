@@ -17,7 +17,7 @@ import { useDraft } from '@/hooks/use-draft';
 import { ApiError } from '@/lib/api-client';
 import { fitDraft } from '@/lib/draft';
 import { localDate } from '@/lib/format';
-import { findOverlap, overlapMessage, slotPriceAt, withinOpenHours } from '@/lib/manual-slot';
+import { findOverlap, overlapMessage, rangePriceAt, withinOpenHours } from '@/lib/manual-slot';
 import { localInstant, manualBookingSchema, toApiInput, type ManualBookingForm } from '@/lib/schemas/booking';
 import { bookingsService, clubService } from '@/lib/services/panel.service';
 import type { Agenda } from '@/lib/types/panel';
@@ -104,13 +104,15 @@ export function NewBookingSheet({
   }, [court, firstCourt?.id, setValue]);
   const durations = court ? [court.slotMinutes, court.slotMinutes * 2] : [60, 120];
 
-  // Precio de la franja cada vez que cambian día, cancha u hora, salvo que el encargado ya lo haya escrito a mano
-  // (descuento, amigo del club). Vacío si la cancha no abre a esa hora: así la API usa el suyo, nunca $0.
+  // Precio de las franjas cada vez que cambian día, cancha, hora o duración (120 min en una cancha de 60 = dos turnos),
+  // salvo que el encargado ya lo haya escrito a mano (descuento, amigo del club). Vacío si la cancha no abre en ese
+  // horario: así la API usa el suyo, nunca $0.
   const startMs = start?.getTime() ?? null;
+  const endMs = end?.getTime() ?? null;
   useEffect(() => {
-    if (!day || startMs === null || getFieldState('price').isDirty) return;
-    setValue('price', slotPriceAt(day, courtId, new Date(startMs)) ?? undefined);
-  }, [day, courtId, startMs, getFieldState, setValue]);
+    if (!day || startMs === null || endMs === null || getFieldState('price').isDirty) return;
+    setValue('price', rangePriceAt(day, courtId, new Date(startMs), new Date(endMs)) ?? undefined);
+  }, [day, courtId, startMs, endMs, getFieldState, setValue]);
 
   const save = useMutation({
     mutationFn: (v: z.output<typeof manualBookingSchema>) =>

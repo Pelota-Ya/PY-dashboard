@@ -34,12 +34,30 @@ export function withinOpenHours(agenda: Agenda, courtId: string, start: Date, en
  * Precio de la franja donde empieza el turno, para precargarlo en "Nuevo". Sirve también para un horario fuera de
  * la grilla (19:30 cae en el slot de 19:00). null si la cancha no abre a esa hora.
  */
-export function slotPriceAt(agenda: Agenda, courtId: string, start: Date): number | null {
+export function slotPriceAt(agenda: Pick<Agenda, 'courts'>, courtId: string, start: Date): number | null {
   const t = start.getTime();
   const slot = agenda.courts
     .find((c) => c.id === courtId)
     ?.slots.find((s) => new Date(s.startsAt).getTime() <= t && t < new Date(s.endsAt).getTime());
   return slot ? slot.price : null;
+}
+
+/**
+ * Precio de un turno de cualquier largo, como lo calcula la API: tramos del largo del turno de la cancha desde su
+ * inicio, cada uno a la franja donde empieza, y un tramo incompleto en proporción (120 min en una cancha de 60 = dos
+ * turnos). null si alguna parte cae fuera de horario.
+ */
+export function rangePriceAt(agenda: Pick<Agenda, 'courts'>, courtId: string, start: Date, end: Date): number | null {
+  const court = agenda.courts.find((c) => c.id === courtId);
+  if (!court || end <= start) return null;
+  const slotMs = court.slotMinutes * 60_000;
+  let total = 0;
+  for (let t = start.getTime(); t < end.getTime(); t += slotMs) {
+    const price = slotPriceAt(agenda, courtId, new Date(t));
+    if (price === null) return null;
+    total += (price * Math.min(slotMs, end.getTime() - t)) / slotMs;
+  }
+  return Math.round(total);
 }
 
 /** "Se pisa con el bloqueo "Lluvia" (21:00–23:00)." para mostrar antes de guardar. */
