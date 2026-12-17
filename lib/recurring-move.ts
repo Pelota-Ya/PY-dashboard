@@ -42,11 +42,14 @@ export function moveTargetOfBooking(b: PanelBooking, now: Date): MoveTarget | nu
   };
 }
 
-/** A qué horas se puede pasar esa fecha en esa cancha (el mismo día), y cuáles están ocupadas. */
+/**
+ * A qué horas se puede pasar esa fecha en esa cancha (la misma jornada, con la madrugada de una franja nocturna: 1440
+ * = las 00:00 de esa noche), y cuáles están ocupadas.
+ */
 export function moveTimes({
   court,
   target: t,
   ...rest
-}: Omit<Parameters<typeof freeTimes>[0], 'from' | 'date'> & { target: MoveTarget }) {
-  return freeTimes({ court, from: t, date: t.date, ...rest });
+}: Omit<Parameters<typeof freeTimes>[0], 'from' | 'date' | 'overnight'> & { target: MoveTarget }) {
+  return freeTimes({ court, from: t, date: t.date, ...rest, overnight: true });
 }
