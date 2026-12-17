@@ -46,7 +46,7 @@ export function DeleteCourtSheet({
       for (const key of ['courts', 'agenda', 'recurring', 'recurring-requests', 'alerts', 'notifications'])
         void qc.invalidateQueries({ queryKey: [key, clubId] });
       toast.success(`Borraste ${d.courtName}`);
-      if (toNotify(d).length) setDeleted(d);
+      if (toNotify(d, tz).length) setDeleted(d);
       else onClose();
     },
   });
@@ -55,13 +55,7 @@ export function DeleteCourtSheet({
   if (deleted) {
     return (
       <NotifyPlayersSheet
-        players={toNotify(deleted).map((u) => ({
-          id: u.id,
-          name: u.customerName!,
-          phone: u.customerPhone!,
-          startsAt: u.startsAt,
-          courtName: deleted.courtName,
-        }))}
+        players={toNotify(deleted, tz)}
         clubName={club.data?.name ?? ''}
         timezone={tz}
         onClose={onClose}

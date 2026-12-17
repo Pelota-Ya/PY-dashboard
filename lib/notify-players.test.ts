@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupByPhone } from '@/lib/notify-players';
-import { cancelNoticeMany } from '@/lib/whatsapp';
+import { cancelNoticeMany, recurringEndedNotice } from '@/lib/whatsapp';
 
 describe('groupByPhone', () => {
   it('junta los turnos del mismo teléfono y ordena por el primer turno', () => {
@@ -20,6 +20,48 @@ describe('groupByPhone', () => {
       ['+1', ['c', 'a']],
       ['+2', ['b']],
     ]);
+  });
+
+  it('un turno fijo que se termina cuenta una vez, con su primera fecha, aparte de los sueltos', () => {
+    const p = (id: string, startsAt: string, endedRecurringId?: string) => ({
+      id,
+      name: 'Ana',
+      phone: '+1',
+      startsAt,
+      courtName: 'C1',
+      endedRecurringId,
+    });
+    const [g, ...rest] = groupByPhone([
+      p('b', '2026-12-29T23:00:00Z', 'r1'),
+      p('a', '2026-12-22T23:00:00Z', 'r1'),
+      p('s', '2026-12-24T23:00:00Z'),
+      p('c', '2026-12-25T23:00:00Z', 'r2'),
+    ]);
+    expect(rest).toEqual([]);
+    expect(g.ended.map((e) => [e.id, e.startsAt])).toEqual([
+      ['r1', '2026-12-22T23:00:00Z'],
+      ['r2', '2026-12-25T23:00:00Z'],
+    ]);
+    expect(g.turns.map((t) => t.id)).toEqual(['s']);
+  });
+});
+
+describe('recurringEndedNotice', () => {
+  const base = { customerName: 'Juan Pérez', clubName: 'Club Los Aromos' };
+  const martes = { weekday: 'martes', time: '21:00', courtName: 'Cancha 1', from: 'mar 22/12' };
+
+  it('dice que el turno fijo se termina, sin listar las fechas', () => {
+    expect(recurringEndedNotice({ ...base, ended: [martes], turns: [] })).toBe(
+      'Hola Juan, te escribimos de Club Los Aromos. Tuvimos que dar de baja tu turno fijo de los martes a las 21:00 en la Cancha 1, así que ya no corre desde el mar 22/12. Disculpá las molestias. Si querés, te buscamos otro horario.',
+    );
+  });
+
+  it('con dos turnos fijos y uno suelto, todo en el mismo mensaje', () => {
+    const ended = [martes, { ...martes, weekday: 'sábados', time: '18:00', from: 'sáb 26/12' }];
+    const turns = [{ day: 'jue 24/12', time: '20:00', courtName: 'Cancha 1' }];
+    expect(recurringEndedNotice({ ...base, ended, turns })).toBe(
+      'Hola Juan, te escribimos de Club Los Aromos. Tuvimos que dar de baja tus turnos fijos de los martes a las 21:00 en la Cancha 1 (desde el mar 22/12) y de los sábados a las 18:00 en la Cancha 1 (desde el sáb 26/12), así que ya no corren. También cancelamos tu turno del jue 24/12 a las 20:00 en la Cancha 1. Disculpá las molestias. Si querés, te buscamos otros horarios.',
+    );
   });
 });
 
