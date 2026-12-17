@@ -9,6 +9,7 @@ import type {
   BlockRangeResult,
   ClubAlerts,
   ClubMember,
+  ClubPlan,
   ClubNotifications,
   ClubStats,
   CourtDeletion,
@@ -288,4 +289,9 @@ export const notificationService = {
     api<void>(`${club(clubId)}/notifications/dismiss`, { method: 'POST', body: JSON.stringify({ key }) }),
   clear: (clubId: string, until: string) =>
     api<void>(`${club(clubId)}/notifications/clear`, { method: 'POST', body: JSON.stringify({ until }) }),
+};
+
+export const planService = {
+  /** Plan del club en Pelota Ya: vencimiento, precio y cómo pagar. Solo el dueño (403 para un encargado). */
+  get: (clubId: string) => api<ClubPlan>(`${club(clubId)}/billing`),
 };

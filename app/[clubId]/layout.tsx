@@ -7,6 +7,7 @@ import { LogoutButton } from '@/components/layout/logout-button';
 import { ClubSwitch } from '@/components/layout/club-switch';
 import { NotificationBell } from '@/components/layout/notification-bell';
 import { PanelNav } from '@/components/layout/panel-nav';
+import { PlanNotice } from '@/components/plan/plan-notice';
 import { ApiError } from '@/lib/api-client';
 import { rememberClub } from '@/lib/last-club';
 import { clubService } from '@/lib/services/panel.service';
@@ -64,6 +65,7 @@ export default function ClubLayout({
             className="my-0.5 hover:bg-muted md:mt-[max(1.25rem,env(safe-area-inset-top))] md:border md:bg-card"
           />
         </div>
+        <PlanNotice clubId={clubId} />
         {children}
       </div>
     </div>
