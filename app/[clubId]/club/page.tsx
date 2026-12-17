@@ -1,13 +1,14 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { CreditCard } from 'lucide-react';
 import { use } from 'react';
 import { ClubLinkSkeleton, CourtsSkeleton, WebBookingsSkeleton } from '@/components/club/club-skeleton';
 import { CourtsSection } from '@/components/club/courts-section';
 import { TeamSection } from '@/components/club/team-section';
 import { WebBookingsSettings } from '@/components/club/web-bookings-settings';
 import { LogoutButton } from '@/components/layout/logout-button';
-import { Card, SectionLabel } from '@/components/ui-pasto';
+import { ButtonLink, Card, SectionLabel } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { clubService } from '@/lib/services/panel.service';
 
@@ -57,6 +58,14 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
         <CourtsSection clubId={clubId} role={me.role} />
       )}
       {club.data && me.role === 'owner' && <TeamSection clubId={clubId} clubName={club.data.name} />}
+      {me.role === 'owner' && (
+        <>
+          <SectionLabel>Pelota Ya</SectionLabel>
+          <ButtonLink href={`/${clubId}/plan`} variant="ghost" size="md" className="w-full">
+            <CreditCard aria-hidden /> Mi plan: vencimiento y cómo pagar
+          </ButtonLink>
+        </>
+      )}
       <SectionLabel>Tu cuenta</SectionLabel>
       <Card className="p-1">
         <LogoutButton className="w-full text-destructive hover:bg-muted" />
