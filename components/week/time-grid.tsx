@@ -71,7 +71,7 @@ export function TimeGrid({
       role={label ? 'region' : undefined}
       aria-label={label}
       tabIndex={label ? 0 : undefined}
-      className="relative mt-2 flex snap-x snap-mandatory scroll-pt-9 scroll-pl-12 overflow-x-auto rounded-[var(--radius)] border bg-card"
+      className="relative mt-2 flex snap-x snap-mandatory scroll-pt-9 scroll-pl-12 overflow-x-auto rounded-[var(--radius)] border bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring"
       style={{ maxHeight }}
     >
       <div className="sticky left-0 z-10 w-12 shrink-0 border-r bg-card" style={{ minHeight }}>

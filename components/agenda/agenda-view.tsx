@@ -26,6 +26,7 @@ import {
   type AgendaEntry,
 } from '@/lib/agenda';
 import { agendaDayGrid } from '@/lib/agenda-day';
+import { readDate } from '@/lib/agenda-url';
 import { freePrefill } from '@/lib/agenda-week';
 import { formatDayShort, formatPrice } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -38,7 +39,7 @@ import { cn } from '@/lib/utils';
 export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: React.ReactNode }) {
   const pathname = usePathname();
   const params = useSearchParams();
-  const { agenda, tz, today, date, loading, loadError, retry } = useDayAgenda(clubId, params.get('fecha'));
+  const { agenda, tz, today, date, loading, loadError, retry } = useDayAgenda(clubId, readDate(params.get('fecha')));
   const [courtFilter, setCourtFilter] = useState<string | null>(null);
   // Ocultas por defecto: el encargado mira lo que se juega. Se muestran para responder "¿me cancelaron?".
   const [showCancelled, setShowCancelled] = useState(false);

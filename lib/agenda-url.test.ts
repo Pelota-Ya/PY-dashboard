@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agendaHref, mondayOf, readRange, readRangeDate, stepRange, weekDates } from '@/lib/agenda-url';
+import { agendaHref, mondayOf, readDate, readRange, readRangeDate, stepRange, weekDates } from '@/lib/agenda-url';
 
 const today = '2026-12-09'; // miércoles
 
@@ -9,6 +9,15 @@ describe('readRange', () => {
     expect(readRange('anio')).toBe('dia');
     expect(readRange('semana')).toBe('semana');
     expect(readRange('mes')).toBe('mes');
+  });
+});
+
+describe('readDate', () => {
+  it('una fecha rota o que no existe es como no tenerla', () => {
+    expect(readDate('2027-02-28')).toBe('2027-02-28');
+    expect(readDate('2027-02-31')).toBeNull();
+    expect(readDate('mañana')).toBeNull();
+    expect(readDate(null)).toBeNull();
   });
 });
 
@@ -23,11 +32,12 @@ describe('readRangeDate', () => {
     expect(readRangeDate('2028-01-01', today, 'semana')).toBe(today);
     expect(readRangeDate('2025-12-01', today, 'semana')).toBe(today);
   });
-  it('el Mes se mide por su día 1, como en la API', () => {
-    // El 20/12/2025 está a menos de un año, pero el 1/12/2025 no: el Mes pediría uno que la API rechaza.
-    expect(readRangeDate('2025-12-20', today, 'semana')).toBe('2025-12-20');
-    expect(readRangeDate('2025-12-20', today, 'mes')).toBe(today);
-    expect(readRangeDate('2026-01-05', today, 'mes')).toBe('2026-01-05');
+  it('el Mes llega 12 meses para cada lado, como en la API', () => {
+    // El 1/12/2025 está a más de 366 días, pero su mes es el de hace 12.
+    expect(readRangeDate('2025-12-01', today, 'mes')).toBe('2025-12-01');
+    expect(readRangeDate('2025-11-30', today, 'mes')).toBe(today);
+    expect(readRangeDate('2027-12-31', today, 'mes')).toBe('2027-12-31');
+    expect(readRangeDate('2028-01-01', '2026-12-31', 'mes')).toBe('2026-12-31');
   });
 });
 
@@ -65,6 +75,7 @@ describe('stepRange', () => {
   });
   it('frena donde la API ya no deja pedir', () => {
     expect(stepRange('mes', '2027-12-01', 1, today)).toBeNull();
+    expect(stepRange('mes', '2026-01-15', -1, today)).toBe('2025-12-01');
     expect(stepRange('mes', '2025-12-15', -1, today)).toBeNull();
     // La semana del borde todavía se ve, pidiéndola por un día que la API acepta.
     expect(stepRange('semana', '2025-12-15', -1, today)).toBe('2025-12-08');

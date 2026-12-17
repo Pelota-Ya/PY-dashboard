@@ -120,4 +120,42 @@ test.describe('agenda del club', () => {
     await grid.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     for (const c of courts) await expect(grid.getByRole('heading', { name: c.name })).toBeInViewport({ ratio: 1 });
   });
+
+  test('si el club no carga, lo dice y deja reintentar; "sin acceso" queda para cuando no hay permiso', async ({
+    page,
+  }) => {
+    const { club } = seed();
+    let status = 500;
+    await page.route(
+      (url) => url.port === '3001' && url.pathname.endsWith(`/clubs/${club.id}`),
+      (route) =>
+        status === 200
+          ? route.continue()
+          : route.fulfill({
+              status,
+              headers: {
+                'access-control-allow-origin': 'http://localhost:3002',
+                'access-control-allow-credentials': 'true',
+              },
+              json: { statusCode: status, code: 'TEST', message: 'Algo salió mal.' },
+            }),
+    );
+    await page.goto(`/${club.id}/hoy`);
+    await expect(page.getByRole('heading', { name: 'No pudimos cargar el club' })).toBeVisible();
+    status = 200;
+    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await expect(page.getByRole('button', { name: /^Nuevo/ })).toBeVisible();
+
+    status = 403;
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'No tenés acceso a este club' })).toBeVisible();
+  });
+
+  test('una fecha que no existe en la URL abre hoy', async ({ page }) => {
+    await openAgenda(page, clubDate(0));
+    const today = await page.getByRole('heading', { level: 1 }).innerText();
+    await openAgenda(page, '2027-02-31');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(today);
+    await expect(page.getByText('La fecha no es válida')).toHaveCount(0);
+  });
 });
