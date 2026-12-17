@@ -57,6 +57,7 @@ export function DeleteCourtSheet({
       <NotifyPlayersSheet
         players={toNotify(deleted, tz)}
         clubName={club.data?.name ?? ''}
+        clubSlug={club.data?.slug}
         timezone={tz}
         onClose={onClose}
       />

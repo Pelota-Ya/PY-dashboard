@@ -122,6 +122,10 @@ test.describe('turnos fijos', () => {
     await detail.getByRole('button', { name: 'Dar de baja' }).click();
     await detail.getByRole('button', { name: 'Sí, dar de baja' }).click();
     await expect(page.getByText(/^Turno fijo dado de baja/)).toBeVisible();
+    // El aviso al cliente queda listo, con el link del club para que vuelva a reservar.
+    const notice = page.getByRole('link', { name: 'Avisarle por WhatsApp' });
+    await expect(notice).toHaveAttribute('href', /pelotaya\.com\.ar%2F/);
+    await page.getByRole('button', { name: 'Listo' }).click();
 
     for (const date of [start, addDays(start, 7)]) {
       await openAgenda(page, date);

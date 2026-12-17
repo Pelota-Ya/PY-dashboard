@@ -10,7 +10,7 @@ import { UpcomingDates } from '@/components/recurring/upcoming-dates';
 import { Sheet } from '@/components/sheet';
 import { Button } from '@/components/ui-pasto';
 import { formatDayShort, formatPhone, formatPrice, localDate } from '@/lib/format';
-import { datesRange, repeatSummary, timeRange } from '@/lib/recurring';
+import { datesRange, endedDates, repeatSummary, timeRange } from '@/lib/recurring';
 import { type MoveTarget, moveTargetOf } from '@/lib/recurring-move';
 import { recurringService } from '@/lib/services/panel.service';
 import type { RecurringBooking } from '@/lib/types/panel';
@@ -22,6 +22,7 @@ export function RecurringDetail({
   timezone,
   onEdit,
   onMove,
+  onEnded,
   onClose,
 }: {
   clubId: string;
@@ -29,6 +30,8 @@ export function RecurringDetail({
   timezone: string;
   onEdit: () => void;
   onMove: (target: MoveTarget) => void;
+  /** Se dio de baja con fechas por delante: hay que avisarle al cliente. */
+  onEnded: (rule: RecurringBooking, cancelledCount: number) => void;
   onClose: () => void;
 }) {
   const qc = useQueryClient();
@@ -39,11 +42,8 @@ export function RecurringDetail({
       void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
       void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
-      toast.success(
-        n === 0
-          ? 'Turno fijo dado de baja'
-          : `Turno fijo dado de baja. Se ${n === 1 ? 'canceló 1 fecha' : `cancelaron ${n} fechas`}.`,
-      );
+      if (endedDates(r)) return onEnded(r, n);
+      toast.success('Turno fijo dado de baja');
       onClose();
     },
     onError: (e) => toast.error(e.message),
@@ -89,7 +89,7 @@ export function RecurringDetail({
           detail={
             booked === 0
               ? 'Deja de agendarse. No se borra nada.'
-              : `Deja de agendarse y se ${booked === 1 ? 'cancela su próxima fecha' : `cancelan sus ${booked} próximas fechas`}. Avisale al cliente.`
+              : `Deja de agendarse y se ${booked === 1 ? 'cancela su próxima fecha' : `cancelan sus ${booked} próximas fechas`}. Después te dejamos el aviso listo para mandarle por WhatsApp.`
           }
           confirmLabel="Sí, dar de baja"
           pending={end.isPending}

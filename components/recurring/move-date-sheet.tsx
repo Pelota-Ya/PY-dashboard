@@ -100,6 +100,7 @@ export function MoveDateSheet({
             time: toTime(minute!),
             courtName: court?.name ?? 'cancha',
           })}
+          clubSlug={club.data?.slug}
           onDone={onClose}
         />
       </Sheet>

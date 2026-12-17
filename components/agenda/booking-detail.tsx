@@ -161,6 +161,7 @@ export function BookingDetail({
           kind={notify}
           booking={b}
           clubName={club.data?.name ?? 'el club'}
+          clubSlug={club.data?.slug}
           courtName={courtName}
           timezone={timezone}
           onDone={onClose}

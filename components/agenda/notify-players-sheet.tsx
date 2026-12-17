@@ -7,7 +7,7 @@ import { Button, buttonVariants } from '@/components/ui-pasto';
 import { formatDayShort, formatTime, localDate } from '@/lib/format';
 import { groupByPhone, type PlayerToNotify } from '@/lib/notify-players';
 import { weekdayPlural } from '@/lib/recurring';
-import { cancelNoticeMany, recurringEndedNotice, whatsappUrl } from '@/lib/whatsapp';
+import { cancelNoticeMany, playerWhatsappUrl, recurringEndedNotice } from '@/lib/whatsapp';
 
 /**
  * Después de cancelar varios turnos de una vez (borrar una cancha, "Bloquear varios"): un WhatsApp con el mensaje
@@ -18,11 +18,13 @@ import { cancelNoticeMany, recurringEndedNotice, whatsappUrl } from '@/lib/whats
 export function NotifyPlayersSheet({
   players,
   clubName,
+  clubSlug,
   timezone,
   onClose,
 }: {
   players: PlayerToNotify[];
   clubName: string;
+  clubSlug: string | undefined;
   timezone: string;
   onClose: () => void;
 }) {
@@ -54,9 +56,10 @@ export function NotifyPlayersSheet({
             courtName: e.courtName,
             from: day(e.startsAt),
           }));
-          const href = whatsappUrl(
+          const href = playerWhatsappUrl(
             g.phone,
             g.ended.length ? recurringEndedNotice({ ...who, ended, turns }) : cancelNoticeMany({ ...who, turns }),
+            clubSlug,
           );
           const done = notified.has(g.phone);
           return (
