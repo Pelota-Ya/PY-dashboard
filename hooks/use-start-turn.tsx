@@ -60,7 +60,7 @@ export function useStartTurn(clubId: string) {
       toast.success(`${v.courtName} quedó libre`, {
         action: { label: 'Deshacer', onClick: () => unend.mutate(b) },
         duration: 8_000,
-        position: 'bottom-center',
+        toasterId: 'bottom',
       });
     },
     onError: (e: Error) => toast.error(e.message),
