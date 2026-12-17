@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { clubDate, newPhone, openAgenda, seed, sheet, uniqueName, workDays } from './support';
+import { closeSheet, clubDate, newPhone, openAgenda, seed, sheet, uniqueName, workDays } from './support';
 
 async function openNew(page: Page, kind: 'Turno' | 'Bloqueo') {
   await page.getByRole('button', { name: /^Nuevo/ }).click();
@@ -45,6 +45,12 @@ test.describe('agenda del club', () => {
     await detail.getByRole('button', { name: 'Cancelar turno' }).click();
     await detail.getByRole('button', { name: 'Sí, cancelar' }).click();
     await expect(page.getByRole('button', { name: new RegExp(name, 'i') })).toHaveCount(0);
+
+    // El turno cancelado dice quién lo canceló y cuándo.
+    await closeSheet(page);
+    await page.getByRole('button', { name: /^Ver canceladas/ }).click();
+    await page.getByRole('button', { name: new RegExp(name, 'i') }).click();
+    await expect(sheet(page, name).getByText(/^Dueña E2E, (hoy|ayer) a las \d{2}:\d{2}$/)).toBeVisible();
   });
 
   test('bloquea un horario por mantenimiento y lo libera', async ({ page }, info) => {
