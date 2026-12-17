@@ -5,6 +5,7 @@ import { Pencil, Phone } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmBox } from '@/components/recurring/confirm-box';
+import { SkipOtherDate } from '@/components/recurring/skip-other-date';
 import { UpcomingDates } from '@/components/recurring/upcoming-dates';
 import { Sheet } from '@/components/sheet';
 import { Button } from '@/components/ui-pasto';
@@ -14,7 +15,7 @@ import { type MoveTarget, moveTargetOf } from '@/lib/recurring-move';
 import { recurringService } from '@/lib/services/panel.service';
 import type { RecurringBooking } from '@/lib/types/panel';
 
-/** Un turno fijo: horario, cliente, próximas fechas y dar de baja (las fechas lejanas se saltean desde el Calendario). */
+/** Un turno fijo: horario, cliente, próximas fechas (saltear, cambiar o resolver un choque) y dar de baja. */
 export function RecurringDetail({
   clubId,
   rule: r,
@@ -50,6 +51,7 @@ export function RecurringDetail({
   const range = datesRange(r);
   const title = r.label ?? r.customer.name;
   const booked = r.upcoming.filter((u) => u.status === 'booked').length;
+  const today = localDate(new Date().toISOString(), timezone);
 
   return (
     <Sheet title={title} onClose={onClose}>
@@ -61,7 +63,7 @@ export function RecurringDetail({
           <p className="text-sm text-muted-foreground">
             {r.label && `${r.customer.name} · `}
             {r.price === null ? 'Precio de la franja' : formatPrice(r.price)}
-            {r.startsOn > localDate(new Date().toISOString(), timezone) && ` · desde el ${formatDayShort(range.first)}`}
+            {r.startsOn > today && ` · desde el ${formatDayShort(range.first)}`}
             {range.last && ` · hasta el ${formatDayShort(range.last)}`}
           </p>
         </div>
@@ -79,6 +81,7 @@ export function RecurringDetail({
       </Button>
 
       <UpcomingDates clubId={clubId} rule={r} timezone={timezone} onMove={(u) => onMove(moveTargetOf(r, u))} />
+      <SkipOtherDate key={r.id} clubId={clubId} rule={r} today={today} />
 
       {ending ? (
         <ConfirmBox

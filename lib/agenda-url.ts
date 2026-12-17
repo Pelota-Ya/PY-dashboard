@@ -1,5 +1,5 @@
 import { addDays } from '@/lib/format';
-import { addMonths, monthOf } from '@/lib/recurring-calendar';
+import { addMonths, monthOf } from '@/lib/month';
 
 /** Las vistas de la Agenda. Sin `vista` en la URL es el Día, como siempre. */
 export type AgendaRange = 'dia' | 'semana' | 'mes';

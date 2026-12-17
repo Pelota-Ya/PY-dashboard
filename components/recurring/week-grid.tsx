@@ -74,6 +74,7 @@ export function WeekGrid({
             from={grid.from}
             to={grid.to}
             scale={scale}
+            gaps={grid.gaps}
             columns={grid.days.map((d) => ({
               key: String(d.dayOfWeek),
               header: d.label,

@@ -13,7 +13,7 @@ import { monthTitle } from '@/lib/agenda-month';
 import { type AgendaRange, agendaHref, mondayOf, readRange, readRangeDate, stepRange } from '@/lib/agenda-url';
 import { weekTitle } from '@/lib/agenda-week';
 import { addDays, localDate } from '@/lib/format';
-import { monthOf } from '@/lib/recurring-calendar';
+import { monthOf } from '@/lib/month';
 import { clubService } from '@/lib/services/panel.service';
 
 /**

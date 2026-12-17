@@ -21,10 +21,16 @@ export function weeksShort(weeks: number[]): string | null {
   return isEveryWeek(weeks) ? null : ordinals(weeks);
 }
 
+/** "lunes", "sábados": el día de la semana en plural. */
+export function dayPlural(dayOfWeek: number): string {
+  const day = DAY_NAMES[dayOfWeek].toLowerCase();
+  return day.endsWith('s') ? day : `${day}s`;
+}
+
 /** "Todos los lunes", "Todos los sábados" o "1º y 2º lunes de cada mes". */
 export function repeatSummary(dayOfWeek: number, weeks: number[]): string {
   const day = DAY_NAMES[dayOfWeek].toLowerCase();
-  if (isEveryWeek(weeks)) return `Todos los ${day.endsWith('s') ? day : `${day}s`}`;
+  if (isEveryWeek(weeks)) return `Todos los ${dayPlural(dayOfWeek)}`;
   return `${ordinals(weeks)} ${day} de cada mes`;
 }
 
@@ -87,11 +93,27 @@ export function timeRange(r: Pick<RecurringBooking, 'startMinute' | 'durationMin
 }
 
 /**
- * Las fechas que se muestran en la tarjeta: las primeras 4 y, además, cualquier choque posterior (si no, el aviso de
- * arriba lo contaría pero no habría dónde resolverlo).
+ * Las fechas que se muestran en la tarjeta: las primeras 4 y, además, cualquier choque o fecha salteada posterior (si
+ * no, el aviso de arriba contaría el choque sin dónde resolverlo, y una fecha salteada de lejos no se podría volver a
+ * agendar).
  */
 export function visibleUpcoming(r: Pick<RecurringBooking, 'upcoming'>, first = 4) {
-  return r.upcoming.filter((u, i) => i < first || u.status === 'conflict');
+  return r.upcoming.filter((u, i) => i < first || u.status === 'conflict' || u.status === 'skipped');
+}
+
+/**
+ * Fechas del turno fijo que se pueden saltear y no están en la tarjeta: las que siguen a las que ya se ven, hasta un año
+ * desde hoy (lo que acepta la API).
+ */
+export function otherSkippableDates(
+  r: Pick<RecurringBooking, 'dayOfWeek' | 'weeksOfMonth' | 'startsOn' | 'endsOn' | 'upcoming'>,
+  today: string,
+): string[] {
+  const shown = new Set(visibleUpcoming(r).map((u) => u.date));
+  const last = addDays(today, MAX_DAYS_AHEAD);
+  const from = addDays(r.startsOn > today ? r.startsOn : today, 1);
+  const until = r.endsOn && r.endsOn < last ? r.endsOn : last;
+  return nextDates(r.dayOfWeek, from, until, 60, r.weeksOfMonth).filter((d) => !shown.has(d));
 }
 
 /** Cantidad de fechas próximas que no se pudieron agendar porque chocaban. */
@@ -104,3 +126,6 @@ export function weekdayPlural(iso: string, tz: string): string {
   const day = new Intl.DateTimeFormat('es-AR', { weekday: 'long', timeZone: tz }).format(new Date(iso));
   return day.endsWith('s') ? day : `${day}s`;
 }
+
+/** Hasta cuántos días adelante se puede elegir una fecha (la API saltea fechas de hasta un año). */
+export const MAX_DAYS_AHEAD = 366;
