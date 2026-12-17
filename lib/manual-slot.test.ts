@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findOverlap, overlapMessage, slotPriceAt, withinOpenHours } from './manual-slot';
+import { findOverlap, overlapMessage, rangePriceAt, slotPriceAt, withinOpenHours } from './manual-slot';
 import type { Agenda, PanelBooking } from './types/panel';
 
 // Martes 1/12 en Argentina (UTC-3): 21:00 local = 00:00 UTC del 2/12.
@@ -109,5 +109,21 @@ describe('slotPriceAt', () => {
   it('cerrado u otra cancha: null (no $0)', () => {
     expect(slotPriceAt(priced, 'c1', L('23:00'))).toBeNull();
     expect(slotPriceAt(priced, 'c9', L('19:00'))).toBeNull();
+  });
+
+  describe('rangePriceAt (como la API)', () => {
+    it('un turno del largo de la cancha cuesta su franja; el doble, dos turnos', () => {
+      expect(rangePriceAt(priced, 'c1', L('18:00'), L('19:00'))).toBe(30000);
+      expect(rangePriceAt(priced, 'c1', L('18:00'), L('20:00'))).toBe(60000);
+    });
+
+    it('si cruza de franja, cada tramo paga la suya; un tramo incompleto, la parte', () => {
+      expect(rangePriceAt(priced, 'c1', L('19:00'), L('21:00'))).toBe(75000);
+      expect(rangePriceAt(priced, 'c1', L('20:00'), L('21:30'))).toBe(67500);
+    });
+
+    it('si una parte cae fuera de horario, null', () => {
+      expect(rangePriceAt(priced, 'c1', L('22:00'), L('23:30'))).toBeNull();
+    });
   });
 });

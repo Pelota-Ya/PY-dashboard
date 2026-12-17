@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cancelledBy, isMovableBooking, movedBy } from '@/lib/booking-move';
+import { cancelledBy, isMovableBooking, movedBy, priceAfterMove } from '@/lib/booking-move';
 import { freeTimes, jornadaOf } from '@/lib/move-times';
 import type { Agenda, PanelBooking } from '@/lib/types/panel';
 
@@ -118,4 +118,28 @@ describe('cancelledBy', () => {
   ] as const)('%s (%s) → %s', (by, byName, who) =>
     expect(cancelledBy({ at, by, byName }, TZ, new Date(at))).toBe(`${who}, hoy a las 14:30`),
   );
+});
+
+describe('priceAfterMove (como la API)', () => {
+  const p = (source: PanelBooking['source'], price: number | null) => ({ source, price });
+  it('uno web toma el precio del horario nuevo', () => {
+    expect(priceAfterMove(p('web', 30000), { oldRange: 30000, oldSlot: 30000, next: 60000 })).toEqual({
+      price: 60000,
+      kept: false,
+    });
+  });
+  it('uno manual con el precio de la franja (o el de un solo turno, como antes) se recalcula', () => {
+    expect(priceAfterMove(p('manual', 60000), { oldRange: 60000, oldSlot: 30000, next: 90000 })?.price).toBe(90000);
+    expect(priceAfterMove(p('manual', 30000), { oldRange: 60000, oldSlot: 30000, next: 60000 })?.price).toBe(60000);
+  });
+  it('uno con un precio que cargó el encargado lo mantiene', () => {
+    expect(priceAfterMove(p('manual', 25000), { oldRange: 60000, oldSlot: 30000, next: 90000 })).toEqual({
+      price: 25000,
+      kept: true,
+    });
+  });
+  it('sin saber todavía el precio viejo o el nuevo, no muestra nada', () => {
+    expect(priceAfterMove(p('manual', 25000), { oldRange: undefined, oldSlot: 30000, next: 90000 })).toBeNull();
+    expect(priceAfterMove(p('web', 30000), { oldRange: 30000, oldSlot: 30000, next: null })).toBeNull();
+  });
 });
