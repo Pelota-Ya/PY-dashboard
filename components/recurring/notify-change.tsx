@@ -1,20 +1,22 @@
 import { MessageCircle } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui-pasto';
-import { whatsappUrl } from '@/lib/whatsapp';
+import { playerWhatsappUrl } from '@/lib/whatsapp';
 
 /** Después de cambiar un turno fijo o una de sus fechas: avisarle al cliente por WhatsApp, con el mensaje ya escrito. */
 export function NotifyChange({
   title,
   customer,
   message,
+  clubSlug,
   onDone,
 }: {
   title: string;
   customer: { name: string; phone: string };
   message: string;
+  clubSlug: string | undefined;
   onDone: () => void;
 }) {
-  const href = whatsappUrl(customer.phone, message);
+  const href = playerWhatsappUrl(customer.phone, message, clubSlug);
   return (
     <div role="status" className="rounded-[var(--radius)] border border-primary/30 bg-secondary p-3.5">
       <p className="font-semibold">{title}</p>

@@ -136,6 +136,7 @@ export function MoveBookingSheet({
             time: toTime(minute),
             courtName: court?.name ?? 'la cancha',
           })}
+          clubSlug={club.data?.slug}
           onDone={onClose}
         />
       </Sheet>

@@ -150,6 +150,7 @@ export function NewBookingSheet({
       <BlockRangeSheet
         clubId={clubId}
         clubName={club.data?.name ?? ''}
+        clubSlug={club.data?.slug}
         courts={agenda.courts}
         timezone={tz}
         today={today}

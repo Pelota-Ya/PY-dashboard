@@ -135,6 +135,7 @@ export function RecurringEditSheet({
             time: toTime(saved.startMinute),
             courtName: saved.courtName,
           })}
+          clubSlug={club.data?.slug}
           onDone={done}
         />
       </Sheet>

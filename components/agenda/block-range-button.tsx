@@ -33,6 +33,7 @@ export function BlockRangeButton({ clubId, date }: { clubId: string; date: strin
           <BlockRangeSheet
             clubId={clubId}
             clubName={club.data.name}
+            clubSlug={club.data.slug}
             courts={courts.data.filter((c) => c.active)}
             timezone={club.data.timezone}
             today={localDate(new Date().toISOString(), club.data.timezone)}

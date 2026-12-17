@@ -27,6 +27,7 @@ import type { BlockRangeInput, BlockRangePreview, PanelBooking } from '@/lib/typ
 export function BlockRangeSheet({
   clubId,
   clubName,
+  clubSlug,
   courts,
   timezone,
   today,
@@ -35,6 +36,7 @@ export function BlockRangeSheet({
 }: {
   clubId: string;
   clubName: string;
+  clubSlug: string | undefined;
   courts: { id: string; name: string }[];
   timezone: string;
   today: string;
@@ -127,7 +129,7 @@ export function BlockRangeSheet({
       startsAt: b.startsAt,
       courtName: courtName(b.courtId),
     }));
-    return <NotifyPlayersSheet players={players} clubName={clubName} timezone={timezone} onClose={onClose} />;
+    return <NotifyPlayersSheet players={players} clubName={clubName} clubSlug={clubSlug} timezone={timezone} onClose={onClose} />;
   }
 
   if (review) {
