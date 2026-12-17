@@ -28,9 +28,7 @@ test.describe('bloquear varios', () => {
     // Cerrar la lista de avisos con pendientes pide confirmar: sí.
     page.on('dialog', (d) => void d.accept());
     await openAgenda(page, from);
-    await page.getByRole('button', { name: /^Nuevo/ }).click();
-    await sheet(page, 'Nuevo turno').getByRole('radiogroup', { name: 'Tipo' }).getByText('Bloqueo').click();
-    await sheet(page, 'Bloquear horario').getByRole('button', { name: 'Bloquear varios días o canchas' }).click();
+    await page.getByRole('button', { name: 'Bloquear varios días o canchas' }).click();
 
     const form = sheet(page, 'Bloquear varios');
     await expect(form.getByLabel('Desde', { exact: true })).toHaveValue(from);
@@ -64,5 +62,16 @@ test.describe('bloquear varios', () => {
     await detail.getByRole('button', { name: 'Quitar todo el bloqueo' }).click();
     await expect(page.getByText('Quitaste 2 bloqueos')).toBeVisible();
     await expect(page.getByRole('button', { name: new RegExp(reason, 'i') })).toHaveCount(0);
+  });
+
+  test('desde la Semana también se abre en un toque, con el día que se miraba', async ({ page }) => {
+    const { club } = seed();
+    const date = clubDate(45);
+    await page.goto(`/${club.id}/hoy?vista=semana&fecha=${date}`);
+    await page.getByRole('button', { name: 'Bloquear varios días o canchas' }).click();
+    const form = sheet(page, 'Bloquear varios');
+    await expect(form.getByLabel('Desde', { exact: true })).toHaveValue(date);
+    await form.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(form).toHaveCount(0);
   });
 });
