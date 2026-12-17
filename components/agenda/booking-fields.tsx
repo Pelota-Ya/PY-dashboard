@@ -59,7 +59,7 @@ export function PriceField({ form }: { form: Form }) {
       <label className="flex items-center justify-between gap-4">
         <span>
           <b className="block">Precio</b>
-          <span className="text-[13px] text-muted-foreground">Se precarga el de la franja</span>
+          <span className="text-[13px] text-muted-foreground">Se calcula con la franja y la duración</span>
         </span>
         <span className="relative w-40">
           <span aria-hidden className="absolute inset-y-0 left-3.5 grid place-items-center font-bold">

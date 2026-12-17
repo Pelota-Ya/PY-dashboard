@@ -6,7 +6,9 @@ import { LoadError } from '@/components/agenda/load-error';
 import { NotifyChange } from '@/components/recurring/notify-change';
 import { Sheet } from '@/components/sheet';
 import { Button, Chip, inputClass } from '@/components/ui-pasto';
+import { priceAfterMove } from '@/lib/booking-move';
 import { formatDayShort, formatPrice, localDate, minutesInDay } from '@/lib/format';
+import { rangePriceAt, slotPriceAt } from '@/lib/manual-slot';
 import { freeTimes, instantAt, jornadaOf } from '@/lib/move-times';
 import { toTime } from '@/lib/schemas/court';
 import { bookingsService, clubService } from '@/lib/services/panel.service';
@@ -36,6 +38,8 @@ export function MoveBookingSheet({
   const [courtId, setCourtId] = useState(b.courtId);
   const [chosenMinute, setMinute] = useState<number | null>(null);
   const [duration, setDuration] = useState(length);
+  // El precio de antes: al guardar, la agenda se refresca y `b` ya llega con el nuevo.
+  const [oldPrice] = useState(b.price);
 
   const now = new Date().toISOString();
   const today = localDate(now, tz);
@@ -55,6 +59,12 @@ export function MoveBookingSheet({
     queryKey: ['agenda', clubId, date],
     queryFn: () => clubService.agenda(clubId, date),
     enabled: validDate && !!own,
+  });
+  // La del día que tiene ahora, para saber si su precio es el de la franja (y entonces cambia) o uno cargado a mano.
+  const fromAgenda = useQuery({
+    queryKey: ['agenda', clubId, fromDate],
+    queryFn: () => clubService.agenda(clubId, fromDate),
+    enabled: !!own && b.source !== 'web' && b.price !== null,
   });
   // Sin la agenda del día, todas las horas parecerían libres: se espera o se avisa.
   const queries = [club, courtsQuery, agenda];
@@ -81,17 +91,22 @@ export function MoveBookingSheet({
   const picked = times.some((x) => x.minute === minute) ? minute : null;
   const same = date === fromDate && courtId === b.courtId && picked === start && duration === length;
   const chosenBusy = times.some((x) => x.minute === minute && x.busy);
+  const startsAt = instantAt(date, minute, tz);
+  const endsAt = new Date(startsAt.getTime() + duration * 60_000);
+  const old = fromAgenda.data;
+  const price =
+    !same && picked !== null && !chosenBusy && agenda.data
+      ? priceAfterMove(b, {
+          oldRange: old && rangePriceAt(old, b.courtId, new Date(b.startsAt), new Date(b.endsAt)),
+          oldSlot: old && slotPriceAt(old, b.courtId, new Date(b.startsAt)),
+          next: rangePriceAt(agenda.data, courtId, startsAt, endsAt),
+        })
+      : null;
 
   const busy = useRef(false);
   const save = useMutation({
-    mutationFn: () => {
-      const startsAt = instantAt(date, minute, tz);
-      return bookingsService.move(clubId, b.id, {
-        courtId,
-        startsAt: startsAt.toISOString(),
-        endsAt: new Date(startsAt.getTime() + duration * 60_000).toISOString(),
-      });
-    },
+    mutationFn: () =>
+      bookingsService.move(clubId, b.id, { courtId, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
       void qc.invalidateQueries({ queryKey: ['alerts', clubId] });
@@ -111,7 +126,7 @@ export function MoveBookingSheet({
       <Sheet title={title} onClose={onClose}>
         <NotifyChange
           title={`Listo: pasó al ${day} a las ${toTime(minute)} en ${court?.name ?? 'la cancha'}${
-            newPrice != null && newPrice !== b.price ? `. Ahora sale ${formatPrice(newPrice)}` : ''
+            newPrice != null && newPrice !== oldPrice ? `. Ahora sale ${formatPrice(newPrice)}` : ''
           }`}
           customer={b.customer}
           message={bookingChangeNotice({
@@ -250,6 +265,15 @@ export function MoveBookingSheet({
               className="rounded-[var(--radius)] border border-destructive/30 p-3 text-sm text-destructive"
             >
               {save.error.message}
+            </p>
+          )}
+          {price && (
+            <p role="status" className="text-sm">
+              {price.kept
+                ? `Mantiene el precio que cargaron: ${formatPrice(price.price)}.`
+                : price.price === b.price
+                  ? `Sigue saliendo ${formatPrice(price.price)}.`
+                  : `Va a salir ${formatPrice(price.price)}${b.price !== null ? ` (antes ${formatPrice(b.price)})` : ''}.`}
             </p>
           )}
           <Button type="submit" disabled={save.isPending || agenda.isPending || same || picked === null || chosenBusy}>

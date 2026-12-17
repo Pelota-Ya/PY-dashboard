@@ -34,3 +34,19 @@ function whenDone(at: string, timezone: string, now: Date): string {
   const day = date === today ? 'hoy' : date === addDays(today, -1) ? 'ayer' : `el ${formatDayShort(date)}`;
   return `${day} a las ${formatTime(at, timezone)}`;
 }
+
+/**
+ * Precio que va a tener el turno después de moverlo, como lo decide la API: uno web, sin precio o con el de la franja
+ * (el del horario viejo entero, o el de un solo turno, como se guardaban antes) toma el del horario nuevo; uno con un
+ * precio que cargó el encargado lo mantiene. null mientras no se sepa (agenda cargando, o fuera de horario).
+ */
+export function priceAfterMove(
+  b: Pick<PanelBooking, 'source' | 'price'>,
+  prices: { oldRange: number | null | undefined; oldSlot: number | null | undefined; next: number | null | undefined },
+): { price: number; kept: boolean } | null {
+  if (b.source !== 'web' && b.price !== null) {
+    if (prices.oldRange === undefined || prices.oldSlot === undefined) return null;
+    if (b.price !== prices.oldRange && b.price !== prices.oldSlot) return { price: b.price, kept: true };
+  }
+  return prices.next == null ? null : { price: prices.next, kept: false };
+}
