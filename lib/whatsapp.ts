@@ -5,6 +5,17 @@ export function whatsappUrl(phone: string | undefined, text: string): string | n
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
+/** Web del club para el jugador: la misma que muestra la pantalla Club. */
+export const clubUrl = (slug: string) => `https://pelotaya.com.ar/${slug}`;
+
+/**
+ * WhatsApp a un jugador con el aviso ya escrito y, al final, el link del club: así lo tiene en el chat para la próxima
+ * reserva aunque la respuesta automática de WhatsApp no le vuelva a salir. Sin slug (el club no cargó), sin link.
+ */
+export function playerWhatsappUrl(phone: string | undefined, text: string, slug: string | undefined) {
+  return whatsappUrl(phone, slug ? `${text}\n\nPara reservar otro turno: ${clubUrl(slug)}` : text);
+}
+
 /**
  * WhatsApp del equipo de Pelota Ya, para que el club nos escriba (contraseña olvidada, usuario sin club).
  * Se carga al deployar (ver PENDIENTES.md): sin número no hay link, queda el texto.
@@ -80,6 +91,21 @@ export function recurringEndedNotice(t: {
     `${greeting(t.customerName, t.clubName)} Tuvimos que dar de baja ${one ? 'tu turno fijo' : 'tus turnos fijos'} ${list}, ` +
     `así que ya no ${one ? `corre desde el ${t.ended[0].from}` : 'corren'}.${loose} Disculpá las molestias. ` +
     `Si querés, te buscamos ${one && !loose ? 'otro horario' : 'otros horarios'}.`
+  );
+}
+
+/** El club dio de baja un turno fijo desde el panel; casi siempre lo pidió el jugador, así que sin disculpas. */
+export function recurringCancelledNotice(t: {
+  customerName: string;
+  clubName: string;
+  weekday: string;
+  time: string;
+  courtName: string;
+  from: string;
+}): string {
+  return (
+    `${greeting(t.customerName, t.clubName)} Dimos de baja tu turno fijo de los ${t.weekday} a las ${t.time} ` +
+    `en la ${t.courtName}, así que ya no corre desde el ${t.from}.`
   );
 }
 

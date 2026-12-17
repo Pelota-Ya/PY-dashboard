@@ -129,3 +129,13 @@ export function weekdayPlural(iso: string, tz: string): string {
 
 /** Hasta cuántos días adelante se puede elegir una fecha (la API saltea fechas de hasta un año). */
 export const MAX_DAYS_AHEAD = 366;
+
+/**
+ * Al dar de baja un turno fijo: la primera fecha agendada que se pierde (la que el jugador tiene que saber) y la de
+ * su día y hora de siempre (una movida puede caer en otro). null si no tenía ninguna agendada por delante.
+ */
+export function endedDates(r: Pick<RecurringBooking, 'upcoming'>) {
+  const booked = r.upcoming.filter((u) => u.status === 'booked');
+  if (!booked.length) return null;
+  return { first: booked[0], usual: booked.find((u) => !u.moved) ?? booked[0] };
+}

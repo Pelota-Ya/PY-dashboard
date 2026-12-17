@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, CalendarDays, Repeat, Settings, Timer, Users, type LucideIcon } from 'lucide-react';
+import { BarChart3, CalendarDays, CreditCard, Repeat, Settings, Timer, Users, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
@@ -11,14 +11,16 @@ import { SkeletonText } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { cn } from '@/lib/utils';
 
-// `short`: el nombre en las tabs del celular, donde el largo no entra.
-const ITEMS: { path: string; label: string; short?: string; icon: LucideIcon }[] = [
+// `short`: el nombre en las tabs del celular, donde el largo no entra. `desktop`: solo en el sidebar (en el celular no
+// entra otra tab; "Mi plan" se abre desde Club y desde el aviso de vencimiento).
+const ITEMS: { path: string; label: string; short?: string; icon: LucideIcon; desktop?: boolean }[] = [
   { path: 'hoy', label: 'Agenda', icon: CalendarDays },
   { path: 'cronometros', label: 'Cronómetros', short: 'Crono', icon: Timer },
   { path: 'turnos-fijos', label: 'Turnos fijos', short: 'Fijos', icon: Repeat },
   { path: 'resumen', label: 'Resumen', icon: BarChart3 },
   { path: 'clientes', label: 'Clientes', icon: Users },
   { path: 'club', label: 'Club', icon: Settings },
+  { path: 'plan', label: 'Mi plan', icon: CreditCard, desktop: true },
 ];
 
 /** Tabs abajo en el celular (zona del pulgar) y sidebar en desktop, como en el diseño Pasto. */
@@ -30,8 +32,11 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
   const isActive = (p: string) => (pendingPath ? p === pendingPath : isCurrent(p));
   // El Resumen tiene la plata del club: solo aparece para quien puede verlo. Mientras llega el rol guarda su lugar,
   // así Clientes y Club no se corren cuando aparece.
-  const { canSeeStats, isPending: roleLoading } = useClubRole(clubId);
-  const items = ITEMS.filter((i) => i.path !== 'resumen' || canSeeStats || roleLoading);
+  const { role, canSeeStats, isPending: roleLoading } = useClubRole(clubId);
+  // "Mi plan" va último y solo para el dueño: aparecer tarde no corre a nadie.
+  const items = ITEMS.filter(
+    (i) => (i.path !== 'resumen' || canSeeStats || roleLoading) && (i.path !== 'plan' || role === 'owner'),
+  );
   const isPlaceholder = (p: string) => p === 'resumen' && roleLoading;
   return (
     <>
@@ -70,43 +75,45 @@ export function PanelNav({ clubId, clubName }: { clubId: string; clubName: strin
         aria-label="Secciones"
         className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t bg-card pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:hidden"
       >
-        {items.map(({ path, label, short, icon: Icon }) =>
-          isPlaceholder(path) ? (
-            <div
-              key={path}
-              aria-hidden
-              className="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-[11px] text-muted-foreground"
-            >
-              <span className="grid h-8 w-full max-w-14 place-items-center opacity-40">
-                <Icon className="size-5" />
-              </span>
-              <span>
-                <SkeletonText className="w-10" />
-              </span>
-            </div>
-          ) : (
-            <Link
-              key={path}
-              href={`/${clubId}/${path}`}
-              aria-current={isCurrent(path) ? 'page' : undefined}
-              className={cn(
-                'group flex min-w-0 flex-1 flex-col items-center gap-0.5 text-[11px] font-semibold transition-colors duration-150',
-                isActive(path) ? 'text-primary' : 'text-muted-foreground',
-              )}
-            >
-              <span
+        {items
+          .filter((i) => !i.desktop)
+          .map(({ path, label, short, icon: Icon }) =>
+            isPlaceholder(path) ? (
+              <div
+                key={path}
+                aria-hidden
+                className="flex min-w-0 flex-1 flex-col items-center gap-0.5 text-[11px] text-muted-foreground"
+              >
+                <span className="grid h-8 w-full max-w-14 place-items-center opacity-40">
+                  <Icon className="size-5" />
+                </span>
+                <span>
+                  <SkeletonText className="w-10" />
+                </span>
+              </div>
+            ) : (
+              <Link
+                key={path}
+                href={`/${clubId}/${path}`}
+                aria-current={isCurrent(path) ? 'page' : undefined}
                 className={cn(
-                  'grid h-8 w-full max-w-14 place-items-center rounded-full transition duration-150 group-active:scale-[0.97]',
-                  isActive(path) && 'bg-secondary',
+                  'group flex min-w-0 flex-1 flex-col items-center gap-0.5 text-[11px] font-semibold transition-colors duration-150',
+                  isActive(path) ? 'text-primary' : 'text-muted-foreground',
                 )}
               >
-                <Icon className="size-5" aria-hidden />
-              </span>
-              {short ?? label}
-              <LinkPending id={path} setPending={setPendingPath} />
-            </Link>
-          ),
-        )}
+                <span
+                  className={cn(
+                    'grid h-8 w-full max-w-14 place-items-center rounded-full transition duration-150 group-active:scale-[0.97]',
+                    isActive(path) && 'bg-secondary',
+                  )}
+                >
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                {short ?? label}
+                <LinkPending id={path} setPending={setPendingPath} />
+              </Link>
+            ),
+          )}
       </nav>
     </>
   );

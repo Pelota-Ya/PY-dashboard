@@ -443,3 +443,33 @@ export interface BlockGroup {
   toDate: string;
   blocks: number;
 }
+
+/** none: sin prueba ni pagos; trial: en prueba gratis; active: pagado; overdue: vencido. */
+export type PlanState = 'none' | 'trial' | 'active' | 'overdue';
+
+/** Un pago del club a Pelota Ya. Período [periodFrom, periodTo): periodTo no está incluido. */
+export interface PlanPayment {
+  id: string;
+  amount: number;
+  method: 'transfer' | 'mercadopago' | 'cash';
+  paidOn: string;
+  periodFrom: string;
+  periodTo: string;
+}
+
+/** "Mi plan" (solo el dueño). Fechas YYYY-MM-DD; `dueOn` es el último día cubierto; `daysLeft` 0 = vence hoy. */
+export interface ClubPlan {
+  trialEndsOn: string | null;
+  state: PlanState;
+  dueOn: string | null;
+  daysLeft: number | null;
+  price: number | null;
+  howToPay: {
+    alias: string | null;
+    cbu: string | null;
+    holder: string | null;
+    mpLink: string | null;
+    whatsapp: string | null;
+  };
+  payments: PlanPayment[];
+}

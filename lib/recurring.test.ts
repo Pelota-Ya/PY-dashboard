@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   datesRange,
+  endedDates,
   countConflicts,
   nextDates,
   repeatSummary,
@@ -256,5 +257,34 @@ describe('datesRange', () => {
     expect(datesRange(r)).toEqual({ first: '2026-12-16', last: '2026-12-23' });
     expect(datesRange({ ...r, weeksOfMonth: [3] }).last).toBe('2026-12-16');
     expect(datesRange({ ...r, endsOn: null }).last).toBeNull();
+  });
+});
+
+describe('endedDates', () => {
+  const up = (date: string, status: RecurringBooking['upcoming'][number]['status'], moved = false) => ({
+    date,
+    startsAt: `${date}T00:00:00Z`,
+    endsAt: `${date}T01:00:00Z`,
+    courtId: 'c1',
+    status,
+    bookingId: null,
+    conflictId: null,
+    moved,
+  });
+
+  it('avisa desde la primera fecha agendada, y el horario de siempre sale de una que no se movió', () => {
+    const r = {
+      upcoming: [
+        up('2026-12-22', 'skipped'),
+        up('2026-12-29', 'blocked'),
+        up('2027-01-05', 'booked', true),
+        up('2027-01-12', 'booked'),
+      ],
+    };
+    expect(endedDates(r)).toEqual({ first: r.upcoming[2], usual: r.upcoming[3] });
+  });
+
+  it('sin fechas agendadas no hay nada que avisar', () => {
+    expect(endedDates({ upcoming: [up('2026-12-22', 'conflict'), up('2026-12-29', 'skipped')] })).toBeNull();
   });
 });

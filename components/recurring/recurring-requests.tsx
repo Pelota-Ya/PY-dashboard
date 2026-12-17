@@ -9,7 +9,7 @@ import { formatDayShort, formatTime, localDate } from '@/lib/format';
 import { weekdayPlural } from '@/lib/recurring';
 import { recurringRequestService } from '@/lib/services/panel.service';
 import type { PanelBooking, PanelCourt } from '@/lib/types/panel';
-import { recurringNotice, whatsappUrl } from '@/lib/whatsapp';
+import { playerWhatsappUrl, recurringNotice } from '@/lib/whatsapp';
 
 type Answered = { booking: PanelBooking; kind: 'approved' | 'rejected' };
 
@@ -20,11 +20,13 @@ type Answered = { booking: PanelBooking; kind: 'approved' | 'rejected' };
 export function RecurringRequests({
   clubId,
   clubName,
+  clubSlug,
   courts,
   timezone,
 }: {
   clubId: string;
   clubName: string;
+  clubSlug: string;
   courts: PanelCourt[];
   timezone: string;
 }) {
@@ -45,6 +47,7 @@ export function RecurringRequests({
             key={a.booking.id}
             {...a}
             clubName={clubName}
+            clubSlug={clubSlug}
             timezone={timezone}
             onDone={() => setAnswered((list) => list.filter((x) => x.booking.id !== a.booking.id))}
           />
@@ -174,11 +177,12 @@ function AnsweredNotice({
   booking: b,
   kind,
   clubName,
+  clubSlug,
   timezone: tz,
   onDone,
-}: Answered & { clubName: string; timezone: string; onDone: () => void }) {
+}: Answered & { clubName: string; clubSlug: string; timezone: string; onDone: () => void }) {
   const name = b.customer?.name ?? b.submittedName ?? '';
-  const href = whatsappUrl(
+  const href = playerWhatsappUrl(
     b.customer?.phone,
     recurringNotice(kind, {
       customerName: name,
@@ -187,6 +191,7 @@ function AnsweredNotice({
       time: formatTime(b.startsAt, tz),
       day: formatDayShort(localDate(b.startsAt, tz)),
     }),
+    clubSlug,
   );
   return (
     <div role="status" className="rounded-[var(--radius)] border border-primary/30 bg-secondary p-3.5">

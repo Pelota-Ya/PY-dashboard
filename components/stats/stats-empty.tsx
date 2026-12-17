@@ -3,6 +3,7 @@
 import { BarChart3, Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui-pasto';
+import { clubUrl } from '@/lib/whatsapp';
 
 /**
  * Período sin reservas (ni en el anterior): qué va a ver acá y el link para la respuesta automática de WhatsApp.
@@ -10,8 +11,7 @@ import { Button } from '@/components/ui-pasto';
  */
 export function StatsEmpty({ slug, period }: { slug: string | undefined; period: string }) {
   const [copied, setCopied] = useState(false);
-  // El mismo link que muestra la pantalla Club.
-  const url = slug ? `https://pelotaya.com.ar/${slug}` : null;
+  const url = slug ? clubUrl(slug) : null;
   const copy = async () => {
     if (!url) return;
     try {

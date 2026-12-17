@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { MoveDateSheet } from '@/components/recurring/move-date-sheet';
 import { RecurringDetail } from '@/components/recurring/recurring-detail';
 import { RecurringEditSheet } from '@/components/recurring/recurring-edit-sheet';
+import { RecurringEndedSheet } from '@/components/recurring/recurring-ended-sheet';
 import { RecurringRequests } from '@/components/recurring/recurring-requests';
 import { RecurringSheet } from '@/components/recurring/recurring-sheet';
 import { RecurringSkeleton } from '@/components/recurring/recurring-skeleton';
@@ -21,6 +22,7 @@ import type { MoveTarget } from '@/lib/recurring-move';
 import { toTime } from '@/lib/schemas/court';
 import { countConflicts } from '@/lib/recurring';
 import { clubService, recurringService } from '@/lib/services/panel.service';
+import type { RecurringBooking } from '@/lib/types/panel';
 
 type NewRecurring = { courtId?: string; dayOfWeek: number; time?: string; startsOn?: string };
 
@@ -37,6 +39,8 @@ export function RecurringView({ clubId }: { clubId: string }) {
   const [editing, setEditing] = useState(false);
   // Cambiar una sola fecha: reemplaza a lo que esté abierto y, al cerrarla, se vuelve ahí.
   const [moving, setMoving] = useState<MoveTarget | null>(null);
+  // Recién dado de baja: ya no está en la lista, pero queda el aviso para el cliente.
+  const [ended, setEnded] = useState<{ rule: RecurringBooking; cancelledCount: number } | null>(null);
   // Vista, día de la semana y cancha en la URL: recargar o compartir no los pierde.
   const params = useSearchParams();
   const pathname = usePathname();
@@ -161,7 +165,7 @@ export function RecurringView({ clubId }: { clubId: string }) {
       )}
 
       {ready && view === 'lista' && (
-        <RecurringRequests clubId={clubId} clubName={club.data.name} courts={courts.data} timezone={tz} />
+        <RecurringRequests clubId={clubId} clubName={club.data.name} clubSlug={club.data.slug} courts={courts.data} timezone={tz} />
       )}
 
       {ready && view === 'lista' && activeCourts.length > 0 && rules.length > 0 && (
@@ -186,6 +190,9 @@ export function RecurringView({ clubId }: { clubId: string }) {
         </button>
       )}
 
+      {ended && (
+        <RecurringEndedSheet {...ended} club={club.data} timezone={tz} onClose={() => setEnded(null)} />
+      )}
       {creating && (
         <RecurringSheet
           clubId={clubId}
@@ -203,6 +210,10 @@ export function RecurringView({ clubId }: { clubId: string }) {
           timezone={tz}
           onEdit={() => setEditing(true)}
           onMove={setMoving}
+          onEnded={(rule, cancelledCount) => {
+            setEnded({ rule, cancelledCount });
+            setDetailId(null);
+          }}
           onClose={() => setDetailId(null)}
         />
       )}

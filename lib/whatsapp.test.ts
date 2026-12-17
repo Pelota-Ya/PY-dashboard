@@ -1,5 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { cancelNotice, dateChangeNotice, recurringChangeNotice, recurringNotice, whatsappUrl } from './whatsapp';
+import {
+  cancelNotice,
+  dateChangeNotice,
+  playerWhatsappUrl,
+  recurringCancelledNotice,
+  recurringChangeNotice,
+  recurringNotice,
+  whatsappUrl,
+} from './whatsapp';
+
+describe('playerWhatsappUrl', () => {
+  const text = (url: string | null) => new URL(url!).searchParams.get('text');
+
+  it('agrega el link del club al final del aviso', () => {
+    expect(text(playerWhatsappUrl('+5491123456789', 'Hola Juan.', 'los-aromos'))).toBe(
+      'Hola Juan.\n\nPara reservar otro turno: https://pelotaya.com.ar/los-aromos',
+    );
+  });
+
+  it('si el club no cargó, manda el aviso solo', () => {
+    expect(text(playerWhatsappUrl('+5491123456789', 'Hola Juan.', undefined))).toBe('Hola Juan.');
+  });
+});
 
 describe('whatsappUrl', () => {
   it('arma el link de WhatsApp con el mensaje ya escrito', () => {
@@ -74,6 +96,23 @@ describe('cambios de un turno fijo', () => {
     );
     expect(dateChangeNotice({ ...who, day: 'lun 21/12', newDay: 'mar 22/12', time: '01:00' })).toBe(
       'Hola Juan, te escribimos de Club Los Aromos. Solo por esta vez, tu turno del lun 21/12 pasa al mar 22/12 a las 01:00 en Cancha 2. Los demás siguen igual.',
+    );
+  });
+});
+
+describe('recurringCancelledNotice', () => {
+  it('avisa la baja sin pedir disculpas: casi siempre la pidió el jugador', () => {
+    expect(
+      recurringCancelledNotice({
+        customerName: 'Juan Pérez',
+        clubName: 'Los Aromos',
+        weekday: 'martes',
+        time: '21:00',
+        courtName: 'Cancha 1',
+        from: 'mar 22/12',
+      }),
+    ).toBe(
+      'Hola Juan, te escribimos de Los Aromos. Dimos de baja tu turno fijo de los martes a las 21:00 en la Cancha 1, así que ya no corre desde el mar 22/12.',
     );
   });
 });
