@@ -13,11 +13,15 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       {children}
-      {/* Los avisos de abajo ("quedó libre · Deshacer") quedan arriba de la navegación. */}
+      <Toaster position="top-center" theme="system" richColors containerAriaLabel="Avisos" />
+      {/* Los avisos de abajo ("quedó libre · Deshacer") quedan arriba de la navegación. Van en un Toaster propio
+          (`toasterId: 'bottom'`): sonner comparte las alturas dentro de cada uno y estiraba los de arriba. */}
       <Toaster
-        position="top-center"
+        id="bottom"
+        position="bottom-center"
         theme="system"
         richColors
+        containerAriaLabel="Avisos de abajo"
         mobileOffset={{ bottom: 'calc(9.5rem + env(safe-area-inset-bottom))' }}
         offset={{ bottom: '6.5rem' }}
       />
