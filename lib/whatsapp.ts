@@ -137,9 +137,11 @@ export function bookingChangeNotice(t: CancelNoticeInput): string {
 }
 
 /** Cambió una sola fecha de un turno fijo. */
-export function dateChangeNotice(t: CancelNoticeInput): string {
+export function dateChangeNotice(t: CancelNoticeInput & { newDay?: string }): string {
+  // Pasado a la madrugada de esa noche ya es el día siguiente: se dice cuál.
+  const when = t.newDay && t.newDay !== t.day ? `pasa al ${t.newDay}` : 'va';
   return (
     `Hola ${t.customerName.trim().split(/\s+/)[0]}, te escribimos de ${t.clubName}. ` +
-    `Solo por esta vez, tu turno del ${t.day} va a las ${t.time} en ${t.courtName}. Los demás siguen igual.`
+    `Solo por esta vez, tu turno del ${t.day} ${when} a las ${t.time} en ${t.courtName}. Los demás siguen igual.`
   );
 }

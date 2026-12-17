@@ -7,6 +7,7 @@ import { NotifyChange } from '@/components/recurring/notify-change';
 import { Sheet } from '@/components/sheet';
 import { Button, Chip, inputClass } from '@/components/ui-pasto';
 import { formatDayShort, localDate, minutesInDay } from '@/lib/format';
+import { instantAt } from '@/lib/move-times';
 import { type MoveTarget, moveTimes } from '@/lib/recurring-move';
 import { toTime } from '@/lib/schemas/court';
 import { clubService, recurringService } from '@/lib/services/panel.service';
@@ -82,17 +83,20 @@ export function MoveDateSheet({
 
   const day = formatDayShort(t.date);
   const title = `Cambiar el ${day}`;
+  // El día de verdad para el aviso: la 01:00 de la noche del jueves ya es viernes.
+  const newDay = minute === null ? day : formatDayShort(localDate(instantAt(t.date, minute, tz).toISOString(), tz));
 
   if (save.isSuccess)
     return (
       <Sheet title={title} onClose={onClose}>
         <NotifyChange
-          title={`Listo: el ${day} va a las ${toTime(minute!)} en ${court?.name ?? 'la cancha'}`}
+          title={`Listo: ${newDay === day ? `el ${day} va` : `la del ${day} pasa al ${newDay}`} a las ${toTime(minute!)} en ${court?.name ?? 'la cancha'}`}
           customer={t.customer}
           message={dateChangeNotice({
             customerName: t.customer.name,
             clubName: club.data?.name ?? 'el club',
             day,
+            newDay,
             time: toTime(minute!),
             courtName: court?.name ?? 'cancha',
           })}

@@ -35,6 +35,20 @@ const times = (bookings: PanelBooking[], extra: { duration?: number; after?: num
   }).map((t) => `${t.minute / 60}${t.busy ? ' ocupada' : ''}`);
 
 describe('moveTimes', () => {
+  it('en una franja hasta las 2 suma la madrugada de esa noche', () => {
+    const night = { ...court, priceRules: [{ id: 'p', dayOfWeek: 1, startMinute: h(19), endMinute: h(2), price: 1 }] };
+    expect(
+      moveTimes({
+        court: night,
+        target,
+        duration: 60,
+        agenda: { bookings: [] } as unknown as Agenda,
+        timezone: TZ,
+        after: -1,
+      }).map((t) => t.minute / 60),
+    ).toEqual([19, 20, 21, 22, 23, 24, 25]);
+  });
+
   it('marca las horas ocupadas, sin contar su propia reserva ni las canceladas', () => {
     const list = [
       booking('mine', '21:00', '22:00'),
