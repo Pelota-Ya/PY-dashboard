@@ -21,15 +21,66 @@ export const needsAttention = (p: Pick<ClubPlan, 'state' | 'daysLeft'>) =>
 const days = (n: number) => (n === 1 ? '1 día' : `${n} días`);
 const left = (n: number) => (n === 0 ? 'vence hoy' : `${n === 1 ? 'falta' : 'faltan'} ${days(n)}`);
 
-/** Una línea con el estado del plan. */
-export function planSummary(p: Pick<ClubPlan, 'state' | 'dueOn' | 'daysLeft' | 'trialEndsOn'>): string {
-  if (p.state === 'none' || !p.dueOn || p.daysLeft === null) return 'Todavía no hay un plan cargado para tu club.';
-  const due = formatDate(p.dueOn);
-  if (p.state === 'overdue') return `Venció el ${due} · hace ${days(-p.daysLeft)}`;
-  // En prueba con un mes ya pagado, dueOn es el fin de lo pagado, no de la prueba.
-  if (p.state === 'trial' && p.trialEndsOn && p.trialEndsOn !== p.dueOn)
-    return `Prueba gratis hasta el ${formatDate(p.trialEndsOn)} · pagado hasta el ${due}`;
-  return `${p.state === 'trial' ? 'Prueba gratis' : 'Pagado'} hasta el ${due} · ${left(p.daysLeft)}`;
+const dayNum = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86_400_000;
+const short = (d: string) => formatDate(d).slice(0, 5);
+
+export type PlanBadge = { tone: 'ok' | 'warn' | 'bad'; text: string };
+
+/** Píldora de estado arriba de la fecha de vencimiento. */
+export function planBadge(p: Pick<ClubPlan, 'state' | 'dueOn' | 'daysLeft' | 'trialEndsOn'>): PlanBadge | null {
+  if (p.state === 'none' || p.daysLeft === null) return null;
+  if (p.state === 'overdue') return { tone: 'bad', text: 'Vencido' };
+  if (needsAttention(p)) return { tone: 'warn', text: p.daysLeft === 0 ? 'Vence hoy' : `Vence en ${days(p.daysLeft)}` };
+  return { tone: 'ok', text: p.state === 'trial' && p.trialEndsOn === p.dueOn ? 'Prueba gratis' : 'Al día' };
+}
+
+/** Rótulo arriba de la fecha grande. */
+export function planDueLabel(p: Pick<ClubPlan, 'state' | 'dueOn' | 'trialEndsOn'>): string {
+  if (p.state === 'overdue') return 'Venció el';
+  return p.state === 'trial' && p.trialEndsOn === p.dueOn ? 'Prueba gratis hasta el' : 'Pagado hasta el';
+}
+
+/** Línea debajo de la fecha grande. */
+export function planHint(p: Pick<ClubPlan, 'state' | 'daysLeft'>): string {
+  if (p.daysLeft === null) return '';
+  if (p.state === 'overdue') return `Venció hace ${days(-p.daysLeft)}. Pagá el mes para ponerte al día.`;
+  if (needsAttention(p)) return 'Pagá antes de ese día para no cortar las reservas.';
+  return `Tenés Pelota Ya hasta ese día · ${left(p.daysLeft)}`;
+}
+
+export type PlanBar = {
+  /** Fracción (0–1) de la barra que es prueba gratis; el resto es pagado. */
+  trial: number;
+  /** Dónde está hoy (0–1). */
+  now: number;
+  legend: [string, string][];
+};
+
+/** Barra de "abono": desde hoy (o el inicio del período pago) hasta el vencimiento. */
+export function planBar(
+  p: Pick<ClubPlan, 'state' | 'dueOn' | 'daysLeft' | 'trialEndsOn' | 'payments'>,
+): PlanBar | null {
+  if ((p.state !== 'trial' && p.state !== 'active') || !p.dueOn || p.daysLeft === null) return null;
+  const today = addDays(p.dueOn, -p.daysLeft);
+  const paid = (from: string) => ['Pagado', `${short(from)} al ${short(p.dueOn!)}`] as [string, string];
+  if (p.state === 'trial') {
+    const trialEnd = p.trialEndsOn ?? p.dueOn;
+    const total = dayNum(p.dueOn) - dayNum(today) + 1;
+    const legend: [string, string][] = [['Prueba gratis', `hasta ${short(trialEnd)}`]];
+    if (trialEnd < p.dueOn) legend.push(paid(addDays(trialEnd, 1)));
+    return { trial: (dayNum(trialEnd) - dayNum(today) + 1) / total, now: 0, legend };
+  }
+  // shortcut: la API manda los últimos 12 pagos; si el vigente no está, la barra arranca hoy. Mandar periodFrom vigente si molesta.
+  const start = p.payments.find((x) => x.periodFrom <= today && today < x.periodTo)?.periodFrom ?? today;
+  const total = dayNum(p.dueOn) - dayNum(start) + 1;
+  return {
+    trial: 0,
+    now: (dayNum(today) - dayNum(start)) / total,
+    legend: [
+      ['Pagado desde', short(start)],
+      ['Vence', short(p.dueOn)],
+    ],
+  };
 }
 
 /** Texto corto del aviso del layout. */

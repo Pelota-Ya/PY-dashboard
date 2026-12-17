@@ -61,6 +61,12 @@ export function formatDayLong(date: string): string {
   return `${WEEKDAYS_LONG[dow]} ${d} de ${MONTHS[m - 1]}`;
 }
 
+/** "17 feb 2027" */
+export function formatDateMedium(date: string): string {
+  const { y, m, d } = parts(date);
+  return `${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`;
+}
+
 /** Fecha local YYYY-MM-DD de un instante en la zona del club. */
 export function localDate(iso: string, tz: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(

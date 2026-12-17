@@ -54,6 +54,7 @@
   --color-warning-ink: var(--warning-ink);
   --color-warning-soft: var(--warning-soft);
   --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-ink: var(--destructive-ink);
   --color-heat-full-fg: var(--heat-full-fg);
   --color-surface-dark: var(--surface-dark);
   --color-on-dark-muted: var(--on-dark-muted);
