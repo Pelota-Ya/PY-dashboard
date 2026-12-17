@@ -96,8 +96,9 @@ export function Heatmap({ cells }: { cells: StatsHeatCell[] }) {
         onBlur={() => setHovered(null)}
         style={{ background: heatColor(c.occupancy ?? 0) }}
         className={cn(
-          'min-w-0 rounded-[4px] text-[11px] font-bold tabular-nums outline-none hover:ring-2 hover:ring-foreground focus-visible:ring-2 focus-visible:ring-foreground',
-          withValue ? 'h-8' : 'h-7',
+          // El ::after suma la separación entre cuadritos al área táctil: no quedan huecos donde el toque se pierda.
+          'relative min-w-0 rounded-[4px] text-[11px] font-bold tabular-nums outline-none hover:ring-2 hover:ring-foreground focus-visible:ring-2 focus-visible:ring-foreground after:absolute after:-inset-[1.5px]',
+          withValue ? 'h-8' : 'h-11',
           heatIsDark(c.occupancy ?? 0) ? 'text-heat-full-fg' : 'text-foreground',
           picked?.cell === c && 'ring-3 ring-accent ring-offset-1 ring-offset-foreground',
         )}
@@ -105,7 +106,7 @@ export function Heatmap({ cells }: { cells: StatsHeatCell[] }) {
         {withValue && Math.round((c.occupancy ?? 0) * 100)}
       </button>
     ) : (
-      <span key={key} aria-hidden className={cn('h-7 rounded-[4px]', CLOSED)} />
+      <span key={key} aria-hidden className={cn('h-11 rounded-[4px] md:h-8', CLOSED)} />
     );
 
   return (
@@ -113,12 +114,12 @@ export function Heatmap({ cells }: { cells: StatsHeatCell[] }) {
       {/* Con teclado, el mapa son decenas de cuadritos: se puede saltar al detalle y a lo que sigue. */}
       <a
         href="#heatmap-end"
-        className="sr-only rounded-lg bg-foreground px-3 py-2 text-sm font-semibold text-background focus:not-sr-only focus:mb-2 focus:inline-block focus:px-3 focus:py-2"
+        className="sr-only rounded-lg bg-foreground text-sm font-semibold text-background focus:not-sr-only focus:mb-2 focus:inline-flex focus:min-h-11 focus:items-center focus:px-3"
       >
         Saltar el mapa
       </a>
       {/* Celular: días en columnas, horas en filas */}
-      <div className="grid gap-[3px] md:hidden" style={{ gridTemplateColumns: `3.2em repeat(7, 1fr)` }}>
+      <div className="-mx-2 grid grid-cols-[max-content_repeat(7,minmax(0,1fr))] gap-[3px] md:hidden">
         <span />
         {rows.map((r) => (
           <span key={r.dayOfWeek} className="text-center text-xs font-semibold text-muted-foreground">
