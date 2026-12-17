@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { AgendaMonth } from '@/components/agenda/agenda-month';
 import { AgendaView } from '@/components/agenda/agenda-view';
 import { AgendaWeek } from '@/components/agenda/agenda-week';
+import { BlockRangeButton } from '@/components/agenda/block-range-button';
 import { LoadError } from '@/components/agenda/load-error';
 import { RangeNav } from '@/components/agenda/range-nav';
 import { RangeSwitch } from '@/components/agenda/range-switch';
@@ -41,7 +42,16 @@ export function AgendaPage({ clubId }: { clubId: string }) {
   };
 
   if (range === 'dia') {
-    return <AgendaView clubId={clubId} switcher={<RangeSwitch value={range} onChange={switchTo} compact />} />;
+    return (
+      <AgendaView
+        clubId={clubId}
+        switcher={
+          <RangeSwitch value={range} onChange={switchTo} compact>
+            <BlockRangeButton clubId={clubId} date={fecha ?? today} />
+          </RangeSwitch>
+        }
+      />
+    );
   }
 
   const date = readRangeDate(fecha, today, range);
@@ -65,7 +75,9 @@ export function AgendaPage({ clubId }: { clubId: string }) {
           onToday={() => go(range, today, 'replace')}
         />
       </header>
-      <RangeSwitch value={range} onChange={switchTo} />
+      <RangeSwitch value={range} onChange={switchTo}>
+        <BlockRangeButton clubId={clubId} date={date} />
+      </RangeSwitch>
       {club.error ? (
         <LoadError message={club.error.message} onRetry={() => club.refetch()} />
       ) : range === 'semana' ? (
