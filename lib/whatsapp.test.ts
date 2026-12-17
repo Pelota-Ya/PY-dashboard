@@ -72,5 +72,8 @@ describe('cambios de un turno fijo', () => {
     expect(dateChangeNotice({ ...who, day: 'lun 21/12' })).toBe(
       'Hola Juan, te escribimos de Club Los Aromos. Solo por esta vez, tu turno del lun 21/12 va a las 22:00 en Cancha 2. Los demás siguen igual.',
     );
+    expect(dateChangeNotice({ ...who, day: 'lun 21/12', newDay: 'mar 22/12', time: '01:00' })).toBe(
+      'Hola Juan, te escribimos de Club Los Aromos. Solo por esta vez, tu turno del lun 21/12 pasa al mar 22/12 a las 01:00 en Cancha 2. Los demás siguen igual.',
+    );
   });
 });

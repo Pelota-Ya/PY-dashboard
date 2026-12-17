@@ -36,7 +36,7 @@ export function jornadaOf(court: Pick<PanelCourt, 'priceRules'>, startsAt: strin
 /**
  * A qué horas se puede pasar un turno ese día en esa cancha, y cuáles están ocupadas por otro turno o un bloqueo.
  * Incluye la hora que tiene ahora (mismo día y cancha) aunque no caiga en la grilla. `after`: las de antes (hoy) no se
- * ofrecen. `overnight`: suma la madrugada de las franjas nocturnas (minutos desde 1440; un turno fijo no los admite). Es una ayuda para elegir: la última palabra la tiene la API.
+ * ofrecen. `overnight`: suma la madrugada de las franjas nocturnas (minutos desde 1440; una regla de turno fijo no los admite, una sola fecha sí). Es una ayuda para elegir: la última palabra la tiene la API.
  */
 export function freeTimes({
   court,
