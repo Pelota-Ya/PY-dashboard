@@ -48,9 +48,39 @@ export function cancelNoticeMany(t: {
 }): string {
   if (t.turns.length === 1) return cancelNotice('cancelled', { ...t, ...t.turns[0] });
   const hi = greeting(t.customerName, t.clubName);
-  const list = t.turns.map((x) => `del ${x.day} a las ${x.time} en la ${x.courtName}`);
-  const turns = `${list.slice(0, -1).join(', ')} y ${list[list.length - 1]}`;
-  return `${hi} Tuvimos que cancelar tus turnos ${turns}. Disculpá las molestias. Si querés, te buscamos otros horarios.`;
+  return `${hi} Tuvimos que cancelar tus turnos ${turnList(t.turns)}. Disculpá las molestias. Si querés, te buscamos otros horarios.`;
+}
+
+/** "del mar 1/12 a las 21:00 en la Cancha 2 y del jue 3/12 a las 20:00 en la Cancha 1" */
+function turnList(turns: { day: string; time: string; courtName: string }[]): string {
+  const list = turns.map((x) => `del ${x.day} a las ${x.time} en la ${x.courtName}`);
+  return list.length === 1 ? list[0] : `${list.slice(0, -1).join(', ')} y ${list.at(-1)}`;
+}
+
+/**
+ * Se terminó el turno fijo del jugador (se borró la cancha): lo dice así, sin listar cada fecha, para que no entienda
+ * que la semana siguiente vuelve a jugar. Si además tenía turnos sueltos, van en el mismo mensaje.
+ */
+export function recurringEndedNotice(t: {
+  customerName: string;
+  clubName: string;
+  /** `weekday` en plural ("martes", "sábados"); `from`, la primera fecha que ya no se juega ("mar 22/12"). */
+  ended: { weekday: string; time: string; courtName: string; from: string }[];
+  turns: { day: string; time: string; courtName: string }[];
+}): string {
+  const one = t.ended.length === 1;
+  const slots = t.ended.map(
+    (e) => `de los ${e.weekday} a las ${e.time} en la ${e.courtName}${one ? '' : ` (desde el ${e.from})`}`,
+  );
+  const list = one ? slots[0] : `${slots.slice(0, -1).join(', ')} y ${slots.at(-1)}`;
+  const loose = t.turns.length
+    ? ` También cancelamos ${t.turns.length === 1 ? 'tu turno' : 'tus turnos'} ${turnList(t.turns)}.`
+    : '';
+  return (
+    `${greeting(t.customerName, t.clubName)} Tuvimos que dar de baja ${one ? 'tu turno fijo' : 'tus turnos fijos'} ${list}, ` +
+    `así que ya no ${one ? `corre desde el ${t.ended[0].from}` : 'corren'}.${loose} Disculpá las molestias. ` +
+    `Si querés, te buscamos ${one && !loose ? 'otro horario' : 'otros horarios'}.`
+  );
 }
 
 /** Datos del pedido de turno fijo para el mensaje, ya en la zona del club ("martes", "21:00", "mar 8/12"). */

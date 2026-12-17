@@ -6,12 +6,14 @@ import { Sheet } from '@/components/sheet';
 import { Button, buttonVariants } from '@/components/ui-pasto';
 import { formatDayShort, formatTime, localDate } from '@/lib/format';
 import { groupByPhone, type PlayerToNotify } from '@/lib/notify-players';
-import { cancelNoticeMany, whatsappUrl } from '@/lib/whatsapp';
+import { weekdayPlural } from '@/lib/recurring';
+import { cancelNoticeMany, recurringEndedNotice, whatsappUrl } from '@/lib/whatsapp';
 
 /**
  * Después de cancelar varios turnos de una vez (borrar una cancha, "Bloquear varios"): un WhatsApp con el mensaje
- * escrito para cada jugador, con todos sus turnos juntos. La lista no se puede volver a ver, así que cerrar con
- * avisos pendientes pide confirmar. Si el nombre del club no cargó, el mensaje dice "del club".
+ * escrito para cada jugador, con todos sus turnos juntos (un turno fijo que se termina va en una sola línea). La lista
+ * no se puede volver a ver, así que cerrar con avisos pendientes pide confirmar. Si el nombre del club no cargó, el
+ * mensaje dice "del club".
  */
 export function NotifyPlayersSheet({
   players,
@@ -32,7 +34,7 @@ export function NotifyPlayersSheet({
     if (pending && !window.confirm(`${left} y la lista no se puede volver a ver. ¿Cerrar igual?`)) return;
     onClose();
   };
-  const when = (iso: string) => `${formatDayShort(localDate(iso, timezone))} · ${formatTime(iso, timezone)}`;
+  const day = (iso: string) => formatDayShort(localDate(iso, timezone));
   return (
     <Sheet title="Avisá a los jugadores" onClose={close}>
       <p className="text-sm text-muted-foreground">
@@ -40,26 +42,35 @@ export function NotifyPlayersSheet({
       </p>
       <ul className="mt-3 flex flex-col divide-y">
         {groups.map((g) => {
+          const who = { customerName: g.name, clubName };
+          const turns = g.turns.map((t) => ({
+            day: day(t.startsAt),
+            time: formatTime(t.startsAt, timezone),
+            courtName: t.courtName,
+          }));
+          const ended = g.ended.map((e) => ({
+            weekday: weekdayPlural(e.startsAt, timezone),
+            time: formatTime(e.startsAt, timezone),
+            courtName: e.courtName,
+            from: day(e.startsAt),
+          }));
           const href = whatsappUrl(
             g.phone,
-            cancelNoticeMany({
-              customerName: g.name,
-              clubName,
-              turns: g.turns.map((t) => ({
-                day: formatDayShort(localDate(t.startsAt, timezone)),
-                time: formatTime(t.startsAt, timezone),
-                courtName: t.courtName,
-              })),
-            }),
+            g.ended.length ? recurringEndedNotice({ ...who, ended, turns }) : cancelNoticeMany({ ...who, turns }),
           );
           const done = notified.has(g.phone);
           return (
             <li key={g.phone} className="flex items-center justify-between gap-3 py-2.5">
               <span className="min-w-0">
                 <b className="block truncate">{g.name}</b>
+                {g.ended.map((e, i) => (
+                  <span key={e.id} className="block text-[13px] text-muted-foreground tabular-nums">
+                    Turno fijo · {ended[i].weekday} {ended[i].time} · desde el {ended[i].from}
+                  </span>
+                ))}
                 {g.turns.map((t) => (
                   <span key={t.id} className="block text-[13px] text-muted-foreground tabular-nums">
-                    {when(t.startsAt)} · {t.courtName}
+                    {day(t.startsAt)} · {formatTime(t.startsAt, timezone)} · {t.courtName}
                   </span>
                 ))}
               </span>
