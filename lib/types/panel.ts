@@ -200,7 +200,7 @@ export interface Agenda {
     slots: { startsAt: string; endsAt: string; price: number; free: boolean }[];
   }[];
   bookings: PanelBooking[];
-  /** Fechas de turnos fijos que no se pudieron agendar (chocan con otra reserva o un bloqueo). */
+  /** Fechas de turnos fijos que no se pudieron agendar (chocan con otra reserva). */
   recurringConflicts: {
     id: string;
     recurringBookingId: string;
@@ -257,14 +257,14 @@ export interface CourtInput {
   schedule: ScheduleBlockInput[];
 }
 
-/** Próxima fecha de un turno fijo: agendada, salteada por el club o sin agendar porque chocaba. */
+/** Próxima fecha de un turno fijo: agendada, salteada por el club, tapada por un bloqueo o sin agendar porque chocaba. */
 export interface RecurringUpcoming {
   /** Qué fecha del turno fijo es (YYYY-MM-DD): la que se manda para saltearla o moverla. */
   date: string;
   startsAt: string;
   endsAt: string;
   courtId: string;
-  status: 'booked' | 'skipped' | 'conflict';
+  status: 'booked' | 'skipped' | 'blocked' | 'conflict';
   bookingId: string | null;
   conflictId: string | null;
   /** El encargado cambió solo esta fecha (hora, duración o cancha). */

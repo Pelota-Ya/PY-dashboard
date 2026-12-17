@@ -20,7 +20,7 @@ const up = (date: string, time: string, status: RecurringUpcoming['status']): Re
   courtId: 'c1',
   moved: false,
   status,
-  bookingId: status === 'conflict' ? null : `b-${date}`,
+  bookingId: status === 'conflict' || status === 'blocked' ? null : `b-${date}`,
   conflictId: status === 'conflict' ? `c-${date}` : null,
 });
 const rule = (id: string, dayOfWeek: number, startMinute: number, extra: Partial<RecurringBooking> = {}) =>
@@ -97,6 +97,12 @@ describe('clubMonth', () => {
   it('una salteada lejana se ve salteada aunque esté a meses', () => {
     const r = { ...tuesday21, upcoming: [...tuesday21.upcoming, up('2027-03-09', '21:00', 'skipped')] };
     expect(summary(clubMonth([r], '2027-03', '2026-12-06', TZ), '2027-03-09')).toEqual(['mar21:skipped']);
+  });
+
+  it('una tapada por un bloqueo se ve bloqueada y no cuenta como choque', () => {
+    const r = { ...tuesday21, upcoming: [up('2027-01-12', '21:00', 'blocked')] };
+    expect(summary(clubMonth([r], '2027-01', '2026-12-06', TZ), '2027-01-12')).toEqual(['mar21:blocked']);
+    expect(conflictDates([r], TZ)).toEqual([]);
   });
 
   it('hoy, si ya no está entre las próximas, cuenta como pasado', () => {

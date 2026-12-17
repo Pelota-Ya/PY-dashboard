@@ -9,11 +9,11 @@ export const MAX_DAYS_AHEAD = 366;
 
 /**
  * Estado de un turno fijo en una fecha:
- * - `booked` / `skipped` / `conflict`: lo que dice la API de esa fecha;
+ * - `booked` / `skipped` / `blocked` (la tapa un bloqueo) / `conflict`: lo que dice la API de esa fecha;
  * - `future`: le toca, pero todavía no está agendada (más de 4 semanas): el job la agenda sola;
  * - `past`: le tocaba y ya empezó o pasó.
  */
-export type DateStatus = 'booked' | 'skipped' | 'conflict' | 'future' | 'past';
+export type DateStatus = 'booked' | 'skipped' | 'blocked' | 'conflict' | 'future' | 'past';
 
 export interface DayEntry {
   rule: RecurringBooking;

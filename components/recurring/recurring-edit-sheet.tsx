@@ -117,7 +117,7 @@ export function RecurringEditSheet({
     // `upcoming` llega a 4 semanas: si el cambio empieza después, se calcula su primera fecha.
     const since = fromDate > saved.startsOn ? fromDate : saved.startsOn;
     const from = formatDayShort(
-      saved.upcoming.find((u) => !u.moved && u.status !== 'skipped')?.date ??
+      saved.upcoming.find((u) => !u.moved && u.status !== 'skipped' && u.status !== 'blocked')?.date ??
         nextDates(saved.dayOfWeek, since, saved.endsOn ?? undefined, 1, saved.weeksOfMonth)[0] ??
         fromDate,
     );

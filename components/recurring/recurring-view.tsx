@@ -113,8 +113,8 @@ export function RecurringView({ clubId }: { clubId: string }) {
             <b>
               {conflicts} {plural(conflicts, 'fecha no se pudo agendar', 'fechas no se pudieron agendar')}
             </b>{' '}
-            porque {plural(conflicts, 'choca', 'chocan')} con otra reserva o un bloqueo. Avisale al cliente y, en ese
-            día, tocá <b>Saltear</b> o <b>Ya lo resolví</b>.
+            porque {plural(conflicts, 'choca', 'chocan')} con otra reserva. Avisale al cliente y, en ese día, tocá{' '}
+            <b>Saltear</b> o <b>Ya lo resolví</b>.
             <span className="mt-2 flex flex-wrap gap-2">
               {conflictDates(rules, tz).map((d) => (
                 <Chip

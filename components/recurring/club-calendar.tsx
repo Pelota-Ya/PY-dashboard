@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, CalendarX, ChevronLeft, ChevronRight } from 'lucide-react';
+import { AlertTriangle, Ban, CalendarX, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { DaySheet } from '@/components/recurring/day-sheet';
 import { Button } from '@/components/ui-pasto';
@@ -12,15 +12,17 @@ import { WEEK } from '@/lib/schemas/court';
 import type { RecurringBooking } from '@/lib/types/panel';
 import { cn } from '@/lib/utils';
 
-/** Cómo lo lee el lector de pantalla: cuántos turnos fijos tiene el día y si alguno choca o está salteado. */
+/** Cómo lo lee el lector de pantalla: cuántos turnos fijos tiene el día y si alguno choca, está salteado o lo tapa un bloqueo. */
 function describeDay(d: CalendarDay) {
   const n = d.entries.length;
   const conflicts = d.entries.filter((e) => e.status === 'conflict').length;
   const skipped = d.entries.filter((e) => e.status === 'skipped').length;
+  const blocked = d.entries.filter((e) => e.status === 'blocked').length;
   return [
     `${formatDayLong(d.date)}: ${n} ${plural(n, 'turno fijo', 'turnos fijos')}`,
     conflicts > 0 && `${conflicts} con choque`,
     skipped > 0 && `${skipped} ${plural(skipped, 'salteado', 'salteados')}`,
+    blocked > 0 && `${blocked} con la cancha bloqueada`,
   ]
     .filter(Boolean)
     .join(', ');
@@ -117,9 +119,10 @@ export function ClubCalendar({
 }
 
 function DayCell({ d, isToday, onOpen }: { d: CalendarDay; isToday: boolean; onOpen: () => void }) {
-  const live = d.entries.filter((e) => e.status !== 'skipped' && e.status !== 'past').length;
+  const live = d.entries.filter((e) => ['booked', 'future', 'conflict'].includes(e.status)).length;
   const conflict = d.entries.some((e) => e.status === 'conflict');
   const skipped = d.entries.some((e) => e.status === 'skipped');
+  const blocked = d.entries.some((e) => e.status === 'blocked');
   const base = 'flex h-14 w-full flex-col items-center justify-center gap-0.5 rounded-lg border text-sm md:h-20';
   // Hoy va al final: si no, el borde de los otros estados lo pisa.
   const today = isToday && 'border-2 border-foreground';
@@ -139,13 +142,14 @@ function DayCell({ d, isToday, onOpen }: { d: CalendarDay; isToday: boolean; onO
       )}
     >
       <span>{d.day}</span>
-      <span className="flex items-center gap-0.5 text-[11px] font-semibold" aria-hidden>
+      <span className="flex items-center text-[11px] font-semibold md:gap-0.5" aria-hidden>
         {conflict && !d.isPast ? (
           <AlertTriangle className="size-3.5" />
         ) : (
-          live > 0 && <span className="rounded-full bg-primary px-1.5 text-primary-foreground">{live}</span>
+          live > 0 && <span className="rounded-full bg-primary px-1 text-primary-foreground md:px-1.5">{live}</span>
         )}
-        {skipped && !d.isPast && <CalendarX className="size-3.5 text-muted-foreground" />}
+        {skipped && !d.isPast && <CalendarX className="size-3 text-muted-foreground md:size-3.5" />}
+        {blocked && !d.isPast && <Ban className="size-3 text-muted-foreground md:size-3.5" />}
       </span>
     </button>
   );

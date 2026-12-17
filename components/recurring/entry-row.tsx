@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CalendarCheck, CalendarClock, CalendarX, History, Phone } from 'lucide-react';
+import { AlertTriangle, Ban, CalendarCheck, CalendarClock, CalendarX, History, Phone } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ConfirmBox } from '@/components/recurring/confirm-box';
@@ -26,9 +26,10 @@ const STATUS: Record<DateStatus, { icon: typeof CalendarCheck; text: string; cla
   booked: { icon: CalendarCheck, text: 'Agendado', className: 'text-primary' },
   future: { icon: CalendarClock, text: 'Se agenda solo más cerca de la fecha', className: 'text-muted-foreground' },
   skipped: { icon: CalendarX, text: 'Salteado', className: 'text-muted-foreground' },
+  blocked: { icon: Ban, text: 'No se agenda: la cancha está bloqueada', className: 'text-muted-foreground' },
   conflict: {
     icon: AlertTriangle,
-    text: 'No se agendó: choca con otra reserva o un bloqueo',
+    text: 'No se agendó: choca con otra reserva',
     className: 'text-foreground',
   },
   past: { icon: History, text: 'Ya pasó', className: 'text-muted-foreground' },
@@ -103,7 +104,7 @@ export function EntryRow({
       },
     });
   };
-  const skippable = canSkip && (e.status === 'booked' || e.status === 'future' || e.status === 'conflict');
+  const skippable = canSkip && e.status !== 'skipped' && e.status !== 'past';
   const disabled = pending || locked;
   const { icon: Icon, text, className } = STATUS[e.status];
   const name = e.rule.label ?? e.rule.customer.name;
@@ -155,7 +156,9 @@ export function EntryRow({
               ? 'Se cancela el turno de ese día y el horario queda libre para reservar online.'
               : e.status === 'conflict'
                 ? 'Ese día no se agenda y el aviso del choque se va.'
-                : 'Ese día no se agenda. Si al final vienen, lo podés volver a agendar desde acá.'
+                : e.status === 'blocked'
+                  ? 'Ese día no se agenda, aunque después quites el bloqueo.'
+                  : 'Ese día no se agenda. Si al final vienen, lo podés volver a agendar desde acá.'
           }
           confirmLabel="Sí, saltear"
           pending={skip.isPending}
