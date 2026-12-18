@@ -1,6 +1,8 @@
-import { CloudRain, Hourglass, Repeat, Sparkles, UserX, XCircle } from 'lucide-react';
+import { CloudRain, Hourglass, Play, Repeat, Sparkles, UserX, XCircle } from 'lucide-react';
+import { PaymentPill } from '@/components/payments/payment-pill';
 import { SOURCE_LABEL, type AgendaEntry } from '@/lib/agenda';
 import { formatTime } from '@/lib/format';
+import { isOver, paymentMark } from '@/lib/payments';
 import { cn } from '@/lib/utils';
 
 const BORDER = {
@@ -15,10 +17,12 @@ const CANCELLED = 'border-l-muted-foreground/50 bg-muted text-foreground/80';
 export function EntryCard({
   entry,
   timezone,
+  now,
   onOpen,
 }: {
   entry: Extract<AgendaEntry, { type: 'booking' }>;
   timezone: string;
+  now: Date;
   onOpen: () => void;
 }) {
   const b = entry.booking;
@@ -39,7 +43,7 @@ export function EntryCard({
           <CloudRain className="size-4" aria-hidden /> Bloqueada · {b.blockReason}
         </b>
         <CourtAndTime court={entry.courtName} time={time} />
-        <StatusMarks b={b} />
+        <StatusMarks b={b} now={now} />
       </button>
     );
   }
@@ -75,7 +79,7 @@ export function EntryCard({
           )}
         </span>
         <CourtAndTime court={entry.courtName} time={time} />
-        <StatusMarks b={b} />
+        <StatusMarks b={b} now={now} />
       </button>
     </div>
   );
@@ -94,7 +98,7 @@ function CourtAndTime({ court, time }: { court: string; time: string }) {
 const MARK = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold';
 
 /** Marcas del freno al acaparamiento. Siempre con texto, nunca solo color. */
-function StatusMarks({ b }: { b: Extract<AgendaEntry, { type: 'booking' }>['booking'] }) {
+function StatusMarks({ b, now }: { b: Extract<AgendaEntry, { type: 'booking' }>['booking']; now: Date }) {
   const pending = b.status === 'pending_approval';
   const noShow = b.status === 'no_show';
   const cancelled = b.status === 'cancelled';
@@ -109,7 +113,10 @@ function StatusMarks({ b }: { b: Extract<AgendaEntry, { type: 'booking' }>['book
       </span>
     );
   }
-  if (!pending && !noShow && !isNew) return null;
+  const payment = paymentMark(b, now);
+  const playing =
+    b.kind === 'booking' && b.status === 'confirmed' && Date.parse(b.startsAt) <= now.getTime() && !isOver(b, now);
+  if (!pending && !noShow && !isNew && !payment && !playing) return null;
   return (
     <span className="mt-1.5 flex flex-wrap gap-1.5">
       {pending && (
@@ -121,6 +128,12 @@ function StatusMarks({ b }: { b: Extract<AgendaEntry, { type: 'booking' }>['book
         // Fondo blanco, como "Cancelado": sobre la tarjeta gris, el rojo al 10 % daba 4,02:1.
         <span className={cn(MARK, 'border border-destructive/40 bg-card text-destructive')}>
           <UserX className="size-3" aria-hidden /> No vino
+        </span>
+      )}
+      {payment && <PaymentPill mark={payment} />}
+      {playing && (
+        <span className={cn(MARK, 'bg-secondary text-primary')}>
+          <Play className="size-3" aria-hidden /> En juego
         </span>
       )}
       {isNew && !pending && (

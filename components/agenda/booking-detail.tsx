@@ -11,6 +11,7 @@ import { NotifyCancelled } from '@/components/agenda/notify-cancelled';
 import { CustomerTrustSection } from '@/components/agenda/customer-trust-section';
 import { MoveBookingSheet } from '@/components/agenda/move-booking-sheet';
 import { MoveDateSheet } from '@/components/recurring/move-date-sheet';
+import { PaymentSection } from '@/components/payments/payment-section';
 import { Sheet } from '@/components/sheet';
 import { UnblockGroup } from '@/components/agenda/unblock-group';
 import { TurnSection } from '@/components/turn-timer/turn-section';
@@ -169,6 +170,7 @@ export function BookingDetail({
       ) : (
         <>
           <TurnSection clubId={clubId} booking={b} courtName={courtName} timezone={timezone} />
+          <PaymentSection clubId={clubId} booking={b} timezone={timezone} />
           {b.kind === 'booking' && b.customer?.tier && (
             <CustomerTrustSection
               clubId={clubId}

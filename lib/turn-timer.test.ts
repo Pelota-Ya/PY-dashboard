@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canStart, courtsNow, hasLiveTurns, turnState } from './turn-timer';
+import { NO_PAYMENT } from './payments.fixture';
 import type { Agenda, PanelBooking } from './types/panel';
 
 // Martes 2/12/2026, hora argentina (-03:00).
@@ -30,6 +31,7 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   cancelReason: null,
   submittedName: null,
   nameMismatch: false,
+  ...NO_PAYMENT,
   customer: { id: 'cu', name: 'Martín Gómez', phone: '+5491123456789', tier: 'known', strikes: 0 },
   ...over,
 });

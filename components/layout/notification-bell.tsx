@@ -9,7 +9,9 @@ import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { BurstNotice } from '@/components/layout/burst-notice';
 import { BurstReview } from '@/components/layout/burst-review';
+import { PaymentsNotice } from '@/components/layout/payments-notice';
 import { Button, SectionLabel, Skeleton } from '@/components/ui-pasto';
+import { usePendingPayments } from '@/hooks/use-turn-payments';
 import { localDate } from '@/lib/format';
 import {
   describeNotification,
@@ -59,6 +61,8 @@ export function NotificationBell({
   const data = list.data;
   // La ráfaga cuenta cuando se puede mostrar: sin la hora del club el aviso no se dibuja.
   const unread = (data?.unread ?? 0) + (burst && timezone ? 1 : 0);
+  const payments = usePendingPayments(clubId).data;
+  const owed = payments && payments.count > 0 ? payments : null;
   const news = data?.items.filter((n) => !needsAction(n)) ?? [];
 
   /** Cambia la lista ya mismo. Primero corta la consulta en vuelo, que traería de vuelta lo de antes. */
@@ -189,7 +193,7 @@ export function NotificationBell({
                 />
               )}
               {data && timezone ? (
-                data.items.length === 0 ? (
+                data.items.length === 0 && !owed ? (
                   !burst && (
                     <p className="px-4 py-8 text-center text-sm">
                       No tenés notificaciones. Acá te avisamos cuando entre o se cancele una reserva.
@@ -198,12 +202,15 @@ export function NotificationBell({
                 ) : (
                   groups.map(
                     ([label, items]) =>
-                      items.length > 0 && (
+                      (items.length > 0 || (owed && label === 'Para resolver')) && (
                         <section key={label} aria-label={label} className="not-first:border-t">
                           {label === 'Para resolver' && (
                             <SectionLabel className="px-4 pt-3 pb-1 text-foreground">{label}</SectionLabel>
                           )}
                           <ul className="divide-y">
+                            {owed && label === 'Para resolver' && (
+                              <PaymentsNotice clubId={clubId} pending={owed} onGo={() => onOpenChange(false)} />
+                            )}
                             {items.map((n) => (
                               <Item
                                 key={n.key}

@@ -58,9 +58,20 @@ test('la campana cuenta las nuevas, se apaga al abrirla y deja quitarlas de a un
       .and(page.locator(':focus')),
   ).toHaveCount(1);
 
+  // Los cobros pendientes no son una notificación: quedan hasta que se cobran, y ahí no sale el texto de lista vacía.
+  const expectEmpty = async () => {
+    await expect(
+      popup(page)
+        .getByText(/^No tenés notificaciones/)
+        .or(popup(page).getByRole('link', { name: /^Cobros pendientes/ })),
+    ).toBeVisible();
+    await expect(popup(page).getByRole('button', { name: /^Quitar:/ })).toHaveCount(0);
+  };
   await popup(page).getByRole('button', { name: 'Eliminar todas' }).click();
-  await expect(popup(page).getByText(/^No tenés notificaciones/)).toBeVisible();
+  await expectEmpty();
+  const loaded = page.waitForResponse((r) => r.url().endsWith('/notifications') && r.ok());
   await page.reload();
+  await loaded;
   await bell(page).click();
-  await expect(popup(page).getByText(/^No tenés notificaciones/)).toBeVisible();
+  await expectEmpty();
 });
