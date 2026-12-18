@@ -10,13 +10,13 @@ export const MAX_PRICE = 100_000_000;
 export function pesosSchema(emptyMessage: string) {
   return z
     .string()
-    .refine((v) => !v.includes(','), 'Sin centavos: el precio va en pesos enteros.')
+    .refine((v) => !v.includes(','), 'Sin centavos: van pesos enteros.')
     .transform((v) => v.replace(/[.$\s]/g, ''))
     .pipe(
       z
         .string()
         .min(1, emptyMessage)
-        .regex(/^\d+$/, 'Escribí el precio en números (ej. 38.000).')
+        .regex(/^\d+$/, 'Escribilo en números (ej. 38.000).')
         .transform(Number)
         .refine((p) => p <= MAX_PRICE, 'Hasta $100.000.000.'),
     );

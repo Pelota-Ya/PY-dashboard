@@ -276,6 +276,12 @@
   --error-text: var(--destructive-ink);
 }
 
+/* El botón del aviso ("Deshacer") medía 24px de alto: con el dedo se erraba, y el aviso dura poco. */
+:root [data-sonner-toast][data-styled='true'] [data-button] {
+  height: 44px;
+  padding-inline: 14px;
+}
+
 /* Con una hoja abierta (pantalla completa en el celular) no se ven la navegación ni la barra en vivo: los avisos de
    abajo ("quedó libre · Deshacer") van al borde, no a la mitad de la hoja. Pisa la variable que sonner pone en línea. */
 body:has([aria-modal='true']) [data-sonner-toaster] {
