@@ -66,6 +66,12 @@ export const clubService = {
       method: 'PUT',
       body: JSON.stringify(input),
     }),
+  /** Solo el dueño. Si los cronómetros de esas canchas arrancan solos. Devuelve todas las canchas del club. */
+  setAutoStart: (clubId: string, courtIds: string[], autoStart: boolean) =>
+    api<PanelCourt[]>(`${club(clubId)}/courts/auto-start`, {
+      method: 'PATCH',
+      body: JSON.stringify({ courtIds, autoStart }),
+    }),
   /** Solo el dueño. Qué se pierde si se borra la cancha. */
   courtDeletion: (clubId: string, courtId: string) =>
     api<CourtDeletion>(`${club(clubId)}/courts/${encodeURIComponent(courtId)}/deletion`),
@@ -144,11 +150,11 @@ export const bookingsService = {
     }),
   noShow: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'no-show'),
   attended: (clubId: string, bookingId: string) => bookingAction(clubId, bookingId, 'attended'),
-  /** "Empezó" ahora. Cuenta como "vino". */
-  start: (clubId: string, bookingId: string) =>
+  /** "Empezó" ahora, o a la hora que se indique. Cuenta como "vino". */
+  start: (clubId: string, bookingId: string, startedAt?: string) =>
     api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/start`, {
       method: 'POST',
-      body: '{}',
+      body: JSON.stringify({ startedAt }),
     }),
   /** Deshace "Empezó" (se tocó por error). */
   unstart: (clubId: string, bookingId: string) =>

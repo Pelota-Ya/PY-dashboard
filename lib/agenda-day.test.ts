@@ -18,6 +18,7 @@ const court = (id: string, slots: Agenda['courts'][number]['slots'], slotMinutes
   name: id,
   sportCode: 'futbol5',
   slotMinutes,
+  autoStart: false,
   slots,
 });
 const booking = (over: Partial<PanelBooking>) =>

@@ -32,6 +32,7 @@ import { agendaDayGrid } from '@/lib/agenda-day';
 import { readDate } from '@/lib/agenda-url';
 import { freePrefill } from '@/lib/agenda-week';
 import { formatDayShort, formatPrice } from '@/lib/format';
+import { nextOnCourt } from '@/lib/turn-timer';
 import { cn } from '@/lib/utils';
 
 /**
@@ -257,6 +258,8 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
           booking={detail}
           courtName={a.courts.find((c) => c.id === detail.courtId)?.name ?? INACTIVE_COURT}
           timezone={tz}
+          autoStart={!!a.courts.find((c) => c.id === detail.courtId)?.autoStart}
+          next={nextOnCourt(a.bookings, detail)}
           onClose={() => setDetailId(null)}
         />
       )}

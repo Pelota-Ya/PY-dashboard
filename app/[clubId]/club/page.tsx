@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CreditCard } from 'lucide-react';
 import { use } from 'react';
 import { ClubLinkSkeleton, CourtsSkeleton, WebBookingsSkeleton } from '@/components/club/club-skeleton';
+import { AutoStartSection } from '@/components/club/auto-start-section';
 import { CourtsSection } from '@/components/club/courts-section';
 import { TeamSection } from '@/components/club/team-section';
 import { WebBookingsSettings } from '@/components/club/web-bookings-settings';
@@ -12,7 +13,7 @@ import { ButtonLink, Card, SectionLabel } from '@/components/ui-pasto';
 import { useClubRole } from '@/hooks/use-club-role';
 import { clubService } from '@/lib/services/panel.service';
 
-/** Datos del club, freno a reservas falsas, canchas y precios (el dueño los edita), equipo (solo el dueño) y la cuenta. */
+/** Datos del club, cronómetros por cancha, freno a reservas falsas, canchas y precios (el dueño los edita), equipo (solo el dueño) y la cuenta. */
 export default function ClubPage({ params }: { params: Promise<{ clubId: string }> }) {
   const { clubId } = use(params);
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
@@ -31,6 +32,7 @@ export default function ClubPage({ params }: { params: Promise<{ clubId: string 
           </p>
         </Card>
       )}
+      <AutoStartSection clubId={clubId} role={me.role} roleLoading={me.isLoading} />
       {club.data && !me.isLoading && (
         <>
           <SectionLabel>Reservas por la web</SectionLabel>
