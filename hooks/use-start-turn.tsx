@@ -9,6 +9,9 @@ import { formatPrice } from '@/lib/format';
 import type { PanelBooking } from '@/lib/types/panel';
 
 type StartVars = { booking: PanelBooking; courtName: string };
+/** `startedAt`: a qué hora empezaron, si no es ahora. */
+type StartAtVars = StartVars & { startedAt?: string };
+type UnstartVars = { booking: PanelBooking; auto?: boolean };
 /** `onCharge`: si quedó plata por cobrar, el aviso lo dice y ofrece "Cobrar". */
 type EndVars = StartVars & { onCharge?: (b: PanelBooking) => void };
 
@@ -27,16 +30,16 @@ export function useStartTurn(clubId: string) {
   };
 
   const unstart = useMutation({
-    mutationFn: (b: PanelBooking) => bookingsService.unstart(clubId, b.id),
-    onSuccess: (b) => {
+    mutationFn: ({ booking }: UnstartVars) => bookingsService.unstart(clubId, booking.id),
+    onSuccess: (b, { auto }) => {
       patch(b);
-      toast.success('Listo, el turno vuelve a esperar');
+      toast.success(auto ? 'Listo, cuenta desde la hora reservada' : 'Listo, el turno vuelve a esperar');
     },
     onError: (e: Error) => toast.error(e.message),
   });
 
   const start = useMutation({
-    mutationFn: ({ booking }: StartVars) => bookingsService.start(clubId, booking.id),
+    mutationFn: ({ booking, startedAt }: StartAtVars) => bookingsService.start(clubId, booking.id, startedAt),
     onSettled: () => {
       busy.current = false;
     },
@@ -61,13 +64,20 @@ export function useStartTurn(clubId: string) {
     onSuccess: (b, v) => {
       patch(b);
       const { onCharge } = v;
-      const undo = { label: 'Deshacer', onClick: () => unend.mutate(b) };
+      // Había arrancado solo: "Terminó" guardó también el inicio. Se sacan las dos marcas, si no quedaría como "vino".
+      const undo = {
+        label: 'Deshacer',
+        onClick: () => (v.booking.startedAt ? unend.mutate(b) : unstart.mutate({ booking: b, auto: true })),
+      };
       const owes = !!onCharge && !!b.paymentStatus && b.dueAmount > 0;
-      toast.success(owes ? `${v.courtName} libre. Falta cobrar ${formatPrice(b.dueAmount)}` : `${v.courtName} quedó libre`, {
-        ...(owes ? { action: { label: 'Cobrar', onClick: () => onCharge(b) }, cancel: undo } : { action: undo }),
-        duration: 8_000,
-        toasterId: 'bottom',
-      });
+      toast.success(
+        owes ? `${v.courtName} libre. Falta cobrar ${formatPrice(b.dueAmount)}` : `${v.courtName} quedó libre`,
+        {
+          ...(owes ? { action: { label: 'Cobrar', onClick: () => onCharge(b) }, cancel: undo } : { action: undo }),
+          duration: 8_000,
+          toasterId: 'bottom',
+        },
+      );
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -78,12 +88,13 @@ export function useStartTurn(clubId: string) {
       busy.current = true;
       end.mutate(v);
     },
-    start: (v: StartVars) => {
+    start: (v: StartAtVars) => {
       if (busy.current) return;
       busy.current = true;
       start.mutate(v);
     },
-    unstart: (b: PanelBooking) => unstart.mutate(b),
+    /** `auto`: en una cancha automática, el contador vuelve a la hora reservada. */
+    unstart: (booking: PanelBooking, auto = false) => unstart.mutate({ booking, auto }),
     unend: (b: PanelBooking) => unend.mutate(b),
     pending: start.isPending || unstart.isPending || end.isPending || unend.isPending,
   };

@@ -11,6 +11,7 @@ import { useDayAgenda } from '@/hooks/use-day-agenda';
 import { useNow } from '@/hooks/use-now';
 import { useStartTurn } from '@/hooks/use-start-turn';
 import { chargeHref } from '@/lib/payments';
+import { nextOnCourt } from '@/lib/turn-timer';
 import type { PanelBooking } from '@/lib/types/panel';
 
 /** Sección Cronómetros: el contador del turno de cada cancha, ahora. */
@@ -63,12 +64,14 @@ export function TimersView({ clubId }: { clubId: string }) {
           disabled={turn.pending}
         />
       )}
-      {detail && (
+      {detail && a && (
         <BookingDetail
           clubId={clubId}
           booking={detail}
           courtName={courtName(detail)}
           timezone={tz}
+          autoStart={!!a.courts.find((c) => c.id === detail.courtId)?.autoStart}
+          next={nextOnCourt(a.bookings, detail)}
           onClose={() => setDetailId(null)}
         />
       )}

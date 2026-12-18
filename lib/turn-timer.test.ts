@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canStart, courtsNow, hasLiveTurns, turnState } from './turn-timer';
+import { canStart, courtsNow, hasLiveTurns, lateStart, turnState } from './turn-timer';
 import { NO_PAYMENT } from './payments.fixture';
 import type { Agenda, PanelBooking } from './types/panel';
 
@@ -35,7 +35,14 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   customer: { id: 'cu', name: 'Martín Gómez', phone: '+5491123456789', tier: 'known', strikes: 0 },
   ...over,
 });
-const court = (id: string, name: string) => ({ id, name, sportCode: 'futbol5', slotMinutes: 60, slots: [] });
+const court = (id: string, name: string, autoStart = false) => ({
+  id,
+  name,
+  sportCode: 'futbol5',
+  slotMinutes: 60,
+  autoStart,
+  slots: [],
+});
 
 describe('turnState', () => {
   it('recién pasado muestra +1, nunca +0', () => {
@@ -159,5 +166,63 @@ describe('hasLiveTurns', () => {
     };
     expect(hasLiveTurns(agenda, new Date(at('23:30').getTime() + 35 * 60_000))).toBe(true);
     expect(hasLiveTurns(agenda, new Date(at('23:30').getTime() + 3 * 3600_000))).toBe(false);
+  });
+});
+
+describe('cancha automática', () => {
+  const next = booking({ id: 'n', startsAt: iso('22:00'), endsAt: iso('23:00') });
+  const agenda = (...bookings: PanelBooking[]): Agenda => ({
+    date: '2026-12-02',
+    timezone: 'America/Argentina/Buenos_Aires',
+    courts: [court('c1', 'Cancha 1', true)],
+    bookings,
+    recurringConflicts: [],
+  });
+
+  it('arranca sola a la hora reservada, ni antes ni después', () => {
+    expect(turnState(booking({}), at('20:59'), null, true)).toEqual({ kind: 'waiting', late: -1 });
+    expect(turnState(booking({}), at('21:00'), null, true)).toMatchObject({ kind: 'playing', left: 60 });
+    expect(turnState(booking({}), at('21:56'), null, true)).toMatchObject({ kind: 'soon', left: 4 });
+    expect(turnState(booking({ status: 'no_show' }), at('21:10'), null, true)).toBeNull();
+    expect(turnState(booking({ status: 'pending_approval' }), at('21:10'), null, true)).toBeNull();
+  });
+
+  it('al terminar queda libre o sigue el próximo, nunca "pasado"', () => {
+    expect(turnState(booking({}), at('22:00'), null, true)).toBeNull();
+    expect(turnState(booking({ startedAt: iso('21:00') }), at('22:04'), null, true)).toBeNull();
+    const [row] = courtsNow(agenda(booking({}), next), at('22:00'));
+    expect(row.current).toMatchObject({ booking: { id: 'n' }, state: { kind: 'playing', left: 60 } });
+  });
+
+  it('si empezaron más tarde juega completo, y el que sigue ya arrancó solo', () => {
+    const late = booking({ startedAt: iso('21:12') });
+    const [row] = courtsNow(agenda(late, next), at('22:05'));
+    expect(row).toMatchObject({
+      current: { booking: { id: 'b' }, state: { left: 7, overlap: 12 } },
+      nextStartable: false,
+    });
+    expect(courtsNow(agenda(late, next), at('22:12'))[0].current?.booking.id).toBe('n');
+  });
+
+  it('un turno que arrancó solo cuenta como en vivo hasta que termina', () => {
+    expect(hasLiveTurns(agenda(booking({})), at('21:30'))).toBe(true);
+    expect(hasLiveTurns(agenda(booking({ startedAt: iso('21:00') })), at('22:01'))).toBe(false);
+  });
+});
+
+describe('lateStart', () => {
+  const tz = 'America/Argentina/Buenos_Aires';
+  it('solo acepta una hora entre el inicio reservado y ahora', () => {
+    expect(lateStart(booking({}), '21:12', at('21:20'), tz)).toEqual(at('21:12'));
+    expect(lateStart(booking({}), '21:21', at('21:20'), tz)).toBeNull();
+    expect(lateStart(booking({}), '20:59', at('21:20'), tz)).toBeNull();
+    expect(lateStart(booking({}), '', at('21:20'), tz)).toBeNull();
+  });
+
+  it('un turno de 23:30 a 00:30 pudo empezar a las 00:05 del otro día', () => {
+    const b = booking({ startsAt: iso('23:30'), endsAt: '2026-12-03T03:30:00.000Z' });
+    const now = new Date('2026-12-03T03:10:00.000Z');
+    expect(lateStart(b, '00:05', now, tz)?.toISOString()).toBe('2026-12-03T03:05:00.000Z');
+    expect(lateStart(b, '23:40', now, tz)).toEqual(at('23:40'));
   });
 });

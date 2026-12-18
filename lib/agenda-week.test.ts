@@ -50,6 +50,7 @@ const court = (id: string, slots: AgendaDay['courts'][number]['slots'], slotMinu
   name: id === 'c1' ? 'Cancha 1' : 'Cancha 2',
   sportCode: 'futbol5',
   slotMinutes,
+  autoStart: false,
   slots,
 });
 

@@ -44,6 +44,7 @@ const agenda: Agenda = {
       name: 'Cancha 1',
       sportCode: 'futbol5',
       slotMinutes: 60,
+      autoStart: false,
       slots: [
         { startsAt: '2026-12-01T23:00:00.000Z', endsAt: '2026-12-02T00:00:00.000Z', price: 38000, free: false },
         { startsAt: '2026-12-02T00:00:00.000Z', endsAt: '2026-12-02T01:00:00.000Z', price: 38000, free: true },
@@ -54,6 +55,7 @@ const agenda: Agenda = {
       name: 'Cancha 2',
       sportCode: 'futbol5',
       slotMinutes: 60,
+      autoStart: false,
       slots: [{ startsAt: '2026-12-01T23:00:00.000Z', endsAt: '2026-12-02T00:00:00.000Z', price: 38000, free: false }],
     },
   ],
@@ -159,6 +161,7 @@ describe('fullHours', () => {
     name: id,
     sportCode: 'futbol5',
     slotMinutes: 60,
+    autoStart: false,
     slots,
   });
   // 20:00 y 21:00 en Buenos Aires (UTC-3).
