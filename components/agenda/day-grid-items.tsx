@@ -1,9 +1,11 @@
 import { CloudRain, Hourglass, Plus, UserX } from 'lucide-react';
 import { BLOCK, SOURCE } from '@/components/agenda/week-items';
+import { PaymentPill } from '@/components/payments/payment-pill';
 import type { GridY } from '@/components/week/time-grid';
 import { closedRanges, sideBySide } from '@/lib/agenda-day';
 import type { AgendaWeekDay, WeekBlock, WeekFree } from '@/lib/agenda-week';
 import { formatPrice, formatTime } from '@/lib/format';
+import { paymentMark } from '@/lib/payments';
 import { cn } from '@/lib/utils';
 
 /** Un bloqueo cortado a los 15 minutos igual tiene que poder leerse y tocarse. */
@@ -96,7 +98,14 @@ function BookingBlock({
   const mark = !isBlock && b.source === 'recurring' ? ` Fijo${b.moved ? ' · cambiado' : ''}` : '';
   const what = isBlock ? 'bloqueo' : source.label;
   const isNew = b.source === 'web' && b.customerTier === 'new';
-  const status = pending ? ', pendiente de aprobar' : noShow ? ', no vino' : '';
+  const payment = paymentMark(b, new Date());
+  const status = pending
+    ? ', pendiente de aprobar'
+    : noShow
+      ? ', no vino'
+      : payment
+        ? `, ${payment.long.toLowerCase()}`
+        : '';
   return (
     <button
       type="button"
@@ -107,8 +116,8 @@ function BookingBlock({
         isBlock ? BLOCK : source.className,
         pending && 'border-dashed border-warning bg-warning-soft',
         noShow && 'border-l-muted-foreground bg-card',
-        // Atenuado sin opacity (bajaba el contraste del texto): el turno ya terminó.
-        past && 'grayscale',
+        // Atenuado sin opacity (bajaba el contraste del texto): el turno ya terminó. El que debe queda en color.
+        past && (!payment || payment.tone === 'paid') && 'grayscale',
       )}
       style={{
         top: y(block.from) + 1,
@@ -121,11 +130,17 @@ function BookingBlock({
         <Icon className="size-3.5 shrink-0" aria-hidden />
         <span className={cn('truncate', noShow && 'line-through')}>{title}</span>
       </span>
-      <span className="w-full truncate text-xs leading-tight tabular-nums">
-        {pending ? `Sin confirmar · ${start}` : noShow ? `No vino · ${start}` : `${start}–${end}`}
-        {b.moved && ' · cambiado'}
-        {isNew && ' · nuevo'}
-      </span>
+      {payment ? (
+        <span className="mt-0.5 flex w-full items-center gap-1 text-xs leading-tight tabular-nums">
+          {start} <PaymentPill mark={payment} short />
+        </span>
+      ) : (
+        <span className="w-full truncate text-xs leading-tight tabular-nums">
+          {pending ? `Sin confirmar · ${start}` : noShow ? `No vino · ${start}` : `${start}–${end}`}
+          {b.moved && ' · cambiado'}
+          {isNew && ' · nuevo'}
+        </span>
+      )}
     </button>
   );
 }

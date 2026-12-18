@@ -1,6 +1,7 @@
 'use client';
 
 import { useKeptBooking } from '@/hooks/use-kept-booking';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { BookingDetail } from '@/components/agenda/booking-detail';
 import { LoadError } from '@/components/agenda/load-error';
@@ -9,6 +10,7 @@ import { Skeleton } from '@/components/ui-pasto';
 import { useDayAgenda } from '@/hooks/use-day-agenda';
 import { useNow } from '@/hooks/use-now';
 import { useStartTurn } from '@/hooks/use-start-turn';
+import { chargeHref } from '@/lib/payments';
 import type { PanelBooking } from '@/lib/types/panel';
 
 /** Sección Cronómetros: el contador del turno de cada cancha, ahora. */
@@ -18,6 +20,7 @@ export function TimersView({ clubId }: { clubId: string }) {
   const [detailId, setDetailId] = useState<string | null>(null);
   const now = useNow(15_000);
   const turn = useStartTurn(clubId);
+  const router = useRouter();
   const a = agenda.data;
   const detail = useKeptBooking(
     detailId,
@@ -50,7 +53,13 @@ export function TimersView({ clubId }: { clubId: string }) {
           now={now}
           onOpen={(b) => setDetailId(b.id)}
           onStart={(b) => turn.start({ booking: b, courtName: courtName(b) })}
-          onEnd={(b) => turn.end({ booking: b, courtName: courtName(b) })}
+          onEnd={(b) =>
+            turn.end({
+              booking: b,
+              courtName: courtName(b),
+              onCharge: (ended) => router.push(chargeHref(clubId, ended.id)),
+            })
+          }
           disabled={turn.pending}
         />
       )}

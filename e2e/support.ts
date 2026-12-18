@@ -13,6 +13,8 @@ export type E2EState = {
   owner: { email: string; password: string };
   /** Cliente con 2 faltazos recientes. */
   strikesCustomer: { name: string };
+  /** Cliente con dos turnos de días anteriores sin cobrar: $30.000 en Cancha 1 y $24.000 en Pádel 1. */
+  debtCustomer: { name: string };
 };
 export const seed = (): E2EState => JSON.parse(readFileSync(STATE_FILE, 'utf8'));
 

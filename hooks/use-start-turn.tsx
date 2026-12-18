@@ -5,9 +5,12 @@ import { useRef } from 'react';
 import { toast } from 'sonner';
 import { bookingsService } from '@/lib/services/panel.service';
 import { type AgendaCache, patchBooking } from '@/lib/agenda-cache';
+import { formatPrice } from '@/lib/format';
 import type { PanelBooking } from '@/lib/types/panel';
 
 type StartVars = { booking: PanelBooking; courtName: string };
+/** `onCharge`: si quedó plata por cobrar, el aviso lo dice y ofrece "Cobrar". */
+type EndVars = StartVars & { onCharge?: (b: PanelBooking) => void };
 
 /**
  * "Empezó", "Terminó" y sus deshacer. "Empezó" no muestra aviso (se saca desde el detalle: "No empezó"); "Terminó" sí,
@@ -51,14 +54,17 @@ export function useStartTurn(clubId: string) {
   });
 
   const end = useMutation({
-    mutationFn: ({ booking }: { booking: PanelBooking; courtName: string }) => bookingsService.end(clubId, booking.id),
+    mutationFn: ({ booking }: EndVars) => bookingsService.end(clubId, booking.id),
     onSettled: () => {
       busy.current = false;
     },
     onSuccess: (b, v) => {
       patch(b);
-      toast.success(`${v.courtName} quedó libre`, {
-        action: { label: 'Deshacer', onClick: () => unend.mutate(b) },
+      const { onCharge } = v;
+      const undo = { label: 'Deshacer', onClick: () => unend.mutate(b) };
+      const owes = !!onCharge && !!b.paymentStatus && b.dueAmount > 0;
+      toast.success(owes ? `${v.courtName} libre. Falta cobrar ${formatPrice(b.dueAmount)}` : `${v.courtName} quedó libre`, {
+        ...(owes ? { action: { label: 'Cobrar', onClick: () => onCharge(b) }, cancel: undo } : { action: undo }),
         duration: 8_000,
         toasterId: 'bottom',
       });
@@ -67,7 +73,7 @@ export function useStartTurn(clubId: string) {
   });
 
   return {
-    end: (v: { booking: PanelBooking; courtName: string }) => {
+    end: (v: EndVars) => {
       if (busy.current) return;
       busy.current = true;
       end.mutate(v);

@@ -7,12 +7,14 @@ export function AgendaList({
   entries,
   date,
   timezone: tz,
+  now,
   onOpen,
   full,
 }: {
   entries: AgendaEntry[];
   date: string;
   timezone: string;
+  now: Date;
   onOpen: (e: AgendaEntry) => void;
   /** Horas en las que no empieza ningún turno libre (`fullHours`): llevan el aviso "Completo". Sin filtro de cancha. */
   full?: Set<string>;
@@ -35,7 +37,7 @@ export function AgendaList({
               <div className="flex flex-col gap-2 md:grid md:grid-cols-2">
                 {list.map((e) =>
                   e.type === 'booking' ? (
-                    <EntryCard key={e.booking.id} entry={e} timezone={tz} onOpen={() => onOpen(e)} />
+                    <EntryCard key={e.booking.id} entry={e} timezone={tz} now={now} onOpen={() => onOpen(e)} />
                   ) : null,
                 )}
               </div>

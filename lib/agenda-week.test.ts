@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { agendaWeekGrid, freePrefill, weekCourts, weekTitle } from './agenda-week';
+import { NO_PAYMENT } from './payments.fixture';
 import type { AgendaDay, AgendaWeek, PanelBooking } from './types/panel';
 
 const TZ = 'America/Argentina/Buenos_Aires'; // UTC-3
@@ -39,6 +40,7 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   cancelReason: null,
   submittedName: null,
   nameMismatch: false,
+  ...NO_PAYMENT,
   customer: { id: 'cu', name: 'Martín', phone: '+5491123456789', tier: 'known', strikes: 0 },
   ...over,
 });
