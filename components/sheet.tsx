@@ -48,7 +48,18 @@ function useBackCloses(closeRef: React.RefObject<() => void>) {
  * En el celular: hoja desde abajo del alto de su contenido, y pantalla completa si el contenido no entra.
  * Desde 768px: diálogo centrado. Esc o tocar afuera cierra; el foco entra al abrir.
  */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({
+  title,
+  onClose,
+  wide,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  /** Dos columnas en la compu. */
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   // El último onClose en un ref: quien la usa suele pasar una función nueva en cada render, y si el efecto dependiera
   // de ella movería el foco en cada tecla (se perdía lo que se tipeaba en el formulario).
@@ -117,7 +128,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative max-h-dvh w-full overflow-y-auto bg-card px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none md:max-h-[92dvh] md:max-w-lg md:rounded-[26px] md:pt-5 md:pb-6 ${full ? '' : 'rounded-t-[26px]'}`}
+        className={`relative max-h-dvh w-full overflow-y-auto bg-card px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] outline-none md:max-h-[92dvh] ${wide ? 'md:max-w-4xl' : 'md:max-w-lg'} md:rounded-[26px] md:pt-5 md:pb-6 ${full ? '' : 'rounded-t-[26px]'}`}
       >
         {/* Fijo en el celular: la hoja ocupa toda la pantalla y la X es la única salida a la vista. */}
         <div className="sticky top-0 z-10 -mx-5 mb-3 flex items-center justify-between gap-3 bg-card px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2 md:static md:mx-0 md:px-0 md:pt-0 md:pb-0">

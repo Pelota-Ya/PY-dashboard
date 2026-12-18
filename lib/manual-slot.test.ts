@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findOverlap, overlapMessage, rangePriceAt, slotPriceAt, withinOpenHours } from './manual-slot';
+import { NO_PAYMENT } from './payments.fixture';
 import type { Agenda, PanelBooking } from './types/panel';
 
 // Martes 1/12 en Argentina (UTC-3): 21:00 local = 00:00 UTC del 2/12.
@@ -32,6 +33,7 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   cancelReason: null,
   submittedName: null,
   nameMismatch: false,
+  ...NO_PAYMENT,
   customer: null,
   ...over,
 });

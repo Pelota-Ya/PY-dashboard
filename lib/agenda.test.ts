@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildEntries, countCancelled, fullHours, hourKey, plural, shortCourtName, summarize } from './agenda';
 import { formatPhone, minutesInDay } from './format';
+import { NO_PAYMENT } from './payments.fixture';
 import type { Agenda, PanelBooking } from './types/panel';
 
 const TZ = 'America/Argentina/Buenos_Aires';
@@ -29,6 +30,7 @@ const booking = (over: Partial<PanelBooking>): PanelBooking => ({
   cancelReason: null,
   submittedName: 'Martín',
   nameMismatch: false,
+  ...NO_PAYMENT,
   customer: { id: 'cu1', name: 'Martín', phone: '+5491123456789', tier: 'known', strikes: 0 },
   ...over,
 });

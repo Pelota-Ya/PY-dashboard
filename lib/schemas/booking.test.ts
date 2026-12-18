@@ -59,9 +59,9 @@ describe('precio del turno manual', () => {
   });
 
   it('rechaza negativos, letras y centavos con un mensaje claro', () => {
-    expect(message('-500')).toBe('Escribí el precio en números (ej. 38.000).');
-    expect(message('abc')).toBe('Escribí el precio en números (ej. 38.000).');
-    expect(message('38000,50')).toBe('Sin centavos: el precio va en pesos enteros.');
+    expect(message('-500')).toBe('Escribilo en números (ej. 38.000).');
+    expect(message('abc')).toBe('Escribilo en números (ej. 38.000).');
+    expect(message('38000,50')).toBe('Sin centavos: van pesos enteros.');
   });
 
   it('tiene un tope', () => {

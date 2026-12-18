@@ -125,6 +125,20 @@ export interface CourtDeletion {
 export type BookingSource = 'web' | 'manual' | 'recurring';
 export type RecurringRequestStatus = 'pending' | 'approved' | 'rejected';
 
+export type PaymentMethod = 'cash' | 'transfer';
+
+export interface TurnPayment {
+  id: string;
+  amount: number;
+  method: PaymentMethod;
+  /** Por cuántos jugadores pagaron. */
+  players: number;
+  at: string;
+  /** Quién lo anotó (null si se borró el usuario). */
+  byName: string | null;
+  voided: { at: string; byName: string | null } | null;
+}
+
 export interface PanelBooking {
   id: string;
   courtId: string;
@@ -161,8 +175,34 @@ export interface PanelBooking {
   submittedName: string | null;
   /** Reservó con un nombre distinto al que el club tiene para ese teléfono. */
   nameMismatch: boolean;
+  /** null si no se cobra: bloqueos, cancelados, "no vino", sin aprobar, sin precio o de antes de que existiera el cobro. */
+  paymentStatus: 'unpaid' | 'partial' | 'paid' | null;
+  /** Cuántos juegan, y cuántos es lo normal en el deporte de la cancha. */
+  players: number;
+  usualPlayers: number;
+  paidAmount: number;
+  paidPlayers: number;
+  dueAmount: number;
+  playersLeft: number;
+  /** Cuánto pagan 1, 2… `playersLeft` jugadores: lo calcula la API. */
+  playerAmounts: number[];
+  payments: TurnPayment[];
   /** tier y strikes: nivel y "no vino" vigentes HOY. */
   customer: { id: string; name: string; phone: string; tier: CustomerTier | null; strikes: number | null } | null;
+}
+
+interface PendingGroup {
+  count: number;
+  total: number;
+  items: PanelBooking[];
+}
+
+/** Turnos terminados a los que les falta plata. `items` de días anteriores trae los 100 más recientes. */
+export interface PendingPayments {
+  count: number;
+  total: number;
+  today: PendingGroup;
+  earlier: PendingGroup;
 }
 
 export interface ClubNotification {

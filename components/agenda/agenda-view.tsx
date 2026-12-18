@@ -1,10 +1,11 @@
 'use client';
 
 import { useKeptBooking } from '@/hooks/use-kept-booking';
-import { Plus, XCircle } from 'lucide-react';
+import { Banknote, Plus, XCircle } from 'lucide-react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { AgendaList } from '@/components/agenda/agenda-list';
+import { AgendaTabs } from '@/components/agenda/agenda-tabs';
 import { AgendaSkeleton } from '@/components/agenda/agenda-skeleton';
 import { BookingDetail } from '@/components/agenda/booking-detail';
 import { CourtFilter } from '@/components/agenda/court-filter';
@@ -12,10 +13,12 @@ import { DayGrid } from '@/components/agenda/day-grid';
 import { EntryCard } from '@/components/agenda/entry-card';
 import { DayNav } from '@/components/day-nav';
 import { NewBookingSheet, type NewBookingPrefill } from '@/components/agenda/new-booking-sheet';
+import { PendingPanel } from '@/components/payments/pending-panel';
 import { Card, Chip, press } from '@/components/ui-pasto';
 import { useDayAgenda } from '@/hooks/use-day-agenda';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useNow } from '@/hooks/use-now';
+import { usePendingPayments } from '@/hooks/use-turn-payments';
 import {
   buildEntries,
   countCancelled,
@@ -55,6 +58,21 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
     // useSearchParams al día con replaceState.
     window.history.replaceState(null, '', `${pathname}?fecha=${d}`);
   };
+  // "Por cobrar" vive en la URL: llegan ahí la campana ("1") y Cronómetros (el id del turno a cobrar).
+  const charging = params.get('cobros');
+  const owed = usePendingPayments(clubId).data?.total ?? 0;
+  const setCharging = (on: boolean) => {
+    const next = new URLSearchParams(params);
+    if (on) next.set('cobros', '1');
+    else next.delete('cobros');
+    window.history.replaceState(null, '', next.size ? `${pathname}?${next}` : pathname);
+  };
+  // La ventana agregó una entrada al historial sobre esta misma URL: se vuelve de ella (y ese "atrás" llama de nuevo acá).
+  // Si solo se cambiara la URL, quedaría abajo la de "Por cobrar" y el "Atrás" la reabriría.
+  const closeCharging = () => {
+    if (window.history.state?.pySheet) window.history.back();
+    else setCharging(false);
+  };
   const a = agenda.data;
   const detail = useKeptBooking(detailId, a?.bookings.find((b) => b.id === detailId) ?? null);
   const desktop = useIsDesktop();
@@ -74,8 +92,32 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
   const cancelledLabel = showCancelled ? 'Ocultar canceladas' : `Ver canceladas (${cancelledCount})`;
   const toggleCancelled = () => setShowCancelled((v) => !v);
 
+  const pendingPanel = charging && (
+    <PendingPanel
+      key={charging}
+      clubId={clubId}
+      agenda={a}
+      timezone={tz}
+      desktop={desktop}
+      initialId={charging === '1' ? null : charging}
+      onClose={closeCharging}
+    />
+  );
+  const tabs = !desktop && <AgendaTabs charging={!!charging} owed={owed} onChange={setCharging} />;
+  const main = 'mx-auto max-w-5xl px-5 pt-3 md:max-w-none md:pt-[max(1.25rem,env(safe-area-inset-top))]';
+  if (charging && !desktop) {
+    return (
+      <main className={main}>
+        {tabs}
+        <h1 className="sr-only">Por cobrar</h1>
+        {pendingPanel}
+      </main>
+    );
+  }
+
   return (
-    <main className="mx-auto max-w-5xl px-5 pt-3 md:max-w-none md:pt-[max(1.25rem,env(safe-area-inset-top))]">
+    <main className={main}>
+      {tabs}
       <header className="flex flex-wrap items-center gap-2">
         <div className="mr-auto min-w-0">
           <h1 className="text-[28px] font-bold md:text-[26px] md:leading-[1.1]">
@@ -92,6 +134,18 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
             )}
           </p>
         </div>
+        {owed > 0 && (
+          <button
+            type="button"
+            onClick={() => setCharging(true)}
+            className={cn(
+              'flex min-h-11 items-center gap-1.5 rounded-full border border-destructive/40 bg-card px-3.5 text-sm font-bold text-destructive tabular-nums hover:bg-destructive/5 max-md:hidden',
+              press,
+            )}
+          >
+            <Banknote className="size-4" aria-hidden /> Por cobrar {formatPrice(owed)}
+          </button>
+        )}
         <DayNav date={date} today={today} onChange={goTo} />
         {switcher}
         {cancelledCount > 0 && (
@@ -169,7 +223,7 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
                 (e) =>
                   e.type === 'booking' &&
                   e.booking.status === 'cancelled' && (
-                    <EntryCard key={e.booking.id} entry={e} timezone={tz} onOpen={() => open(e)} />
+                    <EntryCard key={e.booking.id} entry={e} timezone={tz} now={now} onOpen={() => open(e)} />
                   ),
               )}
             </section>
@@ -189,12 +243,14 @@ export function AgendaView({ clubId, switcher }: { clubId: string; switcher?: Re
           entries={entries}
           date={date}
           timezone={tz}
+          now={now}
           onOpen={open}
           // Con una cancha filtrada no se sabe si quedan otras: el aviso es del club entero.
           full={a && !courtFilter ? fullHours(a, now) : undefined}
         />
       )}
 
+      {desktop && pendingPanel}
       {detail && a && (
         <BookingDetail
           clubId={clubId}
