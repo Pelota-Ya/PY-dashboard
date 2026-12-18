@@ -1,3 +1,5 @@
+import { addDays, localDate } from '@/lib/format';
+import { instantAt } from '@/lib/move-times';
 import type { Agenda, PanelBooking } from '@/lib/types/panel';
 
 /** Igual que la API: "Empezó" se puede marcar desde 15 min antes del turno. */
@@ -39,7 +41,8 @@ export function realEnd(b: Pick<PanelBooking, 'startedAt' | 'startsAt' | 'endsAt
 
 /** Hay algún turno con contador (esperando, en juego o recién pasado): la jornada está "en vivo". */
 export function hasLiveTurns(agenda: Agenda, now: Date): boolean {
-  return agenda.bookings.some((b) => turnState(b, now, null) !== null);
+  const auto = new Set(agenda.courts.filter((c) => c.autoStart).map((c) => c.id));
+  return agenda.bookings.some((b) => turnState(b, now, null, auto.has(b.courtId)) !== null);
 }
 
 /** Se puede marcar "Empezó" ahora: turno con cliente, activo, sin marcar, desde 15 min antes hasta su fin. */
@@ -53,18 +56,40 @@ export function canStart(b: PanelBooking, now: Date): boolean {
   );
 }
 
+/** En una cancha automática (`auto`), el turno arrancó solo: ya es su hora, no terminó y nadie marcó otra cosa. */
+export function autoStarted(b: PanelBooking, auto: boolean, now: Date): boolean {
+  return auto && canStart(b, now) && now.getTime() >= t(b.startsAt);
+}
+
+/**
+ * "Empezaron más tarde": el instante de esa hora (HH:MM en la zona del club), o null si no cae entre el inicio
+ * reservado y ahora. Un turno que cruza la medianoche puede haber empezado ya del día siguiente.
+ */
+export function lateStart(b: PanelBooking, time: string, now: Date, timezone: string): Date | null {
+  if (!/^\d{2}:\d{2}$/.test(time)) return null;
+  const minute = Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const day = localDate(b.startsAt, timezone);
+  return (
+    [day, addDays(day, 1)]
+      .map((d) => instantAt(d, minute, timezone))
+      .find((x) => x.getTime() >= t(b.startsAt) && x <= now && x.getTime() < t(b.endsAt)) ?? null
+  );
+}
+
 /**
  * Estado del contador de un turno, o null si no hay nada que mostrar (bloqueo, cancelado, todavía lejos, o un turno
  * pasado que ya no importa). El fin real es `startedAt + (endsAt − startsAt)`: el turno se juega completo aunque se
  * pise con el siguiente, y `overlap` dice cuántos minutos se pisa.
+ * Con `auto` (cancha automática) arranca a la hora reservada si nadie marcó otra, y al terminar no queda "pasado".
  */
-export function turnState(b: PanelBooking, now: Date, next: PanelBooking | null): TurnState | null {
+export function turnState(b: PanelBooking, now: Date, next: PanelBooking | null, auto = false): TurnState | null {
   // "Terminó": se fueron, la cancha quedó libre.
   if (b.kind !== 'booking' || !STARTABLE.has(b.status) || (b.startedAt && b.endedAt)) return null;
-  if (!b.startedAt)
+  const startedAt = b.startedAt ?? (autoStarted(b, auto, now) ? b.startsAt : null);
+  if (!startedAt)
     return canStart(b, now) ? { kind: 'waiting', late: Math.floor((now.getTime() - t(b.startsAt)) / MIN) } : null;
   const length = t(b.endsAt) - t(b.startsAt);
-  const end = realEnd(b)!.getTime();
+  const end = realEnd({ ...b, startedAt })!.getTime();
   const overlap = next ? Math.max(0, Math.round((end - t(next.startsAt)) / MIN)) : 0;
   const ms = end - now.getTime();
   if (ms > 0) {
@@ -73,6 +98,7 @@ export function turnState(b: PanelBooking, now: Date, next: PanelBooking | null)
     const progress = Math.min(1, Math.max(0, 1 - ms / length));
     return { kind: left <= SOON_MIN ? 'soon' : 'playing', left, endsAt: new Date(end), progress, overlap };
   }
+  if (auto) return null;
   // Desde el primer segundo pasado ya cuenta 1' (nunca "+0'").
   const over = Math.max(1, Math.ceil(-ms / MIN));
   if (over >= GONE_AFTER_MIN || next?.startedAt) return null;
@@ -107,14 +133,19 @@ export function courtsNow(agenda: Agenda, now: Date): CourtNow[] {
       .filter((b) => b.courtId === court.id && ACTIVE.has(b.status))
       .sort((x, y) => t(x.startsAt) - t(y.startsAt));
     const withState = own
-      .map((booking) => ({ booking, state: turnState(booking, now, nextOnCourt(agenda.bookings, booking)) }))
+      .map((booking) => ({
+        booking,
+        state: turnState(booking, now, nextOnCourt(agenda.bookings, booking), court.autoStart),
+      }))
       .filter((x): x is { booking: PanelBooking; state: TurnState } => x.state !== null);
     // Primero lo que ya empezó (en juego o pasado); si no hay, el que está esperando.
     const current = withState.find((x) => x.state.kind !== 'waiting') ?? withState[0] ?? null;
     const next = current
       ? nextOnCourt(agenda.bookings, current.booking)
       : (own.find((b) => t(b.startsAt) > now.getTime()) ?? null);
-    return { court, current, next, nextStartable: !!current && !!next && canStart(next, now), i };
+    // El que ya arrancó solo no se vuelve a marcar.
+    const nextStartable = !!current && !!next && canStart(next, now) && !autoStarted(next, court.autoStart, now);
+    return { court, current, next, nextStartable, i };
   });
   return rows.sort((a, b) => {
     if (a.current && b.current) return compareUrgency(a.current.state, b.current.state) || a.i - b.i;

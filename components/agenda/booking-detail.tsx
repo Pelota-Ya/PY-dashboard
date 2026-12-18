@@ -30,12 +30,18 @@ export function BookingDetail({
   booking: b,
   courtName,
   timezone,
+  autoStart,
+  next,
   onClose,
 }: {
   clubId: string;
   booking: PanelBooking;
   courtName: string;
   timezone: string;
+  /** La cancha arranca los cronómetros sola. */
+  autoStart: boolean;
+  /** El turno que sigue en la cancha, para avisar si se pisan. */
+  next: PanelBooking | null;
   onClose: () => void;
 }) {
   const qc = useQueryClient();
@@ -169,7 +175,14 @@ export function BookingDetail({
         />
       ) : (
         <>
-          <TurnSection clubId={clubId} booking={b} courtName={courtName} timezone={timezone} />
+          <TurnSection
+            clubId={clubId}
+            booking={b}
+            courtName={courtName}
+            timezone={timezone}
+            autoStart={autoStart}
+            next={next}
+          />
           <PaymentSection clubId={clubId} booking={b} timezone={timezone} />
           {b.kind === 'booking' && b.customer?.tier && (
             <CustomerTrustSection

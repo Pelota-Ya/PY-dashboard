@@ -46,7 +46,7 @@ const slots = ['18:00', '19:00', '20:00', '21:00', '22:00'].map((h) => ({
 const agenda: Agenda = {
   date: '2026-12-01',
   timezone: 'America/Argentina/Buenos_Aires',
-  courts: ['c1', 'c2'].map((id) => ({ id, name: id, sportCode: 'futbol5', slotMinutes: 60, slots })),
+  courts: ['c1', 'c2'].map((id) => ({ id, name: id, sportCode: 'futbol5', slotMinutes: 60, autoStart: false, slots })),
   bookings: [booking({})],
   recurringConflicts: [],
 };

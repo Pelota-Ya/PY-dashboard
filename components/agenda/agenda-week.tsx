@@ -15,6 +15,7 @@ import { agendaWeekGrid, freePrefill, weekCourts } from '@/lib/agenda-week';
 import { dayParts } from '@/lib/format';
 import { WEEK } from '@/lib/schemas/court';
 import { clubService } from '@/lib/services/panel.service';
+import { nextOnCourt } from '@/lib/turn-timer';
 import { cn } from '@/lib/utils';
 
 /** Alto mínimo de un turno (44 px tocables): las canchas de turnos cortos se estiran, como en Turnos fijos. */
@@ -155,6 +156,8 @@ export function AgendaWeek({
           booking={detail}
           courtName={courts.find((c) => c.id === detail.courtId)?.name ?? ''}
           timezone={w.timezone}
+          autoStart={w.days.some((d) => d.courts.some((c) => c.id === detail.courtId && c.autoStart))}
+          next={nextOnCourt(w.days.find((d) => d.bookings.some((b) => b.id === detail.id))?.bookings ?? [], detail)}
           onClose={() => setDetailId(null)}
         />
       )}

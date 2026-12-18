@@ -104,6 +104,8 @@ export interface PanelCourt {
   sportCode: string;
   slotMinutes: number;
   active: boolean;
+  /** El contador de sus turnos arranca y termina solo, a la hora reservada. */
+  autoStart: boolean;
   priceRules: { id: string; dayOfWeek: number; startMinute: number; endMinute: number; price: number }[];
 }
 
@@ -239,6 +241,8 @@ export interface Agenda {
     name: string;
     sportCode: string;
     slotMinutes: number;
+    /** El contador de sus turnos arranca y termina solo, a la hora reservada. */
+    autoStart: boolean;
     slots: { startsAt: string; endsAt: string; price: number; free: boolean }[];
   }[];
   bookings: PanelBooking[];

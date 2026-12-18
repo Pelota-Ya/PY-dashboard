@@ -15,6 +15,7 @@ const court: PanelCourt = {
   description: null,
   sportCode: 'futbol5',
   slotMinutes: 60,
+  autoStart: false,
   active: true,
   priceRules: [1, 2, 3, 4, 5].flatMap((d) => [rule(d, 540, 1080, 30000), rule(d, 1080, 60, 38000)]),
 };
