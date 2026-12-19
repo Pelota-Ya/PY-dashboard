@@ -1,11 +1,10 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Ban, CalendarRange } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import type { z } from 'zod';
 import { BlockRangeSheet } from '@/components/agenda/block-range-sheet';
 import { CustomerFields, PriceField } from '@/components/agenda/booking-fields';
@@ -14,12 +13,12 @@ import { DraftNotice } from '@/components/draft-notice';
 import { Sheet } from '@/components/sheet';
 import { Button, Chip, inputClass } from '@/components/ui-pasto';
 import { useDraft } from '@/hooks/use-draft';
-import { ApiError } from '@/lib/api-client';
+import { useSaveManualBooking } from '@/hooks/use-save-manual-booking';
 import { fitDraft } from '@/lib/draft';
 import { localDate } from '@/lib/format';
 import { findOverlap, overlapMessage, rangePriceAt, withinOpenHours } from '@/lib/manual-slot';
-import { localInstant, manualBookingSchema, toApiInput, type ManualBookingForm } from '@/lib/schemas/booking';
-import { bookingsService, clubService } from '@/lib/services/panel.service';
+import { localInstant, manualBookingSchema, type ManualBookingForm } from '@/lib/schemas/booking';
+import { clubService } from '@/lib/services/panel.service';
 import type { Agenda } from '@/lib/types/panel';
 
 export interface NewBookingPrefill {
@@ -41,7 +40,6 @@ export function NewBookingSheet({
   prefill: NewBookingPrefill;
   onClose: () => void;
 }) {
-  const qc = useQueryClient();
   const [multi, setMulti] = useState(false);
   const club = useQuery({ queryKey: ['club', clubId], queryFn: () => clubService.get(clubId) });
   const firstCourt = agenda.courts.find((c) => c.id === prefill.courtId) ?? agenda.courts[0];
@@ -57,7 +55,7 @@ export function NewBookingSheet({
       price: prefill.price,
     },
   });
-  const { register, handleSubmit, watch, setValue, setError, getFieldState, formState } = form;
+  const { register, handleSubmit, watch, setValue, getFieldState, formState } = form;
   // Si se abrió tocando un hueco, manda el hueco; el resto (cliente, tipo, precio) viene del borrador.
   const draft = useDraft(`booking:${clubId}`, form, (saved) =>
     fitDraft(saved, {
@@ -114,35 +112,7 @@ export function NewBookingSheet({
     setValue('price', rangePriceAt(day, courtId, new Date(startMs), new Date(endMs)) ?? undefined);
   }, [day, courtId, startMs, endMs, getFieldState, setValue]);
 
-  const save = useMutation({
-    mutationFn: (v: z.output<typeof manualBookingSchema>) =>
-      bookingsService.create(clubId, toApiInput(v, agenda.timezone)),
-    onSuccess: (_, v) => {
-      void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
-      toast.success(v.kind === 'block' ? 'Horario bloqueado' : 'Turno guardado');
-      draft.clear();
-      onClose();
-    },
-    onError: (e: Error) => {
-      if (e instanceof ApiError && e.code === 'SLOT_TAKEN')
-        setError('time', { message: 'Ese horario se pisa con otro turno o bloqueo.' });
-      else if (e instanceof ApiError && e.code === 'OUTSIDE_HOURS') setError('time', { message: e.message });
-      // Fecha de un turno fijo sin agendar todavía (a más de 4 semanas, en general): el aviso de antes de guardar no la ve.
-      else if (e instanceof ApiError && e.code === 'RECURRING_CLASH')
-        setError('time', {
-          message: `${e.message} Elegí otro horario o salteá esa fecha desde el turno fijo, en Turnos fijos.`,
-        });
-      else if (e instanceof ApiError && e.code === 'PAST_DATE') setError('date', { message: e.message });
-      else if (e instanceof ApiError && e.code === 'BAD_PHONE') setError('customerPhone', { message: e.message });
-      else if (e instanceof ApiError && e.code === 'NOT_FOUND') {
-        // La borraron mientras se cargaba el turno: la agenda nueva ya no la trae.
-        setValue('courtId', agenda.courts.find((c) => c.id !== courtId)?.id ?? '');
-        setValue('time', '');
-        setError('courtId', { message: 'La cancha que habías elegido ya no existe. Revisá la cancha y la hora.' });
-        void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
-      } else toast.error(e.message);
-    },
-  });
+  const { save, discardDraft } = useSaveManualBooking({ clubId, agenda, form, draft, onClose });
 
   // "Bloquear varios": la misma entrada ("Nuevo" → Bloqueo) sirve en Día y en Semana.
   if (multi)
@@ -169,7 +139,7 @@ export function NewBookingSheet({
   return (
     <Sheet title={kind === 'block' ? 'Bloquear horario' : 'Nuevo turno'} onClose={onClose}>
       <form onSubmit={handleSubmit((v) => save.mutate(v))} className="flex flex-col gap-4" noValidate>
-        {draft.restored && <DraftNotice onDiscard={draft.discard} />}
+        {draft.restored && <DraftNotice onDiscard={discardDraft} />}
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo">
           {(['booking', 'block'] as const).map((k) => (
             <Chip key={k} active={kind === k} className="justify-center" onClick={() => setValue('kind', k)}>
