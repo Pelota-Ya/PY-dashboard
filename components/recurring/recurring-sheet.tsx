@@ -15,6 +15,7 @@ import { EVERY_WEEK } from '@/lib/recurring';
 import { type RecurringForm, recurringSchema, type RecurringValues, toRecurringInput } from '@/lib/schemas/recurring';
 import { recurringService } from '@/lib/services/panel.service';
 import type { PanelCourt } from '@/lib/types/panel';
+import { newUuid } from '@/lib/uuid';
 
 /** Alta de un turno fijo ("los del martes a las 21"). Si alguna fecha choca, la API no lo crea y dice con qué. */
 export function RecurringSheet({
@@ -34,7 +35,7 @@ export function RecurringSheet({
   onClose: () => void;
 }) {
   // Lo genera el formulario: si se corta la señal y reintenta, la API no lo crea dos veces.
-  const [id] = useState(() => crypto.randomUUID());
+  const [id] = useState(newUuid);
   // Choque con otro turno: se muestra hasta que cambie algo del formulario.
   const [clash, setClash] = useState<string | null>(null);
   const todayDow = new Date(`${today}T12:00:00Z`).getUTCDay();

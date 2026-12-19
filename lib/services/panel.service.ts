@@ -138,8 +138,15 @@ const bookingAction = (clubId: string, bookingId: string, action: string) =>
   api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/${action}`, { method: 'POST' });
 
 export const bookingsService = {
-  create: (clubId: string, input: ManualBookingInput) =>
-    api<PanelBooking>(`${club(clubId)}/bookings`, { method: 'POST', body: JSON.stringify(input) }),
+  /**
+   * `idempotencyKey`: una por hoja abierta. Si el pedido llega dos veces (se cortó y el encargado tocó "Guardar" de
+   * nuevo) devuelve la reserva que ya se creó; con otra cancha u horario, ALREADY_SAVED.
+   */
+  create: (clubId: string, input: ManualBookingInput, idempotencyKey: string) =>
+    api<PanelBooking>(`${club(clubId)}/bookings`, {
+      method: 'POST',
+      body: JSON.stringify({ ...input, idempotencyKey }),
+    }),
   cancel: (clubId: string, bookingId: string) =>
     api<PanelBooking>(`${club(clubId)}/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' }),
   /** Cambia el día, la hora, la duración o la cancha sin cancelarlo (misma reserva, mismo código). */

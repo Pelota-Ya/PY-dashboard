@@ -23,6 +23,7 @@ import {
 } from '@/lib/schemas/court';
 import { clubService } from '@/lib/services/panel.service';
 import type { PanelCourt } from '@/lib/types/panel';
+import { newUuid } from '@/lib/uuid';
 
 /** Avisos que se confirman tocando "Guardar igual". */
 type Warning = { kind: 'zero' | 'outside'; message: string } | null;
@@ -43,7 +44,7 @@ export function CourtSheet({
   onDelete?: () => void;
 }) {
   // Lo genera el formulario: si se corta la señal y reintenta, la API no la crea dos veces.
-  const [id] = useState(() => crypto.randomUUID());
+  const [id] = useState(newUuid);
   const [warning, setWarning] = useState<Warning>(null);
   const form = useForm<CourtForm, unknown, CourtValues>({
     mode: 'onTouched',
