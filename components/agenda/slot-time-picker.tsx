@@ -36,12 +36,15 @@ export function SlotTimePicker({
   value,
   onChange,
   invalid,
+  describedBy,
 }: {
   slots: Slot[];
   timezone: string;
   value: string;
   onChange: (hhmm: string) => void;
   invalid?: boolean;
+  /** Id del error del campo: al volver a la hora, el lector de pantalla lo lee. */
+  describedBy?: string;
 }) {
   const times = slots.map((s) => ({ hhmm: formatTime(s.startsAt, timezone), free: s.free }));
   const isSlotTime = times.some((t) => t.hhmm === value);
@@ -53,7 +56,13 @@ export function SlotTimePicker({
   return (
     <div className="flex flex-col gap-2">
       {!custom && (
-        <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Hora">
+        <div
+          className="grid grid-cols-4 gap-1.5"
+          role="radiogroup"
+          aria-label="Hora"
+          aria-invalid={invalid}
+          aria-describedby={describedBy}
+        >
           {times.map((t) => (
             <button
               key={t.hhmm}
@@ -83,6 +92,7 @@ export function SlotTimePicker({
           onChange={(e) => onChange(e.target.value)}
           aria-label="Hora"
           aria-invalid={invalid}
+          aria-describedby={describedBy}
           className="h-12 w-full rounded-[var(--radius)] border-[1.5px] bg-card px-3.5 text-base outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
         />
       )}

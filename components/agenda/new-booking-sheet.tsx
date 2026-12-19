@@ -129,9 +129,10 @@ export function NewBookingSheet({
       />
     );
 
+  // role="alert": el lector de pantalla lo lee apenas aparece (al guardar, se pisa con otro turno, fuera de horario…).
   const err = (name: keyof ManualBookingForm) =>
     formState.errors[name] ? (
-      <span id={`${name}-error`} className="text-[13px] text-destructive">
+      <span id={`${name}-error`} role="alert" className="text-[13px] text-destructive">
         {String(formState.errors[name]?.message)}
       </span>
     ) : null;
@@ -224,6 +225,7 @@ export function NewBookingSheet({
               value={time ?? ''}
               onChange={(v) => setValue('time', v, { shouldValidate: true })}
               invalid={!!formState.errors.time}
+              describedBy={formState.errors.time ? 'time-error' : undefined}
             />
           )}
           {err('time')}
