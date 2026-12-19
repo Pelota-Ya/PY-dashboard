@@ -27,6 +27,17 @@ describe('dayRange y blockSummary', () => {
       }),
     ).toBe('1 cancha · mar 1/12 · de 18:00 a 23:00');
   });
+
+  it('si termina a las 00:00 dice "hasta la medianoche" (no "a 00:00")', () => {
+    const base = { courts: 2, totalCourts: 3, fromDate: '2026-12-01', toDate: '2026-12-01', allDay: false };
+    expect(blockSummary({ ...base, startTime: '09:00', endTime: '00:00' })).toBe(
+      '2 canchas · mar 1/12 · de 09:00 hasta la medianoche',
+    );
+    // Empezar a las 00:00 sí se entiende: la madrugada de ese día.
+    expect(blockSummary({ ...base, startTime: '00:00', endTime: '06:00' })).toBe(
+      '2 canchas · mar 1/12 · de 00:00 a 06:00',
+    );
+  });
 });
 
 describe('confirmLabel', () => {
