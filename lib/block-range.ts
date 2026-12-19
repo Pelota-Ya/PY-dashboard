@@ -9,7 +9,7 @@ export function dayRange(fromDate: string, toDate: string): string {
   return fromDate === toDate ? formatDayShort(fromDate) : `${formatDayShort(fromDate)} al ${formatDayShort(toDate)}`;
 }
 
-/** "Todas las canchas · sáb 19/12 al lun 21/12 · todo el día" / "2 canchas · mar 1/12 · de 18:00 a 23:00". */
+/** "Todas las canchas · sáb 19/12 al lun 21/12 · todo el día" / "2 canchas · mar 1/12 · de 18:00 a 23:00" / "… · de 09:00 hasta la medianoche". */
 export function blockSummary(v: {
   courts: number;
   totalCourts: number;
@@ -21,7 +21,9 @@ export function blockSummary(v: {
 }): string {
   const courts =
     v.courts === v.totalCourts && v.totalCourts > 1 ? 'Todas las canchas' : plural(v.courts, 'cancha', 'canchas');
-  const hours = v.allDay ? 'todo el día' : `de ${v.startTime} a ${v.endTime}`;
+  // "a 00:00" se lee como el principio del día: si termina ahí, "hasta la medianoche".
+  const until = v.endTime === '00:00' ? 'hasta la medianoche' : `a ${v.endTime}`;
+  const hours = v.allDay ? 'todo el día' : `de ${v.startTime} ${until}`;
   return `${courts} · ${dayRange(v.fromDate, v.toDate)} · ${hours}`;
 }
 
