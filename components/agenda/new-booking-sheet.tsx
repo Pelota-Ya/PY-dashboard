@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { BlockRangeSheet } from '@/components/agenda/block-range-sheet';
 import { CustomerFields, PriceField } from '@/components/agenda/booking-fields';
+import { KnownCustomerNotice } from '@/components/agenda/known-customer-notice';
 import { SlotTimePicker, SlotTimePickerSkeleton } from '@/components/agenda/slot-time-picker';
 import { DraftNotice } from '@/components/draft-notice';
 import { Sheet } from '@/components/sheet';
@@ -151,7 +152,10 @@ export function NewBookingSheet({
         </div>
 
         {kind === 'booking' ? (
-          <CustomerFields form={form} />
+          <>
+            <CustomerFields form={form} />
+            <KnownCustomerNotice clubId={clubId} form={form} />
+          </>
         ) : (
           <>
             <button

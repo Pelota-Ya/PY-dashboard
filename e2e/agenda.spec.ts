@@ -97,6 +97,43 @@ test.describe('agenda del club', () => {
     await expect(form.getByRole('radiogroup', { name: 'Hora' })).toHaveAccessibleDescription(message);
   });
 
+  test('si el celular ya es de un cliente, completa el nombre o avisa de quién es', async ({ page }, info) => {
+    const { club, courts } = seed();
+    const date = clubDate(workDays(info));
+    const known = uniqueName('Cliente Conocido');
+    const phone = newPhone();
+    // Ya vino antes (turno cargado por la API: solo prepara el escenario).
+    const first = await page.request.post(`${API}/clubs/${club.id}/bookings`, {
+      data: {
+        kind: 'booking',
+        courtId: courts[0].id,
+        startsAt: clubInstant(date, hourFor(17, info.retry)),
+        endsAt: clubInstant(
+          date,
+          hourFor(17, info.retry).replace(/^\d+/, (h) => String(Number(h) + 1).padStart(2, '0')),
+        ),
+        customerName: known,
+        customerPhone: phone,
+      },
+    });
+    expect(first.status(), await first.text()).toBe(201);
+    await openAgenda(page, date);
+
+    // Sin nombre escrito: lo completa.
+    const form = await openNew(page, 'Turno');
+    await form.getByLabel('Celular').fill(phone);
+    await expect(form.getByLabel('Cliente')).toHaveValue(known);
+    await expect(form.getByRole('status').filter({ hasText: 'Ya es cliente del club' })).toBeVisible();
+
+    // Con otro nombre: avisa de quién es el celular y deja usar el del cliente.
+    await form.getByLabel('Cliente').fill('Otro Nombre');
+    const notice = form.getByRole('status').filter({ hasText: `Este celular es de ${known}` });
+    await expect(notice).toBeVisible();
+    await notice.getByRole('button', { name: `Usar ${known}` }).click();
+    await expect(form.getByLabel('Cliente')).toHaveValue(known);
+    await expect(notice).toHaveCount(0);
+  });
+
   test('bloquea un horario por mantenimiento y lo libera', async ({ page }, info) => {
     const reason = uniqueName('Mantenimiento');
     await openAgenda(page, clubDate(workDays(info)));
