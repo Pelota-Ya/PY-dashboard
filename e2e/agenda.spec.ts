@@ -1,5 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
-import { closeSheet, clubDate, newPhone, openAgenda, seed, sheet, uniqueName, workDays } from './support';
+import {
+  API,
+  closeSheet,
+  clubDate,
+  clubInstant,
+  newPhone,
+  openAgenda,
+  seed,
+  sheet,
+  uniqueName,
+  workDays,
+} from './support';
 
 async function openNew(page: Page, kind: 'Turno' | 'Bloqueo') {
   await page.getByRole('button', { name: /^Nuevo/ }).click();
@@ -51,6 +62,39 @@ test.describe('agenda del club', () => {
     await page.getByRole('button', { name: /^Ver canceladas/ }).click();
     await page.getByRole('button', { name: new RegExp(name, 'i') }).click();
     await expect(sheet(page, name).getByText(/^Dueña E2E, (hoy|ayer) a las \d{2}:\d{2}$/)).toBeVisible();
+  });
+
+  test('si el horario se ocupa mientras carga el turno, el error de Hora se anuncia', async ({ page }, info) => {
+    const { club, courts } = seed();
+    const date = clubDate(workDays(info));
+    const hhmm = hourFor(16, info.retry);
+    await openAgenda(page, date);
+
+    const form = await openNew(page, 'Turno');
+    await form.getByLabel('Cliente').fill(uniqueName('Cliente Tarde'));
+    await form.getByLabel('Celular').fill(newPhone());
+    await form.getByLabel('Cancha').selectOption({ label: courts[0].name });
+    await pickTime(form, hhmm);
+
+    // Otro encargado lo toma justo antes (por la API: solo prepara el escenario).
+    const [h] = hhmm.split(':').map(Number);
+    const taken = await page.request.post(`${API}/clubs/${club.id}/bookings`, {
+      data: {
+        kind: 'booking',
+        courtId: courts[0].id,
+        startsAt: clubInstant(date, hhmm),
+        endsAt: clubInstant(date, `${String(h + 1).padStart(2, '0')}:00`),
+        customerName: uniqueName('Cliente Primero'),
+        customerPhone: newPhone(),
+      },
+    });
+    expect(taken.status(), await taken.text()).toBe(201);
+    await form.getByRole('button', { name: 'Guardar turno' }).click();
+
+    // role="alert": el lector de pantalla lo lee al aparecer; y queda como descripción del campo Hora.
+    const message = 'Ese horario se pisa con otro turno o bloqueo.';
+    await expect(form.getByRole('alert').filter({ hasText: message })).toBeVisible();
+    await expect(form.getByRole('radiogroup', { name: 'Hora' })).toHaveAccessibleDescription(message);
   });
 
   test('bloquea un horario por mantenimiento y lo libera', async ({ page }, info) => {
