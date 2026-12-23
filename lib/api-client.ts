@@ -33,8 +33,9 @@ export async function api<T>(path: string, { timeoutMs = 10_000, signal, ...init
       ...init,
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       credentials: 'include',
-      // Solo con cuerpo: en un GET ese header obliga al navegador a un preflight CORS (un viaje más con señal mala).
-      headers: { ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
+      // Solo con cuerpo JSON: en un GET ese header obliga al navegador a un preflight CORS (un viaje más con señal
+      // mala), y con un FormData (fotos) el navegador tiene que poner el suyo, con el separador del multipart.
+      headers: { ...(typeof init.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...init.headers },
     });
   } catch (e) {
     if (timeout.aborted) throw new ApiError(0, 'TIMEOUT', 'Está tardando más de lo normal. Probá de nuevo.');
