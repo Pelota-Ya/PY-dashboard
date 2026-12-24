@@ -9,6 +9,7 @@ const up = (date: string, status: RecurringUpcoming['status']): RecurringUpcomin
   endsAt: new Date(`${date}T22:00:00-03:00`).toISOString(),
   courtId: 'c1',
   moved: false,
+  courtBlocked: false,
   status,
   bookingId: null,
   conflictId: status === 'conflict' ? `c-${date}` : null,

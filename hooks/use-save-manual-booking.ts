@@ -51,6 +51,8 @@ export function useSaveManualBooking({
     },
     onSuccess: (_, v) => {
       refreshAgenda();
+      // Un bloqueo cambia qué fechas de un turno fijo se pueden agendar.
+      void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
       toast.success(v.kind === 'block' ? 'Horario bloqueado' : 'Turno guardado');
       finish();
     },

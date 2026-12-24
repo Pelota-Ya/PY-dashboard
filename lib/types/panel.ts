@@ -315,6 +315,8 @@ export interface RecurringUpcoming {
   conflictId: string | null;
   /** El encargado cambió solo esta fecha (hora, duración o cancha). */
   moved: boolean;
+  /** Un bloqueo tapa esa fecha. En una salteada: no se puede volver a agendar hasta que lo quiten. */
+  courtBlocked: boolean;
 }
 
 /** Turno fijo: "martes 21:00 en Cancha 1, Los del laburo". */
