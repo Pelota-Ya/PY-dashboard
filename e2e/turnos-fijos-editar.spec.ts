@@ -1,6 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
-import { addDays, API, clubDate, newPhone, openAgenda, seed, sheet, uniqueName, workDays } from './support';
+import {
+  addDays,
+  API,
+  clubDate,
+  expect,
+  newPhone,
+  openAgenda,
+  seed,
+  sheet,
+  test,
+  uniqueName,
+  workDays,
+} from './support';
 
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const hhmm = (h: number) => `${String(h).padStart(2, '0')}:00`;

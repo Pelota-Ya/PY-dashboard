@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { seed } from './support';
+import { expect, seed, test } from './support';
 
 test.describe('resumen', () => {
   test('ve los 4 números, cambia de gráfico y de período', async ({ page }, info) => {

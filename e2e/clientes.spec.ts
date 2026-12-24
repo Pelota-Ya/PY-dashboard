@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { seed, sheet } from './support';
+import { expect, seed, sheet, test } from './support';
 
 // Solo en el celular: "Desbloquear" borra los faltazos del cliente del seed, y la compu ya no los tendría.
 

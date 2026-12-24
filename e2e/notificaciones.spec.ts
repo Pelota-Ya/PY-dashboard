@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { API, clubDate, newPhone, openAgenda, seed, uniqueName, webBooking } from './support';
+import type { Page } from '@playwright/test';
+import { API, clubDate, expect, newPhone, openAgenda, seed, test, uniqueName, webBooking } from './support';
 
 const bell = (page: Page) => page.getByRole('button', { name: /^Notificaciones/ });
 const popup = (page: Page) => page.getByRole('dialog', { name: 'Notificaciones' });

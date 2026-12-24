@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { clubDate, openAgenda, seed, sheet } from './support';
+import type { Page } from '@playwright/test';
+import { clubDate, expect, openAgenda, seed, sheet, test } from './support';
 
 const openPending = async (page: Page) => {
   await openAgenda(page, clubDate(0));

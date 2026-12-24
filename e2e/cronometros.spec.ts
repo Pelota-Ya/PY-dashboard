@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
-import { API, clubDate, openAgenda, seed, uniqueName } from './support';
+import { API, clubDate, expect, openAgenda, seed, test, uniqueName } from './support';
 
 test('Cronómetros se abre desde el menú y muestra todas las canchas', async ({ page }) => {
   const { club, courts } = seed();
