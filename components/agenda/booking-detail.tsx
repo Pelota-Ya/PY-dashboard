@@ -56,6 +56,8 @@ export function BookingDetail({
     mutationFn: () => bookingsService.cancel(clubId, b.id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      // Un bloqueo cambia qué fechas de un turno fijo se pueden agendar.
+      void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
       void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
       void qc.invalidateQueries({ queryKey: ['alerts', clubId] });
       toast.success(b.kind === 'block' ? 'Horario desbloqueado' : 'Turno cancelado');

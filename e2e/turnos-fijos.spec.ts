@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import {
   addDays,
@@ -131,5 +132,81 @@ test.describe('turnos fijos', () => {
       await openAgenda(page, date);
       await expect(page.getByRole('button', { name: new RegExp(`${customer} Fijo`, 'i') })).toHaveCount(0);
     }
+  });
+
+  test('una fecha salteada no ofrece volver a agendarla mientras la cancha esté bloqueada', async ({ page }, info) => {
+    const { club, courts } = seed();
+    const label = uniqueName('Los de la siesta');
+    // Una sola fecha, lejos y a una hora que no usan los otros turnos fijos de las pruebas.
+    const date = clubDate(100 + workDays(info) / 2 + 2 * info.retry);
+    const hour = 15;
+    const rules = `${API}/clubs/${club.id}/recurring-bookings`;
+    const id = randomUUID();
+    const created = await page.request.post(rules, {
+      data: {
+        id,
+        courtId: courts[0].id,
+        dayOfWeek: new Date(`${date}T12:00:00Z`).getUTCDay(),
+        startMinute: hour * 60,
+        customerName: uniqueName('Ana Fija'),
+        customerPhone: newPhone(),
+        label,
+        startsOn: date,
+        endsOn: date,
+      },
+    });
+    expect(created.status(), await created.text()).toBe(201);
+    expect((await page.request.post(`${rules}/${id}/skip`, { data: { date } })).status()).toBe(201);
+    const block = await page.request.post(`${API}/clubs/${club.id}/bookings`, {
+      data: {
+        kind: 'block',
+        courtId: courts[0].id,
+        startsAt: clubInstant(date, `${hour}:00`),
+        endsAt: clubInstant(date, `${hour + 1}:00`),
+        blockReason: 'Lluvia',
+      },
+    });
+    expect(block.status(), await block.text()).toBe(201);
+
+    const rulesUrl = `/${club.id}/turnos-fijos?dia=${new Date(`${date}T12:00:00Z`).getUTCDay()}`;
+    /** Como tocar un link del panel: sin recargar, con los datos que ya tenía. */
+    const push = (url: string) =>
+      page.evaluate(
+        (u) => (window as unknown as { next: { router: { push(u: string): void } } }).next.router.push(u),
+        url,
+      );
+    const openRule = async () => {
+      await page.getByRole('button', { name: new RegExp(`^${label}, `) }).click();
+      return sheet(page, label);
+    };
+    await page.goto(rulesUrl);
+    const detail = await openRule();
+    await expect(detail.getByText('Salteado: la cancha está bloqueada')).toBeVisible();
+    await expect(detail.getByRole('button', { name: /^Volver a agendar el / })).toHaveCount(0);
+
+    // Quitan el bloqueo desde la agenda y vuelven enseguida, sin recargar: ahora sí se puede.
+    await closeSheet(page);
+    await push(`/${club.id}/hoy?fecha=${date}`);
+    await page.getByRole('button', { name: /Lluvia/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Desbloquear' }).click();
+    await page.getByRole('button', { name: 'Sí, desbloquear' }).click();
+    await expect(page.getByText('Horario desbloqueado')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await push(rulesUrl);
+    const again = await openRule();
+    await again.getByRole('button', { name: /^Volver a agendar el / }).click();
+    await expect(page.getByText(/^Agendado de nuevo el /)).toBeVisible();
+    await expect(again.getByRole('button', { name: /^Volver a agendar el / })).toHaveCount(0);
+
+    // Pasada a las 00:30 empieza al día siguiente, pero sigue siendo la misma fecha del turno fijo.
+    const moved = await page.request.post(`${rules}/${id}/dates/${date}/move`, { data: { startMinute: 24 * 60 + 30 } });
+    expect(moved.ok(), await moved.text()).toBe(true);
+    await page.reload();
+    const night = await openRule();
+    await night.getByRole('button', { name: /^Saltear el / }).click();
+    await night.getByRole('button', { name: 'Sí, saltear' }).click();
+    await night.getByRole('button', { name: /^Volver a agendar el / }).click();
+    await expect(night.getByText('Cambiado: va a las 00:30')).toBeVisible();
+    expect((await page.request.post(`${rules}/${id}/end`)).ok()).toBe(true);
   });
 });
