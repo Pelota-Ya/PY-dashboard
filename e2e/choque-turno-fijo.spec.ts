@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
-import { API, clubDate, newPhone, openAgenda, seed, sheet, uniqueName } from './support';
+import { API, clubDate, expect, newPhone, openAgenda, seed, sheet, test, uniqueName } from './support';
 
 // Más allá de las 4 semanas que agenda el job, el turno fijo no está en la agenda: sin aviso, el choque aparecía tarde.
 test('un turno y un bloqueo lejanos avisan con qué turno fijo chocan', async ({ page }, info) => {

@@ -1,13 +1,15 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import {
   API,
   closeSheet,
   clubDate,
   clubInstant,
+  expect,
   newPhone,
   openAgenda,
   seed,
   sheet,
+  test,
   uniqueName,
   workDays,
 } from './support';

@@ -71,7 +71,8 @@ jobs:
       # API (PY-backend, checked out next to this repo, like in the workspace)
       DATABASE_URL: postgres://pelotaya:pelotaya_ci@localhost:5432/pelotaya
       CORS_ORIGINS: http://localhost:3000,http://localhost:3002,http://localhost:3003
-      TRUST_PROXY_HOPS: 0
+      # The panel's E2E sends one X-Forwarded-For per test, so they don't share the per-IP rate limit.
+      TRUST_PROXY_HOPS: 1
       # Cloudflare's public Turnstile test keys (always pass). Not secrets.
       TURNSTILE_SECRET_KEY: 1x0000000000000000000000000000000AA
       NEXT_PUBLIC_API_URL: http://localhost:3001

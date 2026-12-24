@@ -1,6 +1,17 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
-import { API, addDays, clubDate, clubInstant, newPhone, seed, sheet, uniqueName, workDays } from './support';
+import {
+  addDays,
+  API,
+  clubDate,
+  clubInstant,
+  expect,
+  newPhone,
+  seed,
+  sheet,
+  test,
+  uniqueName,
+  workDays,
+} from './support';
 
 test.describe('canchas y precios', () => {
   test('agrega una cancha, le cambia el precio, la web lo ofrece a ese precio y la borra', async ({ page }, info) => {
