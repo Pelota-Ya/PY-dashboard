@@ -103,6 +103,7 @@ const fixed = (id: string, dayOfWeek: number, startMinute: number, conflicts = 0
     endsAt: `2026-12-1${i}T01:00:00.000Z`,
     courtId: 'c1',
     moved: false,
+    courtBlocked: false,
     status: 'conflict' as const,
     bookingId: null,
     conflictId: `k${i}`,
@@ -174,6 +175,7 @@ it('visibleUpcoming muestra las primeras 4 y además los choques posteriores', (
     endsAt: `2026-12-${String(10 + i).padStart(2, '0')}T01:00:00.000Z`,
     courtId: 'c1',
     moved: false,
+    courtBlocked: false,
     status,
     bookingId: null,
     conflictId: null,
@@ -189,6 +191,7 @@ it('visibleUpcoming muestra también las fechas salteadas de más adelante', () 
     endsAt: `${date}T01:00:00.000Z`,
     courtId: 'c1',
     moved: false,
+    courtBlocked: false,
     status,
     bookingId: null,
     conflictId: null,
@@ -211,6 +214,7 @@ describe('otherSkippableDates', () => {
     endsAt: `${date}T01:00:00.000Z`,
     courtId: 'c1',
     moved: false,
+    courtBlocked: false,
     status: 'booked' as const,
     bookingId: null,
     conflictId: null,
@@ -270,6 +274,7 @@ describe('endedDates', () => {
     bookingId: null,
     conflictId: null,
     moved,
+    courtBlocked: false,
   });
 
   it('avisa desde la primera fecha agendada, y el horario de siempre sale de una que no se movió', () => {

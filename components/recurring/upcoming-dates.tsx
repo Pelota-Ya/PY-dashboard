@@ -15,6 +15,11 @@ import { cn } from '@/lib/utils';
 const STATUS = {
   booked: { icon: CalendarCheck, text: 'Agendado', className: 'text-primary' },
   skipped: { icon: CalendarX, text: 'Salteado', className: 'text-muted-foreground' },
+  skippedBlocked: {
+    icon: Ban,
+    text: 'Salteado: la cancha está bloqueada',
+    className: 'text-muted-foreground',
+  },
   blocked: { icon: Ban, text: 'No se agenda: la cancha está bloqueada', className: 'text-muted-foreground' },
   conflict: {
     icon: AlertTriangle,
@@ -39,27 +44,34 @@ export function UpcomingDates({
   const qc = useQueryClient();
   const courts = useQuery({ queryKey: ['courts', clubId], queryFn: () => clubService.courts(clubId) });
   const [confirming, setConfirming] = useState<string | null>(null);
+  /** El día en que se juega, como lo ve el encargado. */
+  const dayOf = (u: RecurringUpcoming) => formatDayShort(localDate(u.startsAt, timezone));
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
     void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
     void qc.invalidateQueries({ queryKey: ['notifications', clubId] });
   };
   const skip = useMutation({
-    mutationFn: (date: string) => recurringService.skip(clubId, rule.id, date),
-    onSuccess: (_, date) => {
+    // `date` es la fecha que le toca al turno fijo: una movida a la madrugada empieza al día siguiente.
+    mutationFn: (u: RecurringUpcoming) => recurringService.skip(clubId, rule.id, u.date),
+    onSuccess: (_, u) => {
       refresh();
       setConfirming(null);
-      toast.success(`Salteado el ${formatDayShort(date)}`);
+      toast.success(`Salteado el ${dayOf(u)}`);
     },
     onError: (e) => toast.error(e.message),
   });
   const unskip = useMutation({
-    mutationFn: (date: string) => recurringService.unskip(clubId, rule.id, date),
-    onSuccess: (_, date) => {
+    mutationFn: (u: RecurringUpcoming) => recurringService.unskip(clubId, rule.id, u.date),
+    onSuccess: (_, u) => {
       refresh();
-      toast.success(`Agendado de nuevo el ${formatDayShort(date)}`);
+      toast.success(`Agendado de nuevo el ${dayOf(u)}`);
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => {
+      // Se ocupó o la bloquearon mientras tanto: la fila muestra cómo quedó.
+      refresh();
+      toast.error(e.message);
+    },
   });
   const resolve = useMutation({
     mutationFn: (conflictId: string) => recurringService.resolveConflict(clubId, conflictId),
@@ -75,9 +87,13 @@ export function UpcomingDates({
   return (
     <ul className="mt-3 flex flex-col divide-y border-t">
       {visibleUpcoming(rule).map((u: RecurringUpcoming) => {
-        const date = localDate(u.startsAt, timezone);
-        const day = formatDayShort(date);
-        const { icon: Icon, text, className } = STATUS[u.status];
+        const day = dayOf(u);
+        const blockedSkip = u.status === 'skipped' && u.courtBlocked;
+        const otherCourt =
+          u.moved && u.courtId !== rule.courtId
+            ? (courts.data?.find((c) => c.id === u.courtId)?.name ?? 'otra cancha')
+            : null;
+        const { icon: Icon, text, className } = STATUS[blockedSkip ? 'skippedBlocked' : u.status];
         return (
           <li key={u.startsAt} className="py-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -85,14 +101,17 @@ export function UpcomingDates({
                 <Icon className="size-5 shrink-0" aria-hidden />
                 <span>
                   <b className={cn('text-foreground tabular-nums', u.status === 'skipped' && 'line-through')}>{day}</b>{' '}
-                  · {u.moved && u.status === 'booked' ? `Cambiado: va a las ${formatTime(u.startsAt, timezone)}` : text}
-                  {u.moved &&
-                    u.courtId !== rule.courtId &&
-                    ` en ${courts.data?.find((c) => c.id === u.courtId)?.name ?? 'otra cancha'}`}
+                  ·{' '}
+                  {u.moved && u.status === 'booked'
+                    ? `Cambiado: va a las ${formatTime(u.startsAt, timezone)}`
+                    : blockedSkip && otherCourt
+                      ? 'Salteado: hay un bloqueo'
+                      : text}
+                  {otherCourt && ` en ${otherCourt}`}
                 </span>
               </p>
-              {u.status === 'skipped' && (
-                <Button size="md" variant="ghost" disabled={unskip.isPending} onClick={() => unskip.mutate(date)}>
+              {u.status === 'skipped' && !blockedSkip && (
+                <Button size="md" variant="ghost" disabled={unskip.isPending} onClick={() => unskip.mutate(u)}>
                   Volver a agendar<span className="sr-only"> el {day}</span>
                 </Button>
               )}
@@ -129,7 +148,7 @@ export function UpcomingDates({
                 }
                 confirmLabel="Sí, saltear"
                 pending={skip.isPending}
-                onConfirm={() => skip.mutate(date)}
+                onConfirm={() => skip.mutate(u)}
                 onCancel={() => setConfirming(null)}
               />
             )}

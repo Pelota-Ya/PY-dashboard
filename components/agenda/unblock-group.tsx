@@ -25,6 +25,8 @@ export function UnblockGroup({ clubId, groupId, onDone }: { clubId: string; grou
     },
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ['agenda', clubId] });
+      // Un bloqueo cambia qué fechas de un turno fijo se pueden agendar.
+      void qc.invalidateQueries({ queryKey: ['recurring', clubId] });
       // El grupo ya no existe: se saca de la caché en vez de volver a pedirlo (daría 404).
       qc.removeQueries({ queryKey: ['block-group', clubId, groupId] });
       toast.success(r.removed === 1 ? 'Quitaste 1 bloqueo' : `Quitaste ${r.removed} bloqueos`);
