@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support';
 
 // El panel sigue el tema del sistema, también si cambia con la pantalla abierta.
 test('el panel toma el modo claro u oscuro del sistema', async ({ page }) => {

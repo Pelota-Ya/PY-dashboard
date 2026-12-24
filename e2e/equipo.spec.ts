@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { expect, test } from '@playwright/test';
-import { API, closeSheet, seed, sheet, uniqueEmail, uniqueName } from './support';
+import { API, closeSheet, expect, seed, sheet, test, uniqueEmail, uniqueName } from './support';
 
 test.describe('equipo del club', () => {
   test('la dueña suma un encargado, él entra con el link, no ve lo que es de la dueña, y al quitarlo queda afuera', async ({

@@ -1,10 +1,24 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, request, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
+import { expect, request, test as base, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
 
 export const STATE_FILE = resolve(__dirname, '.state.json');
 export const API = 'http://localhost:3001';
 const TZ = 'America/Argentina/Buenos_Aires';
+
+/**
+ * `test` con una IP propia por prueba e intento, como si cada una fuera otro encargado. La API permite 120 pedidos por
+ * minuto a cada endpoint por IP, y en CI las pruebas abren tantas pantallas seguidas que juntas lo pasan (429). Solo
+ * vale con `TRUST_PROXY_HOPS: 1`, como en CI: en local la API ignora esta cabecera.
+ */
+export const test = base.extend({
+  extraHTTPHeaders: async ({}, provide, info) => {
+    const [a, b, c] = createHash('sha256').update(`${info.testId}#${info.retry}`).digest();
+    await provide({ 'X-Forwarded-For': `10.${a}.${b}.${c}` });
+  },
+});
+export { expect };
 
 /** Lo que crea `npm run seed:e2e` en la API: club, canchas y credenciales de esta corrida. */
 export type E2EState = {

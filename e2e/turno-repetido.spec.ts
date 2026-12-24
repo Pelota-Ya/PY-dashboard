@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { clubDate, newPhone, openAgenda, seed, sheet, uniqueName, workDays } from './support';
+import type { Page } from '@playwright/test';
+import { clubDate, expect, newPhone, openAgenda, seed, sheet, test, uniqueName, workDays } from './support';
 
 /**
  * El turno llega a la API pero la respuesta no vuelve al panel (señal mala, la API tardó más de 10 s): el panel no sabe
