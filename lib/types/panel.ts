@@ -119,9 +119,27 @@ export interface CourtDeletion {
     endsAt: string;
     customerName: string | null;
     customerPhone: string | null;
+    /** Turno fijo del que es esta fecha (aunque la hayan movido). Si no está en `recurring`, ese turno fijo sigue. */
+    recurringBookingId: string | null;
   }[];
   upcomingBlocks: number;
-  recurring: { id: string; dayOfWeek: number; startMinute: number; label: string | null; customerName: string }[];
+  /** Turnos fijos que se terminan con la cancha. */
+  recurring: {
+    id: string;
+    dayOfWeek: number;
+    startMinute: number;
+    weeksOfMonth: number[];
+    endsOn: string | null;
+    /** Primera fecha que le toca y no está agendada, movida ni salteada. null: solo le quedan las de `upcoming`. */
+    nextDate: string | null;
+    /** Fechas que se habían pasado a otra cancha: siguen en pie. */
+    kept: { startsAt: string; courtName: string }[];
+    /** Se había pasado a otra cancha desde esa fecha (YYYY-MM-DD): ahí el turno fijo sigue. */
+    continues: { courtName: string; from: string } | null;
+    label: string | null;
+    customerName: string;
+    customerPhone: string;
+  }[];
 }
 
 export type BookingSource = 'web' | 'manual' | 'recurring';

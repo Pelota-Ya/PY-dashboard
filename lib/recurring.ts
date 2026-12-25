@@ -34,6 +34,12 @@ export function repeatSummary(dayOfWeek: number, weeks: number[]): string {
   return `${ordinals(weeks)} ${day} de cada mes`;
 }
 
+/** Para seguir a "turno fijo": "de los martes" o "del 1º y 2º martes de cada mes". */
+export function ofDays(dayOfWeek: number, weeks: number[]): string {
+  if (isEveryWeek(weeks)) return `de los ${dayPlural(dayOfWeek)}`;
+  return `del ${repeatSummary(dayOfWeek, weeks)}`;
+}
+
 /**
  * Horarios en que puede empezar un turno de esa cancha ese día de la semana: los turnos de cada franja, uno atrás del
  * otro desde que abre. Solo los que empiezan antes de la medianoche (los de la madrugada son del día siguiente), salvo

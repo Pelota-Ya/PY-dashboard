@@ -5,8 +5,9 @@ import { useState } from 'react';
 import { Sheet } from '@/components/sheet';
 import { Button, buttonVariants } from '@/components/ui-pasto';
 import { formatDayShort, formatTime, localDate } from '@/lib/format';
-import { groupByPhone, type PlayerToNotify } from '@/lib/notify-players';
-import { weekdayPlural } from '@/lib/recurring';
+import { groupByPhone, type EndedRecurring, type PlayerToNotify } from '@/lib/notify-players';
+import { dayPlural, isEveryWeek, ofDays, repeatSummary } from '@/lib/recurring';
+import { toTime } from '@/lib/schemas/court';
 import { cancelNoticeMany, playerWhatsappUrl, recurringEndedNotice } from '@/lib/whatsapp';
 
 /**
@@ -17,19 +18,22 @@ import { cancelNoticeMany, playerWhatsappUrl, recurringEndedNotice } from '@/lib
  */
 export function NotifyPlayersSheet({
   players,
+  ended: endedRecurring = [],
   clubName,
   clubSlug,
   timezone,
   onClose,
 }: {
   players: PlayerToNotify[];
+  /** Turnos fijos que se terminan (al borrar una cancha). */
+  ended?: EndedRecurring[];
   clubName: string;
   clubSlug: string | undefined;
   timezone: string;
   onClose: () => void;
 }) {
   const [notified, setNotified] = useState<Set<string>>(() => new Set());
-  const groups = groupByPhone(players);
+  const groups = groupByPhone({ turns: players, ended: endedRecurring });
   const pending = groups.filter((g) => !notified.has(g.phone)).length;
   const close = () => {
     const left = pending === 1 ? 'Te queda 1 jugador sin avisar' : `Te quedan ${pending} jugadores sin avisar`;
@@ -45,20 +49,23 @@ export function NotifyPlayersSheet({
       <ul className="mt-3 flex flex-col divide-y">
         {groups.map((g) => {
           const who = { customerName: g.name, clubName };
-          const turns = g.turns.map((t) => ({
+          const forNotice = (t: { startsAt: string; courtName: string }) => ({
             day: day(t.startsAt),
             time: formatTime(t.startsAt, timezone),
             courtName: t.courtName,
-          }));
+          });
+          const turns = g.turns.map(forNotice);
+          const kept = g.ended.flatMap((e) => e.kept).map(forNotice);
           const ended = g.ended.map((e) => ({
-            weekday: weekdayPlural(e.startsAt, timezone),
-            time: formatTime(e.startsAt, timezone),
+            days: ofDays(e.dayOfWeek, e.weeksOfMonth),
+            time: toTime(e.startMinute),
             courtName: e.courtName,
-            from: day(e.startsAt),
+            from: formatDayShort(e.from),
+            continues: e.continues && { ...e.continues, from: formatDayShort(e.continues.from) },
           }));
           const href = playerWhatsappUrl(
             g.phone,
-            g.ended.length ? recurringEndedNotice({ ...who, ended, turns }) : cancelNoticeMany({ ...who, turns }),
+            g.ended.length ? recurringEndedNotice({ ...who, ended, turns, kept }) : cancelNoticeMany({ ...who, turns }),
             clubSlug,
           );
           const done = notified.has(g.phone);
@@ -68,7 +75,9 @@ export function NotifyPlayersSheet({
                 <b className="block truncate">{g.name}</b>
                 {g.ended.map((e, i) => (
                   <span key={e.id} className="block text-[13px] text-muted-foreground tabular-nums">
-                    Turno fijo · {ended[i].weekday} {ended[i].time} · desde el {ended[i].from}
+                    Turno fijo ·{' '}
+                    {isEveryWeek(e.weeksOfMonth) ? dayPlural(e.dayOfWeek) : repeatSummary(e.dayOfWeek, e.weeksOfMonth)}{' '}
+                    {ended[i].time} · desde el {ended[i].from}
                   </span>
                 ))}
                 {g.turns.map((t) => (
