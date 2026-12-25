@@ -5,34 +5,45 @@ export interface PlayerToNotify {
   phone: string;
   startsAt: string;
   courtName: string;
-  /** Es una fecha de este turno fijo, que se termina (se borró la cancha). */
-  endedRecurringId?: string;
 }
 
-interface NoticeTurn {
+/** Un turno fijo que se termina (se borró la cancha). */
+export interface EndedRecurring {
   id: string;
-  startsAt: string;
+  name: string;
+  phone: string;
   courtName: string;
+  dayOfWeek: number;
+  startMinute: number;
+  weeksOfMonth: number[];
+  /** Primera fecha que ya no se juega (YYYY-MM-DD, en la zona del club). */
+  from: string;
+  /** Fechas suyas que siguen en pie, en otra cancha. */
+  kept: { startsAt: string; courtName: string }[];
+  /** Desde esa fecha (YYYY-MM-DD) sigue en otra cancha. */
+  continues: { courtName: string; from: string } | null;
 }
 
-/** Los turnos de un mismo teléfono juntos: un solo WhatsApp por jugador, con sus turnos en orden. */
-export interface PlayerNotice {
+export interface PlayersToNotify {
+  turns: PlayerToNotify[];
+  ended: EndedRecurring[];
+}
+
+/** Lo de un mismo teléfono junto: un solo WhatsApp por jugador. */
+export interface PlayerNotice extends PlayersToNotify {
   phone: string;
   name: string;
-  turns: NoticeTurn[];
-  /** Turnos fijos que se terminan: uno por turno fijo (no por fecha), con la primera fecha que ya no se juega. */
-  ended: NoticeTurn[];
 }
 
-export function groupByPhone(players: PlayerToNotify[]): PlayerNotice[] {
+/** Agrupa por teléfono, con los turnos y los turnos fijos de cada jugador en orden de fecha. */
+export function groupByPhone({ turns, ended }: PlayersToNotify): PlayerNotice[] {
   const byPhone = new Map<string, PlayerNotice>();
-  // En orden de fecha: los grupos salen por su primer turno y cada turno fijo se queda con su primera fecha.
-  for (const p of [...players].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+  const group = (p: { phone: string; name: string }) => {
     const g = byPhone.get(p.phone) ?? { phone: p.phone, name: p.name, turns: [], ended: [] };
     byPhone.set(p.phone, g);
-    const turn = { id: p.endedRecurringId ?? p.id, startsAt: p.startsAt, courtName: p.courtName };
-    if (!p.endedRecurringId) g.turns.push(turn);
-    else if (!g.ended.some((e) => e.id === p.endedRecurringId)) g.ended.push(turn);
-  }
+    return g;
+  };
+  for (const e of [...ended].sort((a, b) => a.from.localeCompare(b.from))) group(e).ended.push(e);
+  for (const t of [...turns].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) group(t).turns.push(t);
   return [...byPhone.values()];
 }

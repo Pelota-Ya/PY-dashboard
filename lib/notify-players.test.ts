@@ -11,57 +11,81 @@ describe('groupByPhone', () => {
       startsAt,
       courtName: 'C1',
     });
-    const groups = groupByPhone([
-      p('a', '+1', '2026-12-08T23:00:00Z'),
-      p('b', '+2', '2026-12-06T23:00:00Z'),
-      p('c', '+1', '2026-12-01T23:00:00Z'),
-    ]);
+    const groups = groupByPhone({
+      ended: [],
+      turns: [
+        p('a', '+1', '2026-12-08T23:00:00Z'),
+        p('b', '+2', '2026-12-06T23:00:00Z'),
+        p('c', '+1', '2026-12-01T23:00:00Z'),
+      ],
+    });
     expect(groups.map((g) => [g.phone, g.turns.map((t) => t.id)])).toEqual([
       ['+1', ['c', 'a']],
       ['+2', ['b']],
     ]);
   });
 
-  it('un turno fijo que se termina cuenta una vez, con su primera fecha, aparte de los sueltos', () => {
-    const p = (id: string, startsAt: string, endedRecurringId?: string) => ({
+  it('los turnos fijos que se terminan van aparte de los sueltos, en el mismo jugador', () => {
+    const ended = (id: string, phone: string, from: string) => ({
       id,
-      name: 'Ana',
-      phone: '+1',
-      startsAt,
+      phone,
+      from,
+      name: `N ${phone}`,
       courtName: 'C1',
-      endedRecurringId,
+      dayOfWeek: 2,
+      startMinute: 1260,
+      weeksOfMonth: [1, 2, 3, 4, 5],
+      kept: [],
+      continues: null,
     });
-    const [g, ...rest] = groupByPhone([
-      p('b', '2026-12-29T23:00:00Z', 'r1'),
-      p('a', '2026-12-22T23:00:00Z', 'r1'),
-      p('s', '2026-12-24T23:00:00Z'),
-      p('c', '2026-12-25T23:00:00Z', 'r2'),
+    const groups = groupByPhone({
+      turns: [{ id: 's', name: 'N +1', phone: '+1', startsAt: '2026-12-24T23:00:00Z', courtName: 'C1' }],
+      ended: [
+        ended('r2', '+1', '2026-12-25'),
+        ended('r1', '+1', '2026-12-22'),
+        // Sin ningún turno agendado: igual tiene su aviso.
+        ended('r3', '+2', '2027-03-02'),
+      ],
+    });
+    expect(groups.map((g) => [g.phone, g.ended.map((e) => e.id), g.turns.map((t) => t.id)])).toEqual([
+      ['+1', ['r1', 'r2'], ['s']],
+      ['+2', ['r3'], []],
     ]);
-    expect(rest).toEqual([]);
-    expect(g.ended.map((e) => [e.id, e.startsAt])).toEqual([
-      ['r1', '2026-12-22T23:00:00Z'],
-      ['r2', '2026-12-25T23:00:00Z'],
-    ]);
-    expect(g.turns.map((t) => t.id)).toEqual(['s']);
   });
 });
 
 describe('recurringEndedNotice', () => {
   const base = { customerName: 'Juan Pérez', clubName: 'Club Los Aromos' };
-  const martes = { weekday: 'martes', time: '21:00', courtName: 'Cancha 1', from: 'mar 22/12' };
+  const martes = { days: 'de los martes', time: '21:00', courtName: 'Cancha 1', from: 'mar 22/12' };
 
   it('dice que el turno fijo se termina, sin listar las fechas', () => {
-    expect(recurringEndedNotice({ ...base, ended: [martes], turns: [] })).toBe(
+    expect(recurringEndedNotice({ ...base, ended: [martes], turns: [], kept: [] })).toBe(
       'Hola Juan, te escribimos de Club Los Aromos. Tuvimos que dar de baja tu turno fijo de los martes a las 21:00 en la Cancha 1, así que ya no corre desde el mar 22/12. Disculpá las molestias. Si querés, te buscamos otro horario.',
     );
   });
 
   it('con dos turnos fijos y uno suelto, todo en el mismo mensaje', () => {
-    const ended = [martes, { ...martes, weekday: 'sábados', time: '18:00', from: 'sáb 26/12' }];
+    const ended = [martes, { ...martes, days: 'de los sábados', time: '18:00', from: 'sáb 26/12' }];
     const turns = [{ day: 'jue 24/12', time: '20:00', courtName: 'Cancha 1' }];
-    expect(recurringEndedNotice({ ...base, ended, turns })).toBe(
+    expect(recurringEndedNotice({ ...base, ended, turns, kept: [] })).toBe(
       'Hola Juan, te escribimos de Club Los Aromos. Tuvimos que dar de baja tus turnos fijos de los martes a las 21:00 en la Cancha 1 (desde el mar 22/12) y de los sábados a las 18:00 en la Cancha 1 (desde el sáb 26/12), así que ya no corren. También cancelamos tu turno del jue 24/12 a las 20:00 en la Cancha 1. Disculpá las molestias. Si querés, te buscamos otros horarios.',
     );
+  });
+
+  it('si ya se había pasado a otra cancha desde una fecha, dice que ahí sigue', () => {
+    const ended = [{ ...martes, continues: { courtName: 'Cancha 2', from: 'mar 2/3' } }];
+    expect(recurringEndedNotice({ ...base, ended, turns: [], kept: [] })).toContain(
+      'ya no corre desde el mar 22/12. Desde el mar 2/3, tu turno fijo sigue en la Cancha 2, como habíamos quedado. Disculpá',
+    );
+  });
+
+  it('aclara qué fechas siguen en pie en otra cancha', () => {
+    const c2 = { day: 'mar 5/1', time: '21:00', courtName: 'Cancha 2' };
+    const text = (kept: (typeof c2)[]) => recurringEndedNotice({ ...base, ended: [martes], turns: [], kept });
+    expect(text([c2])).toContain(
+      'ya no corre desde el mar 22/12. Tu turno del mar 5/1 a las 21:00 en la Cancha 2 sigue en pie. Disculpá',
+    );
+    expect(text([c2, { ...c2, day: 'mar 12/1' }])).toContain('Tus turnos del mar 5/1 a las 21:00 en la Cancha 2 y del');
   });
 });
 

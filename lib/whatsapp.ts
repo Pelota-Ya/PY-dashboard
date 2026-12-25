@@ -70,26 +70,42 @@ function turnList(turns: { day: string; time: string; courtName: string }[]): st
 
 /**
  * Se terminó el turno fijo del jugador (se borró la cancha): lo dice así, sin listar cada fecha, para que no entienda
- * que la semana siguiente vuelve a jugar. Si además tenía turnos sueltos, van en el mismo mensaje.
+ * que la semana siguiente vuelve a jugar. Si además tenía turnos sueltos, van en el mismo mensaje,
+ * y también las fechas que siguen en pie porque se habían pasado a otra cancha (`kept`).
  */
 export function recurringEndedNotice(t: {
   customerName: string;
   clubName: string;
-  /** `weekday` en plural ("martes", "sábados"); `from`, la primera fecha que ya no se juega ("mar 22/12"). */
-  ended: { weekday: string; time: string; courtName: string; from: string }[];
+  /** `days`: "de los martes" o "del 1º y 2º martes de cada mes" (`ofDays`); `from`, la primera fecha que ya no se juega ("mar 22/12"). */
+  ended: {
+    days: string;
+    time: string;
+    courtName: string;
+    from: string;
+    /** Ya se había pasado a otra cancha desde esa fecha ("dom 7/3"). */
+    continues?: { courtName: string; from: string } | null;
+  }[];
   turns: { day: string; time: string; courtName: string }[];
+  kept: { day: string; time: string; courtName: string }[];
 }): string {
   const one = t.ended.length === 1;
   const slots = t.ended.map(
-    (e) => `de los ${e.weekday} a las ${e.time} en la ${e.courtName}${one ? '' : ` (desde el ${e.from})`}`,
+    (e) => `${e.days} a las ${e.time} en la ${e.courtName}${one ? '' : ` (desde el ${e.from})`}`,
   );
   const list = one ? slots[0] : `${slots.slice(0, -1).join(', ')} y ${slots.at(-1)}`;
   const loose = t.turns.length
     ? ` También cancelamos ${t.turns.length === 1 ? 'tu turno' : 'tus turnos'} ${turnList(t.turns)}.`
     : '';
+  const kept = t.kept.length
+    ? ` ${t.kept.length === 1 ? 'Tu turno' : 'Tus turnos'} ${turnList(t.kept)} ${t.kept.length === 1 ? 'sigue' : 'siguen'} en pie.`
+    : '';
+  const continues = t.ended
+    .flatMap((e) => e.continues ?? [])
+    .map((c) => ` Desde el ${c.from}, tu turno fijo sigue en la ${c.courtName}, como habíamos quedado.`)
+    .join('');
   return (
     `${greeting(t.customerName, t.clubName)} Tuvimos que dar de baja ${one ? 'tu turno fijo' : 'tus turnos fijos'} ${list}, ` +
-    `así que ya no ${one ? `corre desde el ${t.ended[0].from}` : 'corren'}.${loose} Disculpá las molestias. ` +
+    `así que ya no ${one ? `corre desde el ${t.ended[0].from}` : 'corren'}.${loose}${kept}${continues} Disculpá las molestias. ` +
     `Si querés, te buscamos ${one && !loose ? 'otro horario' : 'otros horarios'}.`
   );
 }

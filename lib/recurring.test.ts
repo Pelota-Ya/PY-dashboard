@@ -10,6 +10,7 @@ import {
   dayPlural,
   otherSkippableDates,
   visibleUpcoming,
+  ofDays,
   weekdayPlural,
   weeksShort,
 } from '@/lib/recurring';
@@ -244,6 +245,14 @@ describe('otherSkippableDates', () => {
 
 it('dayPlural', () => {
   expect([dayPlural(2), dayPlural(6), dayPlural(0)]).toEqual(['martes', 'sábados', 'domingos']);
+});
+
+describe('ofDays', () => {
+  it('todas las semanas o solo algunas del mes', () => {
+    expect(ofDays(6, [1, 2, 3, 4, 5])).toBe('de los sábados');
+    expect(ofDays(2, [1, 2])).toBe('del 1º y 2º martes de cada mes');
+    expect(ofDays(6, [3])).toBe('del 3º sábado de cada mes');
+  });
 });
 
 describe('weekdayPlural', () => {
