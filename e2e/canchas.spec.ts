@@ -52,7 +52,7 @@ test.describe('canchas y precios', () => {
     await expect(page.getByRole('heading', { name })).toHaveCount(0);
   });
 
-  test('al borrar una cancha con un turno fijo, ofrece un solo aviso que dice que se termina', async ({
+  test('al borrar una cancha con un turno fijo, ofrece un aviso por jugador que dice que se termina', async ({
     page,
   }, info) => {
     const { club } = seed();
@@ -96,6 +96,21 @@ test.describe('canchas y precios', () => {
       },
     });
     expect(loose.ok()).toBe(true);
+    // Otro jugador, con un turno fijo que empieza en tres meses: no tiene fechas agendadas, pero hay que avisarle.
+    const later = uniqueName('Futuro');
+    const future = await page.request.post(`${api}/recurring-bookings`, {
+      data: {
+        id: randomUUID(),
+        courtId,
+        dayOfWeek: 3,
+        startMinute: 600,
+        weeksOfMonth: [1, 3],
+        customerName: later,
+        customerPhone: newPhone(),
+        startsOn: addDays(date, 90),
+      },
+    });
+    expect(future.ok()).toBe(true);
 
     await page.goto(`/${club.id}/club`);
     await page.getByRole('button', { name: `Editar ${name}` }).click();
@@ -105,10 +120,14 @@ test.describe('canchas y precios', () => {
       .click();
 
     const notices = sheet(page, 'Avisá a los jugadores');
-    await expect(notices.getByRole('listitem')).toHaveCount(1);
+    await expect(notices.getByRole('listitem')).toHaveCount(2);
     await expect(notices.getByText(/^Turno fijo · .+ 21:00 · desde el /)).toHaveCount(1);
-    const href = await notices.getByRole('link', { name: /Avisar/ }).getAttribute('href');
-    const text = new URL(href!).searchParams.get('text')!;
+    const message = async (who: string) => {
+      const href = await notices.getByRole('link', { name: `Avisar a ${who}` }).getAttribute('href');
+      return new URL(href!).searchParams.get('text')!;
+    };
+    expect(await message(later)).toContain('tu turno fijo del 1º y 3º miércoles de cada mes a las 10:00');
+    const text = await message(player);
     expect(text).toContain('Tuvimos que dar de baja tu turno fijo de los ');
     expect(text).toContain('También cancelamos tu turno del ');
   });

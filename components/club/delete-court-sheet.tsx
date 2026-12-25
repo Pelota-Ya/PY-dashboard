@@ -8,14 +8,15 @@ import { NotifyPlayersSheet } from '@/components/agenda/notify-players-sheet';
 import { Button } from '@/components/ui-pasto';
 import { deletionLosses, toNotify } from '@/lib/court-deletion';
 import { formatDayShort, formatTime, localDate } from '@/lib/format';
-import { DAY_NAMES } from '@/lib/recurring';
+import type { PlayersToNotify } from '@/lib/notify-players';
+import { repeatSummary } from '@/lib/recurring';
 import { toTime } from '@/lib/schemas/court';
 import { clubService } from '@/lib/services/panel.service';
-import type { CourtDeletion, PanelCourt } from '@/lib/types/panel';
+import type { PanelCourt } from '@/lib/types/panel';
 
 /**
  * Borrar una cancha de verdad (decisión del club, 2026-12-08): primero muestra todo lo que se pierde y a quién hay
- * que avisar; después de borrar, ofrece el WhatsApp para cada jugador con turno por jugar. No hay Deshacer.
+ * que avisar; después de borrar, ofrece el WhatsApp para cada jugador con turno por jugar o turno fijo. No hay Deshacer.
  */
 export function DeleteCourtSheet({
   clubId,
@@ -34,7 +35,7 @@ export function DeleteCourtSheet({
     queryFn: () => clubService.courtDeletion(clubId, court.id),
     gcTime: 0,
   });
-  const [deleted, setDeleted] = useState<CourtDeletion | null>(null);
+  const [deleted, setDeleted] = useState<PlayersToNotify | null>(null);
   // Un doble toque mandaba dos DELETE (el segundo da 404): `disabled` llega tarde, el ref no.
   const sent = useRef(false);
   const remove = useMutation({
@@ -46,7 +47,8 @@ export function DeleteCourtSheet({
       for (const key of ['courts', 'agenda', 'recurring', 'recurring-requests', 'alerts', 'notifications'])
         void qc.invalidateQueries({ queryKey: [key, clubId] });
       toast.success(`Borraste ${d.courtName}`);
-      if (toNotify(d, tz).length) setDeleted(d);
+      const toTell = toNotify(d, tz);
+      if (toTell.turns.length || toTell.ended.length) setDeleted(toTell);
       else onClose();
     },
   });
@@ -55,7 +57,8 @@ export function DeleteCourtSheet({
   if (deleted) {
     return (
       <NotifyPlayersSheet
-        players={toNotify(deleted, tz)}
+        players={deleted.turns}
+        ended={deleted.ended}
         clubName={club.data?.name ?? ''}
         clubSlug={club.data?.slug}
         timezone={tz}
@@ -65,6 +68,7 @@ export function DeleteCourtSheet({
   }
 
   const d = preview.data;
+  const notices = d ? toNotify(d, tz) : { turns: [], ended: [] };
   return (
     <Sheet title={`¿Borrar ${court.name}?`} onClose={onClose}>
       {preview.isLoading && <p className="text-muted-foreground">Revisando qué tiene la cancha…</p>}
@@ -103,20 +107,23 @@ export function DeleteCourtSheet({
                   </li>
                 ))}
               </ul>
-              <p className="mt-2">Después te dejamos avisarles por WhatsApp.</p>
             </div>
           )}
           {d.recurring.length > 0 && (
             <div className="text-sm">
-              <p className="font-semibold">Turnos fijos que dejan de existir:</p>
+              <p className="font-semibold">Turnos fijos que se terminan en esta cancha:</p>
               <ul className="mt-1 list-disc pl-5">
                 {d.recurring.map((r) => (
                   <li key={r.id}>
-                    {DAY_NAMES[r.dayOfWeek]} {toTime(r.startMinute)} · {r.label ?? r.customerName}
+                    {repeatSummary(r.dayOfWeek, r.weeksOfMonth)} {toTime(r.startMinute)} · {r.label ?? r.customerName}
+                    {r.continues && ` (sigue en ${r.continues.courtName} desde el ${formatDayShort(r.continues.from)})`}
                   </li>
                 ))}
               </ul>
             </div>
+          )}
+          {(notices.turns.length > 0 || notices.ended.length > 0) && (
+            <p className="text-sm">Después te dejamos avisarles a los jugadores por WhatsApp.</p>
           )}
           {remove.error && (
             <p

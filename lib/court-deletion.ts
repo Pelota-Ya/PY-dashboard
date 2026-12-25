@@ -1,5 +1,5 @@
-import { localDate, minutesInDay } from '@/lib/format';
-import type { PlayerToNotify } from '@/lib/notify-players';
+import { localDate } from '@/lib/format';
+import type { EndedRecurring, PlayersToNotify, PlayerToNotify } from '@/lib/notify-players';
 import type { CourtDeletion } from '@/lib/types/panel';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -15,27 +15,26 @@ export function deletionLosses(d: CourtDeletion): string[] {
 }
 
 /**
- * Turnos por jugar a cuyos jugadores se les puede avisar (los que tienen teléfono). Los que son fechas de un turno fijo
- * que se termina llevan su id. La API no dice de qué turno fijo es cada fecha: se reconoce por jugador, día y hora.
- * shortcut: una fecha que se pasó a otro día u hora queda como turno suelto, y un turno suelto de otro jugador con el
- * mismo nombre, día y hora se toma como fecha del fijo. Se corrige cuando la API mande el turno fijo de cada fecha.
+ * A quién avisarle: los turnos fijos que se terminan (tengan o no fechas agendadas) y los demás turnos por jugar con
+ * teléfono. Las fechas de un turno fijo que se termina no van aparte: las cubre el aviso del turno fijo.
+ * Uno con fecha de fin al que solo le quedan fechas agendadas no "se da de baja": esas fechas van como turnos
+ * cancelados. Puede ser la parte vieja de uno que se pasó a otra cancha, y ahí el turno fijo sigue.
  */
-export function toNotify(d: CourtDeletion, tz: string): PlayerToNotify[] {
-  return d.upcoming.flatMap((u) => {
-    if (!u.customerName || !u.customerPhone) return [];
-    const date = localDate(u.startsAt, tz);
-    const dayOfWeek = new Date(`${date}T12:00:00Z`).getUTCDay();
-    const startMinute = minutesInDay(u.startsAt, date, tz);
-    const rule = d.recurring.find(
-      (r) => r.customerName === u.customerName && r.dayOfWeek === dayOfWeek && r.startMinute === startMinute,
-    );
-    return {
-      id: u.id,
-      name: u.customerName,
-      phone: u.customerPhone,
-      startsAt: u.startsAt,
-      courtName: d.courtName,
-      endedRecurringId: rule?.id,
-    };
+export function toNotify(d: CourtDeletion, tz: string): PlayersToNotify {
+  const ended = d.recurring.flatMap((r): EndedRecurring[] => {
+    const booked = d.upcoming.filter((u) => u.recurringBookingId === r.id).map((u) => localDate(u.startsAt, tz));
+    const from = booked.sort()[0] ?? r.nextDate;
+    if (!from || (r.endsOn && !r.nextDate)) return [];
+    const { id, dayOfWeek, startMinute, weeksOfMonth, kept, continues } = r;
+    const player = { name: r.customerName, phone: r.customerPhone };
+    return [{ id, ...player, dayOfWeek, startMinute, weeksOfMonth, courtName: d.courtName, from, kept, continues }];
   });
+  const phoneOf = new Map(ended.map((e) => [e.id, e.phone]));
+  const turns = d.upcoming.flatMap((u): PlayerToNotify[] => {
+    if (!u.customerName || !u.customerPhone) return [];
+    // Con otro teléfono (el turno fijo cambió de jugador y esa fecha no), al de la fecha se le avisa por su turno.
+    if (u.recurringBookingId && phoneOf.get(u.recurringBookingId) === u.customerPhone) return [];
+    return [{ id: u.id, name: u.customerName, phone: u.customerPhone, startsAt: u.startsAt, courtName: d.courtName }];
+  });
+  return { turns, ended };
 }
