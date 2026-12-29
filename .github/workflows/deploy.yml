@@ -1,0 +1,78 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # Para pedirle a AWS un permiso temporal, sin claves guardadas.
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  APP: dashboard
+  AWS_REGION: sa-east-1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Public variables
+        if: env.APP != 'api'
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+          NEXT_PUBLIC_PANEL_URL: ${{ vars.NEXT_PUBLIC_PANEL_URL }}
+          NEXT_PUBLIC_SUPPORT_WHATSAPP: ${{ vars.NEXT_PUBLIC_SUPPORT_WHATSAPP }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+        run: |
+          [ -n "$NEXT_PUBLIC_API_URL" ] || { echo "Falta NEXT_PUBLIC_API_URL"; exit 1; }
+          if [ "$APP" = frontend ]; then
+            [ -n "$NEXT_PUBLIC_SITE_URL" ] || { echo "Falta NEXT_PUBLIC_SITE_URL"; exit 1; }
+            # Las claves de prueba de Turnstile dejan pasar a cualquiera.
+            if [ -z "$NEXT_PUBLIC_TURNSTILE_SITE_KEY" ] || [[ $NEXT_PUBLIC_TURNSTILE_SITE_KEY =~ ^[123]x0{20}[A-Z]{2}$ ]]; then
+              echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY falta o es la de prueba"; exit 1
+            fi
+          fi
+          printenv | grep '^NEXT_PUBLIC_[A-Z_]*=.' > .env.production
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/pelotaya/${{ env.APP }}:${{ github.sha }}
+        run: |
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Deploy
+        env:
+          INSTANCE: ${{ secrets.AWS_INSTANCE_ID }}
+        run: |
+          id=$(aws ssm send-command --document-name pelotaya-deploy --instance-ids "$INSTANCE" \
+            --parameters "app=$APP,tag=$GITHUB_SHA" --query Command.CommandId --output text)
+          status=Pending
+          for _ in $(seq 180); do
+            sleep 5
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case $status in Pending|InProgress|Delayed) ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text
+          echo "Resultado: $status"
+          [ "$status" = Success ]
