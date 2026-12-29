@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 import { Sheet } from '@/components/sheet';
 import { NotifyPlayersSheet } from '@/components/agenda/notify-players-sheet';
 import { Button } from '@/components/ui-pasto';
-import { deletionLosses, toNotify } from '@/lib/court-deletion';
+import { ApiError } from '@/lib/api-client';
+import { deletionLosses, FEE_DROP_NOTE, toNotify } from '@/lib/court-deletion';
 import { formatDayShort, formatTime, localDate } from '@/lib/format';
 import type { PlayersToNotify } from '@/lib/notify-players';
 import { repeatSummary } from '@/lib/recurring';
@@ -39,7 +40,12 @@ export function DeleteCourtSheet({
   // Un doble toque mandaba dos DELETE (el segundo da 404): `disabled` llega tarde, el ref no.
   const sent = useRef(false);
   const remove = useMutation({
-    mutationFn: () => clubService.deleteCourt(clubId, court.id),
+    mutationFn: () =>
+      clubService.deleteCourt(clubId, court.id).catch((e: unknown) => {
+        // La cancha ya no está: se borró en un intento cuya respuesta no llegó. Los avisos salen del resumen que se mostró.
+        if (e instanceof ApiError && e.status === 404 && preview.data) return preview.data;
+        throw e;
+      }),
     onError: () => {
       sent.current = false;
     },
@@ -125,6 +131,7 @@ export function DeleteCourtSheet({
           {(notices.turns.length > 0 || notices.ended.length > 0) && (
             <p className="text-sm">Después te dejamos avisarles a los jugadores por WhatsApp.</p>
           )}
+          {court.active && <p className="text-sm">{FEE_DROP_NOTE}</p>}
           {remove.error && (
             <p
               role="alert"
