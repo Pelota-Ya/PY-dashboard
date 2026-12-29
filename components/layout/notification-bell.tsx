@@ -11,6 +11,7 @@ import { BurstNotice } from '@/components/layout/burst-notice';
 import { BurstReview } from '@/components/layout/burst-review';
 import { PaymentsNotice } from '@/components/layout/payments-notice';
 import { Button, SectionLabel, Skeleton } from '@/components/ui-pasto';
+import { useClubRefresh } from '@/hooks/use-club-refresh';
 import { usePendingPayments } from '@/hooks/use-turn-payments';
 import { localDate } from '@/lib/format';
 import {
@@ -43,18 +44,17 @@ export function NotificationBell({
   const popup = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
+  useClubRefresh(clubId);
   const list = useQuery({
     queryKey,
     queryFn: () => notificationService.list(clubId),
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false, // La refresca useClubRefresh.
   });
   // La alerta de reservas falsas se calcula aparte: dura hasta que alguien la revisa, no se marca como vista.
   const alerts = useQuery({
     queryKey: ['alerts', clubId],
     queryFn: () => clubService.alerts(clubId),
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false, // La refresca useClubRefresh.
   });
   const burst = alerts.data?.burst ?? null;
   const [reviewing, setReviewing] = useState(false);
@@ -83,6 +83,7 @@ export function NotificationBell({
     mutationFn: (until: string) => notificationService.seen(clubId, until),
     onMutate: () => change((d) => ({ unread: 0, items: d.items.map((n) => ({ ...n, unread: false })) })),
     onSuccess: refreshAfterLast,
+    onError: () => qc.invalidateQueries({ queryKey, refetchType: 'none' }),
   });
   const dismiss = useMutation({
     mutationKey: queryKey,

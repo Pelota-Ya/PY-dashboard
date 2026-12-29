@@ -16,8 +16,7 @@ export const usePendingPayments = (clubId: string) =>
   useQuery({
     queryKey: ['agenda', clubId, 'payments'],
     queryFn: () => paymentsService.pending(clubId),
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false, // La refresca useClubRefresh.
   });
 
 /** Anotar un pago (con "Deshacer"), anularlo y cambiar cuántos juegan. */

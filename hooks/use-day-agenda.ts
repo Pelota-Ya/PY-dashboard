@@ -20,17 +20,15 @@ export function useDayAgenda(clubId: string, fecha: string | null, { followLastN
     queryKey: ['agenda', clubId, yesterday],
     queryFn: () => clubService.agenda(clubId, yesterday),
     enabled: night,
-    refetchInterval: 30_000,
+    refetchOnWindowFocus: false, // La refresca useClubRefresh.
   });
   const date = fecha ?? (night && lastNight.data && hasLiveTurns(lastNight.data, new Date()) ? yesterday : today);
 
-  // Se refresca sola para ver las reservas online que van entrando.
   const agenda = useQuery({
     queryKey: ['agenda', clubId, date],
     queryFn: () => clubService.agenda(clubId, date),
     enabled: !(night && lastNight.isLoading),
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false, // La refresca useClubRefresh.
   });
 
   return {

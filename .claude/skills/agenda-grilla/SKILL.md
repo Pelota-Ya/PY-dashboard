@@ -27,7 +27,7 @@ Es la pantalla más usada del producto. Prioridades: **legible de un vistazo, r�
 
 ## Datos
 - `GET /clubs/:clubId/agenda?from&to` → turnos del rango + horarios de apertura por cancha. La grilla **no** calcula disponibilidad: usa lo que devuelve la API.
-- TanStack Query con `refetchInterval: 30_000` y `refetchOnWindowFocus`. Al crear/cancelar, invalidar la key de ese día.
+- El refresco lo hace un solo sondeo, `useClubRefresh` (`GET /clubs/:id/version` cada 30 s): si cambió, vuelve a pedir lo que esté bajo `['agenda' | 'notifications' | 'alerts', clubId]`. Una consulta nueva de la agenda va bajo esa key, **sin `refetchInterval`** y con `refetchOnWindowFocus: false`. Al crear/cancelar, invalidar la key de ese día.
 - Posicionamiento: `top = (startMinutes - openMinutes) / slotHeightMinutes * rowPx` en un componente puro testeable (`layoutBookings()`), con manejo de franjas que cruzan medianoche.
 
 ## Rendimiento

@@ -46,8 +46,7 @@ export function AgendaWeek({
   const week = useQuery({
     queryKey: ['agenda', clubId, 'semana', monday],
     queryFn: () => clubService.agendaWeek(clubId, date),
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false, // La refresca useClubRefresh.
   });
   const now = useNow(60_000);
   const [detailId, setDetailId] = useState<string | null>(null);
