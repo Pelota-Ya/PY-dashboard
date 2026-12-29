@@ -85,6 +85,8 @@ export const clubService = {
   /** Turnos y libres de cada día de `month` (YYYY-MM). */
   agendaMonth: (clubId: string, month: string) =>
     api<AgendaMonth>(`${club(clubId)}/agenda/month?month=${encodeURIComponent(month)}`),
+  /** Cambia cuando cambió algo del club. Sin cambios la API responde 304 y el navegador devuelve la anterior. */
+  version: (clubId: string) => api<{ version: string }>(`${club(clubId)}/version`),
   alerts: (clubId: string) => api<ClubAlerts>(`${club(clubId)}/alerts`),
   ackBurst: (clubId: string) => api<void>(`${club(clubId)}/alerts/burst/ack`, { method: 'POST' }),
   /** Solo el dueño. */

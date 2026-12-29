@@ -31,8 +31,7 @@ export function AgendaMonth({
   const q = useQuery({
     queryKey: ['agenda', clubId, 'mes', month],
     queryFn: () => clubService.agendaMonth(clubId, month),
-    refetchInterval: 30_000,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: false, // La refresca useClubRefresh.
   });
 
   if (q.error) {

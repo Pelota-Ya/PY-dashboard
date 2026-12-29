@@ -2,7 +2,7 @@
 
 Panel del **club** (dueño y encargados). Es lo que el cliente que paga usa todos los días. Leer también el `CLAUDE.md` de la raíz.
 
-> Boilerplate del MVP creado el 2026-11-30 con el diseño **Pasto**: login (cookie httpOnly de la API), agenda del día (reservas + huecos libres agrupados por hora, refresco cada 30 s), nuevo turno / bloqueo (react-hook-form + zod), detalle con llamar / WhatsApp / cancelar, canchas y precios en lectura. Pendiente: turnos fijos (pantalla "Próximamente") y clientes (sin ruta ni menú hasta que exista), vista semana.
+> Boilerplate del MVP creado el 2026-11-30 con el diseño **Pasto**: login (cookie httpOnly de la API), agenda del día (reservas + huecos libres agrupados por hora, refresco solo: `useClubRefresh` pregunta cada 30 s si cambió algo y recién ahí pide los datos), nuevo turno / bloqueo (react-hook-form + zod), detalle con llamar / WhatsApp / cancelar, canchas y precios en lectura. Pendiente: turnos fijos (pantalla "Próximamente") y clientes (sin ruta ni menú hasta que exista), vista semana.
 
 **Comandos:** `npm run dev` (http://localhost:3002, necesita la API en 3001 y el seed) · `npm run lint && npm run typecheck && npm test && npm run build` · `npm run e2e` (Playwright contra la API real, celular y compu; skill `e2e-playwright`). Lógica pura de la agenda en `lib/agenda.ts` y esquema del formulario en `lib/schemas/booking.ts`, ambos con tests.
 
