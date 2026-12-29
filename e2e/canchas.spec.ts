@@ -44,10 +44,18 @@ test.describe('canchas y precios', () => {
     for (const s of court.slots) expect(s.price).toBe(25000);
 
     await page.getByRole('button', { name: `Editar ${name}` }).click();
-    await sheet(page, 'Editar cancha').getByRole('button', { name: 'Borrar cancha' }).click();
-    await sheet(page, `¿Borrar ${name}?`)
-      .getByRole('button', { name: `Borrar ${name}` })
-      .click();
+    form = sheet(page, 'Editar cancha');
+    const feeNote = 'Si tu cuota baja por este cambio, baja desde el mes que viene.';
+    // La zona ya está antes del texto: si no, el lector de pantalla no lo anuncia.
+    await expect(form.getByRole('status')).toHaveText('');
+    await form.getByRole('checkbox', { name: /Destildala/ }).uncheck();
+    await expect(form.getByText(feeNote)).toBeVisible();
+    await form.getByRole('checkbox', { name: /Destildala/ }).check();
+    await expect(form.getByText(feeNote)).toHaveCount(0);
+    await form.getByRole('button', { name: 'Borrar cancha' }).click();
+    const confirm = sheet(page, `¿Borrar ${name}?`);
+    await expect(confirm.getByText(feeNote)).toBeVisible();
+    await confirm.getByRole('button', { name: `Borrar ${name}` }).click();
     await expect(page.getByText(`Borraste ${name}`)).toBeVisible();
     await expect(page.getByRole('heading', { name })).toHaveCount(0);
   });

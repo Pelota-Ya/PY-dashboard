@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Sheet } from '@/components/sheet';
 import { NotifyPlayersSheet } from '@/components/agenda/notify-players-sheet';
 import { Button } from '@/components/ui-pasto';
-import { deletionLosses, toNotify } from '@/lib/court-deletion';
+import { deletionLosses, FEE_DROP_NOTE, toNotify } from '@/lib/court-deletion';
 import { formatDayShort, formatTime, localDate } from '@/lib/format';
 import type { PlayersToNotify } from '@/lib/notify-players';
 import { repeatSummary } from '@/lib/recurring';
@@ -125,6 +125,7 @@ export function DeleteCourtSheet({
           {(notices.turns.length > 0 || notices.ended.length > 0) && (
             <p className="text-sm">Después te dejamos avisarles a los jugadores por WhatsApp.</p>
           )}
+          {court.active && <p className="text-sm">{FEE_DROP_NOTE}</p>}
           {remove.error && (
             <p
               role="alert"

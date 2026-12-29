@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { ScheduleFields } from '@/components/club/schedule-fields';
 import { DraftNotice } from '@/components/draft-notice';
@@ -12,6 +12,7 @@ import { Sheet } from '@/components/sheet';
 import { Button, inputClass } from '@/components/ui-pasto';
 import { useDraft } from '@/hooks/use-draft';
 import { ApiError } from '@/lib/api-client';
+import { FEE_DROP_NOTE } from '@/lib/court-deletion';
 import {
   type CourtForm,
   courtSchema,
@@ -54,6 +55,7 @@ export function CourtSheet({
   const { register, handleSubmit, formState } = form;
   // Leído en el render: react-hook-form solo calcula isDirty si alguien lo lee mientras renderiza.
   const { isDirty } = formState;
+  const active = useWatch({ control: form.control, name: 'active' });
   // Borrador solo al agregar: en una edición, uno viejo pisaría lo que cambió otro.
   const draft = useDraft(court ? null : `court:${clubId}`, form);
   // Si cambia algo después de un aviso, el aviso y "Guardar igual" se van.
@@ -160,6 +162,11 @@ export function CourtSheet({
               </span>
             </span>
           </label>
+        )}
+        {court?.active && (
+          <p role="status" className="text-sm empty:sr-only">
+            {!active && FEE_DROP_NOTE}
+          </p>
         )}
 
         {warning && (
