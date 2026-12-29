@@ -139,4 +139,55 @@ test.describe('canchas y precios', () => {
     expect(text).toContain('Tuvimos que dar de baja tu turno fijo de los ');
     expect(text).toContain('También cancelamos tu turno del ');
   });
+
+  test('si se corta la señal al borrar una cancha, al reintentar ofrece igual los avisos', async ({ page }, info) => {
+    const { club } = seed();
+    const courtId = randomUUID();
+    const name = uniqueName('Tenis');
+    const player = uniqueName('Suelto');
+    const date = clubDate(workDays(info));
+    const api = `${API}/clubs/${club.id}`;
+    const court = await page.request.post(`${api}/courts`, {
+      data: {
+        id: courtId,
+        name,
+        sportCode: 'tenis',
+        slotMinutes: 60,
+        schedule: [{ days: [0, 1, 2, 3, 4, 5, 6], startMinute: 480, endMinute: 1380, price: 20000 }],
+      },
+    });
+    expect(court.ok()).toBe(true);
+    const booking = await page.request.post(`${api}/bookings`, {
+      data: {
+        courtId,
+        startsAt: clubInstant(date, '18:00'),
+        endsAt: clubInstant(date, '19:00'),
+        kind: 'booking',
+        customerName: player,
+        customerPhone: newPhone(),
+      },
+    });
+    expect(booking.ok()).toBe(true);
+
+    // El primer DELETE llega a la API y borra la cancha, pero la respuesta se pierde. El reintento pasa de largo.
+    let lost = false;
+    await page.route(`${api}/courts/${courtId}`, async (route) => {
+      if (route.request().method() !== 'DELETE' || lost) return route.continue();
+      lost = true;
+      expect((await route.fetch()).ok()).toBe(true);
+      await route.abort();
+    });
+
+    await page.goto(`/${club.id}/club`);
+    await page.getByRole('button', { name: `Editar ${name}` }).click();
+    await sheet(page, 'Editar cancha').getByRole('button', { name: 'Borrar cancha' }).click();
+    const confirm = sheet(page, `¿Borrar ${name}?`);
+    await confirm.getByRole('button', { name: `Borrar ${name}` }).click();
+    await expect(confirm.getByText(/No hay conexión/)).toBeVisible();
+    await confirm.getByRole('button', { name: `Borrar ${name}` }).click();
+
+    const notices = sheet(page, 'Avisá a los jugadores');
+    await expect(notices.getByRole('link', { name: `Avisar a ${player}` })).toBeVisible();
+    await expect(page.getByRole('heading', { name, includeHidden: true })).toHaveCount(0);
+  });
 });

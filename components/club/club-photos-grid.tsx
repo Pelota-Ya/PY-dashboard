@@ -62,6 +62,7 @@ export function ClubPhotosGrid({
                       className={iconButton}
                       disabled={busy || i === 0}
                       onClick={() => onMove(i, -1)}
+                      // plural-ok: es el número de orden de la foto, no una cantidad
                       aria-label={`Mover la foto ${i + 1} antes`}
                     >
                       <ArrowLeft aria-hidden />
@@ -71,6 +72,7 @@ export function ClubPhotosGrid({
                       className={iconButton}
                       disabled={busy || i === photos.length - 1}
                       onClick={() => onMove(i, 1)}
+                      // plural-ok: es el número de orden de la foto, no una cantidad
                       aria-label={`Mover la foto ${i + 1} después`}
                     >
                       <ArrowRight aria-hidden />
