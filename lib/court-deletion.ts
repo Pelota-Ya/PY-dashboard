@@ -38,3 +38,6 @@ export function toNotify(d: CourtDeletion, tz: string): PlayersToNotify {
   });
   return { turns, ended };
 }
+
+/** Al borrar o dejar de ofrecer una cancha: se cobra la cuota más alta del mes, así que la baja corre desde el siguiente. */
+export const FEE_DROP_NOTE = 'Si tu cuota baja por este cambio, baja desde el mes que viene.';
