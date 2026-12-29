@@ -1,0 +1,13 @@
+node_modules
+.next
+.git
+.githooks
+.github
+.claude
+.env
+.env.*
+!.env.production
+e2e
+test-results
+playwright-report
+*.tsbuildinfo
